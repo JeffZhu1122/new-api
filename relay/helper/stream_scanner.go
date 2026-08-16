@@ -158,6 +158,10 @@ func StreamScannerHandler(c *gin.Context, resp *http.Response, info *relaycommon
 	ctx, cancel := context.WithCancel(context.Background())
 
 	streamingTimeout := time.Duration(constant.StreamingTimeout) * time.Second
+	// A RelayInfo built without a channel (tests, internal callers) has no channel settings.
+	if info.ChannelMeta != nil && info.ChannelExtendSetting.StreamingTimeout > 0 {
+		streamingTimeout = time.Duration(info.ChannelExtendSetting.StreamingTimeout) * time.Second
+	}
 
 	var (
 		stopChan    = make(chan bool, 3) // 增加缓冲区避免阻塞
