@@ -3,7 +3,6 @@ package model
 import (
 	"context"
 	"strings"
-	"time"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
@@ -696,58 +695,53 @@ func streamLogs(tx *gorm.DB, order string, fn func(*Log) error) error {
 
 type Stat struct {
 	Quota int `json:"quota"`
-	Rpm   int `json:"rpm"`
-	Tpm   int `json:"tpm"`
 }
 
+// SumUsedQuota sums the consumed quota matching the usage-log filters. The
+// log page's RPM / TPM come from the live statistics (service.LogRate), not
+// from this table.
 func SumUsedQuota(logType int, startTimestamp int64, endTimestamp int64, modelName string, username string, tokenName string, channel int, group string) (stat Stat, err error) {
-	logs, err := applyExplicitLogTextFilter(LOG_DB, "logs.username", username)
-	if err != nil {
+	tx := LOG_DB.Table("logs").Select("COALESCE(sum(quota), 0) quota")
+
+	if tx, err = applyExplicitLogTextFilter(tx, "username", username); err != nil {
 		return stat, err
 	}
-	return sumUsedQuota(logs, startTimestamp, endTimestamp, modelName, tokenName, channel, group)
-}
-
-func SumUserUsedQuota(userId int, startTimestamp, endTimestamp int64, modelName, tokenName string, channel int, group string) (Stat, error) {
-	if userId <= 0 {
-		return Stat{}, common.NewMessage("Invalid user ID")
+	if tokenName != "" {
+		tx = tx.Where("token_name = ?", tokenName)
 	}
-	return sumUsedQuota(LOG_DB.Where("logs.user_id = ?", userId), startTimestamp, endTimestamp, modelName, tokenName, channel, group)
-}
-
-func sumUsedQuota(logs *gorm.DB, startTimestamp, endTimestamp int64, modelName, tokenName string, channel int, group string) (stat Stat, err error) {
-	filter := LogFilter{Type: LogTypeConsume, ModelName: modelName, TokenName: tokenName, Channel: channel, Group: group}
-	logs, err = filter.apply(logs.Table("logs"))
-	if err != nil {
-		return stat, err
-	}
-	// Quota uses the requested time range. Rates use the same logs over the last minute.
-	logs = logs.Session(&gorm.Session{})
-	quotaQuery := logs.Select("COALESCE(sum(quota), 0) quota")
 	if startTimestamp != 0 {
-		quotaQuery = quotaQuery.Where("created_at >= ?", startTimestamp)
+		tx = tx.Where("created_at >= ?", startTimestamp)
 	}
 	if endTimestamp != 0 {
-		quotaQuery = quotaQuery.Where("created_at <= ?", endTimestamp)
+		tx = tx.Where("created_at <= ?", endTimestamp)
 	}
-	rpmTpmQuery := logs.Select("count(*) rpm, COALESCE(sum(prompt_tokens), 0) + COALESCE(sum(completion_tokens), 0) tpm").
-		Where("created_at >= ?", time.Now().Add(-time.Minute).Unix())
-	if err := quotaQuery.Scan(&stat).Error; err != nil {
+	if tx, err = applyExplicitLogTextFilter(tx, "model_name", modelName); err != nil {
+		return stat, err
+	}
+	if channel != 0 {
+		tx = tx.Where("channel_id = ?", channel)
+	}
+	if group != "" {
+		tx = tx.Where(logGroupCol+" = ?", group)
+	}
+
+	tx = tx.Where("type = ?", LogTypeConsume)
+
+	if err := tx.Scan(&stat).Error; err != nil {
 		common.SysError(common.LogText("failed to query log stat: %s", err.Error()))
 		return stat, common.NewMessage("Failed to query statistics")
 	}
-	var rateStat struct {
-		Rpm int
-		Tpm int
-	}
-	if err := rpmTpmQuery.Scan(&rateStat).Error; err != nil {
-		common.SysError(common.LogText("failed to query rpm/tpm stat: %s", err.Error()))
-		return stat, common.NewMessage("Failed to query statistics")
-	}
-	stat.Rpm = rateStat.Rpm
-	stat.Tpm = rateStat.Tpm
-
 	return stat, nil
+}
+
+// ValidateLogTextPattern rejects the % patterns the usage-log filters refuse,
+// so the live statistics answer the same filters with the same errors.
+func ValidateLogTextPattern(value string) error {
+	if !strings.Contains(value, "%") {
+		return nil
+	}
+	_, err := sanitizeLikePattern(value)
+	return err
 }
 
 func SumUsedToken(logType int, startTimestamp int64, endTimestamp int64, modelName string, username string, tokenName string) (token int) {
