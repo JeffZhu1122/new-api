@@ -59,6 +59,7 @@ import { useAuthStore } from '@/stores/auth-store'
 
 import { updateApiKeyStatus } from '../api'
 import { API_KEY_STATUS, ERROR_MESSAGES, SUCCESS_MESSAGES } from '../constants'
+import { useApiKeyOwner } from '../hooks/use-api-key-owner'
 import { buildAstrLinkImportUrl, getAstrLinkModelGroups } from '../lib'
 import { apiKeySchema } from '../types'
 import { useApiKeys } from './api-keys-provider'
@@ -95,6 +96,9 @@ export function DataTableRowActions<TData>({
   } = useApiKeys()
   const isEnabled = apiKey.status === API_KEY_STATUS.ENABLED
   const { status } = useStatus()
+  // CC Switch, AstrLink and chat set up the signed-in user's own clients, so
+  // they are not offered for another user's keys.
+  const owner = useApiKeyOwner()
   const { chatPresets, serverAddress } = useChatPresets()
   const userGroup = useAuthStore((s) => s.auth.user?.group) ?? ''
   const [isTogglingStatus, setIsTogglingStatus] = useState(false)
@@ -107,7 +111,7 @@ export function DataTableRowActions<TData>({
       status.data.system_name) ||
     ''
 
-  const hasChatPresets = chatPresets.length > 0
+  const hasChatPresets = chatPresets.length > 0 && !owner
   const toggleLabel = isEnabled ? t('Disable') : t('Enable')
 
   const handleOpenAstrLink = useCallback(async () => {
@@ -242,7 +246,7 @@ export function DataTableRowActions<TData>({
 
     setIsTogglingStatus(true)
     try {
-      const result = await updateApiKeyStatus(apiKey.id, newStatus)
+      const result = await updateApiKeyStatus(apiKey.id, newStatus, owner?.id)
       if (result.success) {
         const message = isEnabled
           ? t(SUCCESS_MESSAGES.API_KEY_DISABLED)
@@ -347,30 +351,34 @@ export function DataTableRowActions<TData>({
           </DropdownMenuShortcut>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem
-          disabled={isRealKeyLoading || isOpeningAstrLink}
-          onClick={handleOpenAstrLink}
-        >
-          {t('AstrLink')}
-          <DropdownMenuShortcut>
-            <ExternalLink size={16} aria-hidden='true' />
-          </DropdownMenuShortcut>
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          disabled={isRealKeyLoading}
-          onClick={async () => {
-            const realKey = await resolveRealKey(apiKey.id)
-            if (!realKey) return
-            setResolvedKey(realKey)
-            setCurrentRow(apiKey)
-            setOpen('cc-switch')
-          }}
-        >
-          {t('CC Switch')}
-          <DropdownMenuShortcut>
-            <ArrowRightLeft size={16} />
-          </DropdownMenuShortcut>
-        </DropdownMenuItem>
+        {!owner && (
+          <>
+            <DropdownMenuItem
+              disabled={isRealKeyLoading || isOpeningAstrLink}
+              onClick={handleOpenAstrLink}
+            >
+              {t('AstrLink')}
+              <DropdownMenuShortcut>
+                <ExternalLink size={16} aria-hidden='true' />
+              </DropdownMenuShortcut>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={isRealKeyLoading}
+              onClick={async () => {
+                const realKey = await resolveRealKey(apiKey.id)
+                if (!realKey) return
+                setResolvedKey(realKey)
+                setCurrentRow(apiKey)
+                setOpen('cc-switch')
+              }}
+            >
+              {t('CC Switch')}
+              <DropdownMenuShortcut>
+                <ArrowRightLeft size={16} />
+              </DropdownMenuShortcut>
+            </DropdownMenuItem>
+          </>
+        )}
         {hasChatPresets && (
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>{t('Chat')}</DropdownMenuSubTrigger>
