@@ -265,24 +265,34 @@ func (p modelListPolicy) allows(name string) bool {
 	return p.acceptUnsetPrice || helper.HasModelBillingConfig(name)
 }
 
-func ListModels(c *gin.Context, modelType int) {
+// listableModels returns the models GET /v1/models lists for the request's
+// API key: the enabled models of its routing groups that modelListPolicy
+// allows (its model limits and, unless self-use mode or the user's setting
+// accepts them, models with a price). ownerGroups are those routing groups.
+func listableModels(c *gin.Context) (modelNames []string, ownerGroups []string, err error) {
 	policy := requestModelListPolicy(c)
-	userModelNames := make([]string, 0)
 	groups, err := getModelListGroups(c)
+	if err != nil {
+		return nil, nil, err
+	}
+	modelNames = make([]string, 0)
+	for _, modelName := range service.GetGroupsEnabledModels(groups.ownerGroups) {
+		if !policy.allows(modelName) {
+			continue
+		}
+		modelNames = append(modelNames, modelName)
+	}
+	return modelNames, groups.ownerGroups, nil
+}
+
+func ListModels(c *gin.Context, modelType int) {
+	userModelNames, ownerGroups, err := listableModels(c)
 	if err != nil {
 		c.JSON(http.StatusOK, gin.H{
 			"success": false,
 			"message": "get user group failed",
 		})
 		return
-	}
-	ownerGroups := groups.ownerGroups
-	models := service.GetGroupsEnabledModels(ownerGroups)
-	for _, modelName := range models {
-		if !policy.allows(modelName) {
-			continue
-		}
-		userModelNames = append(userModelNames, modelName)
 	}
 
 	ownerByModel := map[string]string{}
