@@ -101,7 +101,9 @@ func ClaudeResponsesStreamHandler(c *gin.Context, resp *http.Response, info *rel
 	}
 
 	if upstreamErr != nil {
-		if !stream.started {
+		// As in Stream.Finish: events held by the channel's empty-output guard
+		// never reached the client, so another channel may still answer.
+		if !stream.started || !c.Writer.Written() {
 			return nil, upstreamErr
 		}
 		types.ErrOptionWithSkipRetry()(upstreamErr)

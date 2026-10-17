@@ -11,10 +11,12 @@ import (
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
+	relayconstant "github.com/QuantumNous/new-api/relay/constant"
 	"github.com/QuantumNous/new-api/relay/helper"
 	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/relaykit/relayconvert"
 	"github.com/QuantumNous/new-api/relaykit/types"
+	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/tokenkit"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
@@ -63,6 +65,45 @@ func TestClaudeStreamFinalUsageEstimatesOnlyUncountedUsage(t *testing.T) {
 			require.True(t, ok)
 			assert.Equal(t, tc.wantInput, canonical.PromptTokens, "settlement must bill the same input")
 			assert.Equal(t, tc.wantOutput, canonical.CompletionTokens)
+		})
+	}
+}
+
+func TestClaudeStreamErrorBehindTheEmptyOutputGuardMayRetry(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	previousTimeout := constant.StreamingTimeout
+	constant.StreamingTimeout = 30
+	t.Cleanup(func() { constant.StreamingTimeout = previousTimeout })
+	start := `{"type":"message_start","message":{"id":"msg_1","model":"claude-opus-4-8","usage":{"input_tokens":1000,"output_tokens":1}}}`
+	overloaded := `{"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}`
+	for _, format := range []types.RelayFormat{types.RelayFormatClaude, types.RelayFormatOpenAIResponses} {
+		t.Run(string(format), func(t *testing.T) {
+			recorder := httptest.NewRecorder()
+			c, _ := gin.CreateTestContext(recorder)
+			c.Request = httptest.NewRequest(http.MethodPost, "/v1/messages", nil)
+			info := &relaycommon.RelayInfo{RelayFormat: format, IsStream: true, ChannelMeta: &relaycommon.ChannelMeta{
+				UpstreamModelName:    "claude-opus-4-8",
+				ChannelExtendSetting: dto.ChannelExtendSettings{EmptyOutputError: true},
+			}}
+			info.SetEstimatePromptTokens(1200)
+			resp := &http.Response{StatusCode: http.StatusOK, Header: http.Header{"Content-Type": []string{"text/event-stream"}},
+				Body: io.NopCloser(strings.NewReader("data: " + start + "\n\ndata: " + overloaded + "\n\n"))}
+			handler := ClaudeStreamHandler
+			if format == types.RelayFormatOpenAIResponses {
+				info.RelayMode = relayconstant.RelayModeResponses
+				handler = ClaudeResponsesStreamHandler
+			}
+
+			guard := service.GuardEmptyOutput(c, info)
+			require.NotNil(t, guard)
+			usage, apiErr := handler(c, resp, info)
+			apiErr = guard.Finish(apiErr)
+
+			require.NotNil(t, apiErr)
+			assert.Nil(t, usage, "a failure without output is refunded")
+			assert.False(t, types.IsSkipRetryError(apiErr), "the held events never reached the client, so another channel may answer")
+			assert.False(t, c.Writer.Written())
+			assert.Empty(t, recorder.Body.String())
 		})
 	}
 }

@@ -156,7 +156,9 @@ func GeminiHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *typ
 		}
 	}
 
+	guard := service.GuardEmptyOutput(c, info)
 	usage, openaiErr := adaptor.DoResponse(c, resp.(*http.Response), info)
+	openaiErr = guard.Finish(openaiErr)
 	if openaiErr == nil {
 		openaiErr = WaiveEmptyStreamFailure(c, info)
 	}

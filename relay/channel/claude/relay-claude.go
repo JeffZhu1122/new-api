@@ -318,7 +318,11 @@ func recordClaudeServerToolUse(info *relaycommon.RelayInfo, serverToolUse *dto.C
 // reaches the client, retrying would splice a second message into the first.
 func (s *Stream) Finish(c *gin.Context, info *relaycommon.RelayInfo, streamErr *types.NewAPIError) (*dto.Usage, *types.NewAPIError) {
 	if streamErr != nil {
-		if !s.started {
+		// The channel's empty-output guard holds events back until output
+		// arrives, so a stream that wrote events may still be unseen by the
+		// client; such a stream can go to another channel as if it had not
+		// started.
+		if !s.started || !c.Writer.Written() {
 			return nil, streamErr
 		}
 		if !s.hasOutput {
