@@ -310,7 +310,10 @@ func HandleStreamFinalResponse(c *gin.Context, info *relaycommon.RelayInfo, clau
 // delivered, the client gets the error event here and the output is billed;
 // with none, the error goes back to the relay, which sends it and refunds.
 func HandleStartedStreamError(c *gin.Context, info *relaycommon.RelayInfo, claudeInfo *ClaudeResponseInfo, started bool, streamErr *types.NewAPIError) (*dto.Usage, *types.NewAPIError) {
-	if !started {
+	// The channel's empty-output guard holds events back until output arrives,
+	// so a stream that wrote events may still be unseen by the client; such a
+	// stream can go to another channel as if it had not started.
+	if !started || !c.Writer.Written() {
 		return nil, streamErr
 	}
 	if claudeInfo.ResponseText.Len() == 0 {
