@@ -173,6 +173,20 @@ func TestUnfinishedTaskQueriesDatabaseMatrix(t *testing.T) {
 					})
 				}
 			}
+
+			// Asset Library uploads are synced by the Asset Library itself. Every
+			// status range of the unfinished filter must keep excluding them, which
+			// needs the range alternatives grouped before the platform condition.
+			for _, status := range []TaskStatus{"", TaskStatusInProgress, TaskStatusUnknown} {
+				t.Run("asset library/"+string(status), func(t *testing.T) {
+					task := &Task{TaskID: "asset_upload", Platform: constant.TaskPlatformAssetLibrary, Status: status, SubmitTime: cutoff - 1}
+					insertTask(t, task)
+					t.Cleanup(func() { assert.NoError(t, db.Delete(task).Error) })
+					assert.False(t, HasUnfinishedSyncTasks())
+					assert.Empty(t, GetAllUnFinishSyncTasks(10))
+					assert.Empty(t, GetTimedOutUnfinishedTasks(cutoff, 10))
+				})
+			}
 		})
 	}
 }
