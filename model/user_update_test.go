@@ -415,10 +415,50 @@ func TestExactAccountEmailLookup(t *testing.T) {
 			}
 			require.NoError(t, db.Exec("INSERT INTO users (id, email) VALUES (4, ?)", address).Error)
 			require.ErrorIs(t, lookup.FillUserByEmail(), ErrEmailAmbiguous)
+			// Login keeps the fork's rule: the password decides between accounts
+			// sharing an address, so a duplicate without it takes nothing over.
 			login := User{Username: address, Password: password}
-			require.ErrorIs(t, login.ValidateAndFill(), ErrInvalidCredentials)
+			require.NoError(t, login.ValidateAndFill())
+			assert.Equal(t, 3, login.Id)
 		})
 	}
+}
+
+func TestLoginPasswordDecidesBetweenAccountsSharingAnIdentifier(t *testing.T) {
+	setupUserUpdateTestState(t)
+	t.Setenv("ACCOUNT_PASSWORD_HASH_ALGORITHM", "argon2id")
+	const identifier = "shared@example.com"
+	namePassword, err := common.HashAccountPassword("name-owner-password")
+	require.NoError(t, err)
+	mailPassword, err := common.HashAccountPassword("mail-owner-password")
+	require.NoError(t, err)
+	// The older account is named like the address the newer one registered with.
+	named := User{Username: identifier, Password: namePassword, Status: common.UserStatusEnabled, AffCode: "login-named"}
+	mailed := User{Username: "mail-owner", Email: identifier, Password: mailPassword, Status: common.UserStatusEnabled, AffCode: "login-mailed"}
+	require.NoError(t, DB.Create(&named).Error)
+	require.NoError(t, DB.Create(&mailed).Error)
+
+	login := func(username, password string) (User, error) {
+		user := User{Username: username, Password: password}
+		err := user.ValidateAndFill()
+		return user, err
+	}
+
+	user, err := login(identifier, "mail-owner-password")
+	require.NoError(t, err)
+	assert.Equal(t, mailed.Id, user.Id, "the address owner signs in to its own account")
+	user, err = login(identifier, "name-owner-password")
+	require.NoError(t, err)
+	assert.Equal(t, named.Id, user.Id)
+
+	_, err = login(identifier, "neither-password")
+	assert.ErrorIs(t, err, ErrInvalidCredentials)
+	_, err = login("nobody-here", "mail-owner-password")
+	assert.ErrorIs(t, err, ErrInvalidCredentials)
+
+	require.NoError(t, DB.Model(&User{}).Where("id = ?", mailed.Id).Update("status", common.UserStatusDisabled).Error)
+	_, err = login(identifier, "mail-owner-password")
+	assert.ErrorIs(t, err, ErrInvalidCredentials, "a disabled account stays closed while another account shares its identifier")
 }
 
 func TestResetUserPasswordByEmailRequiresSingleActiveMatch(t *testing.T) {

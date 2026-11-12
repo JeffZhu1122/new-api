@@ -272,16 +272,12 @@ func SendEmailVerification(c *gin.Context) {
 	dispatchAccountEmail(c, email, deliverRegistrationEmail)
 }
 
+// deliverRegistrationEmail mails a registration code. An address that
+// already has an account gets a code like any other, so this anonymous
+// endpoint does not say which addresses are registered; registration refuses
+// the address once the code proves the mailbox.
 func deliverRegistrationEmail(email, lang, requestID string) {
-	count, err := model.CountUsersByEmail(email)
-	if err != nil {
-		common.SysError(common.LogText("Registration email lookup failed (request %s)", requestID))
-		return
-	}
-	if count > 0 {
-		return
-	}
-	// Registration may have closed while the lookup was in flight.
+	// Registration may have closed while the request waited for delivery.
 	if requireEmail, err := passwordRegistrationPolicy(); err != nil || !requireEmail {
 		return
 	}
@@ -289,6 +285,8 @@ func deliverRegistrationEmail(email, lang, requestID string) {
 	systemName := map[string]any{"SystemName": common.SystemName}
 	common.OptionMapRWMutex.RUnlock()
 	code := common.GenerateVerificationCode(6)
+	// The address may not belong to an account yet, so the mail follows the
+	// request language.
 	subject := i18n.Translate(lang, i18n.MsgEmailVerificationSubject, systemName)
 	content := fmt.Sprintf("<p>%s</p><p>%s</p><p>%s</p>",
 		i18n.Translate(lang, i18n.MsgEmailVerificationGreeting, systemName),
@@ -296,8 +294,8 @@ func deliverRegistrationEmail(email, lang, requestID string) {
 		i18n.Translate(lang, i18n.MsgEmailVerificationValidity, map[string]any{"Minutes": common.VerificationValidMinutes}))
 	common.RegisterVerificationCodeWithKey(email, code, common.EmailVerificationPurpose)
 	if err := common.SendEmail(subject, email, content); err != nil {
-		// A later delivery may already have replaced this code.
-		common.ConsumeCodeWithKey(email, code, common.EmailVerificationPurpose)
+		// A newer request may already have replaced this code; only this one is revoked.
+		common.RevokeCodeWithKey(email, code, common.EmailVerificationPurpose)
 		common.SysError(common.LogText("Registration email delivery failed (request %s, error %T)", requestID, err))
 	}
 }
@@ -345,10 +343,11 @@ func deliverPasswordResetEmail(email, lang, requestID string) {
 		i18n.Translate(lang, i18n.MsgEmailPasswordResetLink, linkParams),
 		i18n.Translate(lang, i18n.MsgEmailPasswordResetLinkFallback, linkParams),
 		i18n.Translate(lang, i18n.MsgEmailPasswordResetValidity, map[string]any{"Minutes": common.VerificationValidMinutes}))
-	// Keep the mailbox spelling on file for delivery, including legacy mixed-case local parts.
 	common.RegisterVerificationCodeWithKey(storedEmail, code, common.PasswordResetPurpose)
+	// Keep the mailbox spelling on file for delivery, including legacy mixed-case local parts.
 	if err := common.SendEmail(subject, strings.TrimSpace(user.Email), content); err != nil {
-		common.ConsumeCodeWithKey(storedEmail, code, common.PasswordResetPurpose)
+		// A newer request may already have replaced this code; only this one is revoked.
+		common.RevokeCodeWithKey(storedEmail, code, common.PasswordResetPurpose)
 		common.SysError(common.LogText("Password reset email delivery failed (request %s, error %T)", requestID, err))
 	}
 }
@@ -365,7 +364,7 @@ func ResetPassword(c *gin.Context) {
 	var req PasswordResetRequest
 	err := common.DecodeJson(c.Request.Body, &req)
 	if err != nil {
-		common.ApiError(c, err)
+		common.ApiErrorT(c, "Invalid parameters")
 		return
 	}
 	req.Email = model.NormalizeEmail(req.Email)
