@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 
 	"github.com/QuantumNous/new-api/common"
@@ -254,6 +255,19 @@ func dispatchAccountEmail(c *gin.Context, email string, deliver func(email, lang
 	c.JSON(http.StatusOK, gin.H{"success": true, "message": ""})
 }
 
+// takeMailboxMail spends one mail of purpose to email and answers the request
+// when the mailbox has had its share for now.
+func takeMailboxMail(c *gin.Context, purpose string, email string) bool {
+	allowed, retryAfter := service.TakeMailboxMail(c.Request.Context(), purpose, email)
+	if allowed {
+		return true
+	}
+	common.SysLog(common.LogText("mail request refused: the mailbox is over its limit (purpose: %s, ip: %s)", purpose, c.ClientIP()))
+	c.Header("Retry-After", strconv.FormatInt(retryAfter, 10))
+	common.ApiErrorStatus(c, http.StatusTooManyRequests, common.NewMessage("Too many requests for this email address. Please wait {{seconds}} seconds and try again.", map[string]any{"seconds": retryAfter}))
+	return false
+}
+
 func SendEmailVerification(c *gin.Context) {
 	requireEmail, err := passwordRegistrationPolicy()
 	if err != nil {
@@ -267,6 +281,9 @@ func SendEmailVerification(c *gin.Context) {
 	email, err := service.ValidateAccountEmail(c.Query("email"))
 	if err != nil {
 		writeSecurityOperationError(c, err)
+		return
+	}
+	if !takeMailboxMail(c, common.EmailVerificationPurpose, email) {
 		return
 	}
 	dispatchAccountEmail(c, email, deliverRegistrationEmail)
@@ -292,7 +309,11 @@ func deliverRegistrationEmail(email, lang, requestID string) {
 		i18n.Translate(lang, i18n.MsgEmailVerificationGreeting, systemName),
 		i18n.Translate(lang, i18n.MsgEmailVerificationCode, map[string]any{"Code": code}),
 		i18n.Translate(lang, i18n.MsgEmailVerificationValidity, map[string]any{"Minutes": common.VerificationValidMinutes}))
-	common.RegisterVerificationCodeWithKey(email, code, common.EmailVerificationPurpose)
+	// A code that could not be stored would only mail a dead code.
+	if err := common.RegisterVerificationCodeWithKey(email, code, common.EmailVerificationPurpose); err != nil {
+		common.SysError(common.LogText("failed to store a registration code (request %s): %v", requestID, err))
+		return
+	}
 	if err := common.SendEmail(subject, email, content); err != nil {
 		// A newer request may already have replaced this code; only this one is revoked.
 		common.RevokeCodeWithKey(email, code, common.EmailVerificationPurpose)
@@ -307,6 +328,11 @@ func SendPasswordResetEmail(c *gin.Context) {
 	email := model.NormalizeEmail(c.Query("email"))
 	if err := common.Validate.Var(email, "required,email"); err != nil {
 		common.ApiErrorT(c, "Invalid parameters")
+		return
+	}
+	// Counted before the address is looked up, so that unknown addresses run
+	// out exactly like registered ones.
+	if !takeMailboxMail(c, common.PasswordResetPurpose, email) {
 		return
 	}
 	dispatchAccountEmail(c, email, deliverPasswordResetEmail)
@@ -343,7 +369,13 @@ func deliverPasswordResetEmail(email, lang, requestID string) {
 		i18n.Translate(lang, i18n.MsgEmailPasswordResetLink, linkParams),
 		i18n.Translate(lang, i18n.MsgEmailPasswordResetLinkFallback, linkParams),
 		i18n.Translate(lang, i18n.MsgEmailPasswordResetValidity, map[string]any{"Minutes": common.VerificationValidMinutes}))
-	common.RegisterVerificationCodeWithKey(storedEmail, code, common.PasswordResetPurpose)
+	// A token that could not be stored would only send a dead link. The request
+	// was already answered as usual, so this does not tell that the address is
+	// registered.
+	if err := common.RegisterVerificationCodeWithKey(storedEmail, code, common.PasswordResetPurpose); err != nil {
+		common.SysError(common.LogText("failed to store a password reset token (request %s): %v", requestID, err))
+		return
+	}
 	// Keep the mailbox spelling on file for delivery, including legacy mixed-case local parts.
 	if err := common.SendEmail(subject, strings.TrimSpace(user.Email), content); err != nil {
 		// A newer request may already have replaced this code; only this one is revoked.
@@ -353,10 +385,14 @@ func deliverPasswordResetEmail(email, lang, requestID string) {
 }
 
 type PasswordResetRequest struct {
-	Email string `json:"email"`
-	Token string `json:"token"`
+	Email    string `json:"email"`
+	Token    string `json:"token"`
+	Password string `json:"password"`
 }
 
+// ResetPassword sets the password the account owner chose, once the token
+// mailed to the account's address proves control of that mailbox. No password
+// is generated here and none is sent back.
 func ResetPassword(c *gin.Context) {
 	if !requirePasswordLogin(c) {
 		return
@@ -368,28 +404,37 @@ func ResetPassword(c *gin.Context) {
 		return
 	}
 	req.Email = model.NormalizeEmail(req.Email)
-	if req.Email == "" || req.Token == "" {
+	if req.Email == "" || req.Token == "" || req.Password == "" {
 		common.ApiErrorT(c, "Invalid parameters")
+		return
+	}
+	// The policy is checked first, so a password it refuses is reported as
+	// such without touching the token.
+	if err := common.ValidateNewAccountPassword(req.Password); err != nil {
+		writeSecurityOperationError(c, err)
 		return
 	}
 	if !common.ConsumeCodeWithKey(req.Email, req.Token, common.PasswordResetPurpose) {
 		common.ApiErrorT(c, "Password reset link is invalid or has expired")
 		return
 	}
-	password := common.GenerateVerificationCode(12)
-	err = model.ResetUserPasswordByEmail(req.Email, password)
+	err = model.ResetUserPasswordByEmail(req.Email, req.Password)
 	if err != nil {
-		if errors.Is(err, model.ErrEmailNotFound) || errors.Is(err, model.ErrEmailAmbiguous) {
+		switch {
+		case errors.Is(err, model.ErrEmailNotFound), errors.Is(err, model.ErrEmailAmbiguous):
 			common.ApiErrorT(c, "Password reset link is invalid or has expired")
-			return
+		case errors.Is(err, common.ErrAccountPasswordLength), errors.Is(err, common.ErrPasswordLegacyLimit):
+			writeSecurityOperationError(c, err)
+		default:
+			common.ApiError(c, err)
 		}
-		common.ApiError(c, err)
 		return
+	}
+	if user, err := model.GetUniqueUserByEmail(req.Email); err == nil {
+		recordUserSecurityAudit(c, user.Id, "user.password_reset", nil)
 	}
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
 		"message": "",
-		"data":    password,
 	})
-	return
 }

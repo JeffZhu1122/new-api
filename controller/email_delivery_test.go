@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"context"
 	"errors"
 	"io"
 	"net/http"
@@ -11,10 +12,12 @@ import (
 	"strings"
 	"testing"
 	"testing/synctest"
+	"time"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/i18n"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting/system_setting"
 	"github.com/gin-gonic/gin"
 	"github.com/glebarez/sqlite"
@@ -273,6 +276,9 @@ func TestPublicEmailResponsesDoNotWaitForDelivery(t *testing.T) {
 	engine := gin.New()
 	engine.GET("/api/verification", SendEmailVerification)
 	engine.GET("/api/reset_password", SendPasswordResetEmail)
+	// The mailbox limiter starts its sweeper goroutine on first use. Start it
+	// here: a synctest bubble must end without goroutines of its own.
+	service.TakeMailboxMail(context.Background(), "test-warmup", "warmup@example.org")
 	for _, path := range []string{"/api/verification?email=" + signup, "/api/reset_password?email=" + reset} {
 		t.Run(path, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
@@ -300,9 +306,14 @@ func TestPublicEmailResponsesDoNotWaitForDelivery(t *testing.T) {
 	}
 }
 
-func TestRegistrationEmailRequiresSuccessfulLookupAndSingleUseCode(t *testing.T) {
-	db := setupManageUserTestDB(t)
-	const email = "signup@example.org"
+// Every address gets a registration code, so the anonymous endpoint does not
+// say which addresses are registered; registration refuses a registered
+// address once the code proves the mailbox. A code whose delivery failed is
+// revoked, and a code registers one account only.
+func TestRegistrationEmailCodesAreSingleUseAndRevokedOnFailure(t *testing.T) {
+	setupManageUserTestDB(t)
+	// The mailbox limit is process-wide, so each run mails its own address.
+	email := "signup-" + strconv.FormatInt(time.Now().UnixNano(), 36) + "@example.org"
 	register, password, verification := common.RegisterEnabled, common.PasswordRegisterEnabled, common.EmailVerificationEnabled
 	common.RegisterEnabled, common.PasswordRegisterEnabled, common.EmailVerificationEnabled = true, true, true
 	t.Cleanup(func() {
@@ -331,55 +342,52 @@ func TestRegistrationEmailRequiresSuccessfulLookupAndSingleUseCode(t *testing.T)
 	engine := gin.New()
 	engine.GET("/api/verification", SendEmailVerification)
 	engine.POST("/api/user/register", Register)
-	const path = "/api/verification?email=" + email
 	const accepted = `{"success":true,"message":""}`
+	requestCode := func(address string) *httptest.ResponseRecorder {
+		code = ""
+		rec := httptest.NewRecorder()
+		engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/verification?email="+url.QueryEscape(address), nil))
+		require.NoError(t, WaitForAccountEmails(t.Context()))
+		return rec
+	}
+	registerWith := func(username string, verificationCode string) string {
+		body, err := common.Marshal(model.User{Username: username, Password: "Test-password-123", Email: email, VerificationCode: verificationCode})
+		require.NoError(t, err)
+		rec := httptest.NewRecorder()
+		engine.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/user/register", strings.NewReader(string(body))))
+		return rec.Body.String()
+	}
 
-	model.DB = db.Session(&gorm.Session{})
-	model.DB.AddError(errors.New("lookup unavailable"))
-	rec := httptest.NewRecorder()
-	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
-	require.NoError(t, WaitForAccountEmails(t.Context()))
-	model.DB = db
+	rec := requestCode(email)
 	assert.JSONEq(t, accepted, rec.Body.String())
-	assert.Empty(t, code, "lookup failures must not trigger delivery")
-
-	rec = httptest.NewRecorder()
-	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
-	require.NoError(t, WaitForAccountEmails(t.Context()))
 	require.NotEmpty(t, code)
-	assert.JSONEq(t, accepted, rec.Body.String())
-	assert.False(t, common.VerifyCodeWithKey(email, code, common.EmailVerificationPurpose))
+	assert.False(t, common.VerifyCodeWithKey(email, code, common.EmailVerificationPurpose), "an undelivered code is revoked")
 
 	failDelivery = false
-	rec = httptest.NewRecorder()
-	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
-	require.NoError(t, WaitForAccountEmails(t.Context()))
-	require.JSONEq(t, accepted, rec.Body.String())
-	available := rec
-	body, err := common.Marshal(model.User{Username: "signup", Password: "Test-password-123", Email: email, VerificationCode: code})
-	require.NoError(t, err)
-	rec = httptest.NewRecorder()
-	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/user/register", strings.NewReader(string(body))))
-	require.Contains(t, rec.Body.String(), `"success":true`)
-	rec = httptest.NewRecorder()
-	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/user/register", strings.NewReader(string(body))))
-	assert.Contains(t, rec.Body.String(), `"message_key":"Verification code is incorrect or has expired"`)
+	available := requestCode(email)
+	require.JSONEq(t, accepted, available.Body.String())
+	require.NotEmpty(t, code)
+	assert.Contains(t, registerWith("signup", code), `"success":true`)
+	assert.Contains(t, registerWith("signup2", code), `"message_key":"Verification code is incorrect or has expired"`)
 
-	// The same request after registration must look identical, without issuing a new code.
-	code = ""
-	common.RegisterVerificationCodeWithKey(email, "previous", common.EmailVerificationPurpose)
-	rec = httptest.NewRecorder()
-	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/verification?email=Signup@Example.ORG", nil))
-	require.NoError(t, WaitForAccountEmails(t.Context()))
-	assert.Equal(t, available.Code, rec.Code)
-	assert.Equal(t, available.Header(), rec.Header())
-	assert.Equal(t, available.Body.String(), rec.Body.String())
-	assert.Empty(t, code)
-	assert.True(t, common.VerifyCodeWithKey(email, "previous", common.EmailVerificationPurpose))
+	// The same request after registration looks identical and mails a code,
+	// which cannot register the address again.
+	registered := requestCode(strings.ToUpper(email))
+	assert.Equal(t, available.Code, registered.Code)
+	assert.Equal(t, available.Header(), registered.Header())
+	assert.Equal(t, available.Body.String(), registered.Body.String())
+	require.NotEmpty(t, code)
+	assert.Contains(t, registerWith("signup3", code), `"message_key":"Email address is already in use"`)
 }
 
 func TestPasswordResetUsesStoredEmailAndSingleUseToken(t *testing.T) {
 	require.NoError(t, i18n.Init())
+	// The mailbox limit is process-wide, so each run mails its own addresses.
+	run := strconv.FormatInt(time.Now().UnixNano(), 36)
+	stored := "Victim+Tag" + run + "@Example.com"
+	normalized := model.NormalizeEmail(stored)
+	lookalike := "victim+tag" + run + "@exámple.com"
+	lookalike2 := "victim+tag" + run + "@exàmple.com"
 	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
 	require.NoError(t, err)
 	require.NoError(t, db.AutoMigrate(&model.User{}, &model.UserSession{}))
@@ -388,13 +396,14 @@ func TestPasswordResetUsesStoredEmailAndSingleUseToken(t *testing.T) {
 	common.PasswordLoginEnabled = true
 	model.DB, common.RedisEnabled, system_setting.ServerAddress = db, false, "https://gateway.example"
 	t.Cleanup(func() {
+		// Codes live in the store this test chose, so remove them before Redis is restored.
+		common.DeleteKey(normalized, common.PasswordResetPurpose)
+		common.DeleteKey(lookalike, common.PasswordResetPurpose)
 		model.DB = previousDB
 		common.RedisEnabled = previousRedis
 		system_setting.ServerAddress = previousServerAddress
 		common.VerificationValidMinutes = previousValidMinutes
 		common.PasswordLoginEnabled = previousLogin
-		common.DeleteKey("victim+tag@example.com", common.PasswordResetPurpose)
-		common.DeleteKey("victim+tag@exámple.com", common.PasswordResetPurpose)
 	})
 
 	originalHash, err := common.HashAccountPassword("OriginalPass123!")
@@ -402,7 +411,7 @@ func TestPasswordResetUsesStoredEmailAndSingleUseToken(t *testing.T) {
 	victim := model.User{
 		Username:    "victim",
 		Password:    originalHash,
-		Email:       "Victim+Tag@Example.com",
+		Email:       stored,
 		AffCode:     "vic1",
 		Status:      common.UserStatusEnabled,
 		AuthVersion: 1,
@@ -412,7 +421,7 @@ func TestPasswordResetUsesStoredEmailAndSingleUseToken(t *testing.T) {
 	require.NoError(t, db.Create(&model.User{
 		Username: "other",
 		Password: originalHash,
-		Email:    "victim+tag@exàmple.com",
+		Email:    lookalike2,
 		AffCode:  "oth1",
 		Status:   common.UserStatusEnabled,
 	}).Error)
@@ -447,12 +456,15 @@ func TestPasswordResetUsesStoredEmailAndSingleUseToken(t *testing.T) {
 		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(`{"id":"email-1"}`)), Header: make(http.Header)}, nil
 	})
 
+	// The owner chooses the new password; it meets the policy so every refusal
+	// below comes from the token checks.
+	const newPassword = "ChosenPass456!"
 	tokenRe := regexp.MustCompile(`https://gateway\.example/user/reset\?email=([^&'"<\s]+)&token=([0-9a-f]+)`)
 
 	// 1. Accent look-alike address does not match victim and sends no mail.
 	resp := httptest.NewRecorder()
 	ctx, _ := gin.CreateTestContext(resp)
-	ctx.Request = httptest.NewRequest(http.MethodGet, "/api/reset_password?email="+url.QueryEscape("victim+tag@exámple.com"), nil)
+	ctx.Request = httptest.NewRequest(http.MethodGet, "/api/reset_password?email="+url.QueryEscape(lookalike), nil)
 	SendPasswordResetEmail(ctx)
 	require.NoError(t, WaitForAccountEmails(t.Context()))
 	require.Equal(t, http.StatusOK, resp.Code)
@@ -462,7 +474,7 @@ func TestPasswordResetUsesStoredEmailAndSingleUseToken(t *testing.T) {
 	// 2. Preserve the mailbox on file for delivery, but use the normalized key in the URL.
 	resp = httptest.NewRecorder()
 	ctx, _ = gin.CreateTestContext(resp)
-	ctx.Request = httptest.NewRequest(http.MethodGet, "/api/reset_password?email="+url.QueryEscape("VICTIM+TAG@EXAMPLE.COM"), nil)
+	ctx.Request = httptest.NewRequest(http.MethodGet, "/api/reset_password?email="+url.QueryEscape(strings.ToUpper(stored)), nil)
 	SendPasswordResetEmail(ctx)
 	require.NoError(t, WaitForAccountEmails(t.Context()))
 	require.Equal(t, http.StatusOK, resp.Code)
@@ -470,7 +482,7 @@ func TestPasswordResetUsesStoredEmailAndSingleUseToken(t *testing.T) {
 	assert.Equal(t, []string{victim.Email}, delivered[0].To)
 	matches := tokenRe.FindStringSubmatch(delivered[0].HTML)
 	require.Len(t, matches, 3)
-	assert.Equal(t, url.QueryEscape("victim+tag@example.com"), matches[1])
+	assert.Equal(t, url.QueryEscape(normalized), matches[1])
 	token := matches[2]
 
 	// Closing password login must also block redemption of a previously issued link.
@@ -485,34 +497,32 @@ func TestPasswordResetUsesStoredEmailAndSingleUseToken(t *testing.T) {
 	// 3. Redeeming with look-alike email fails even with the real token.
 	resp = httptest.NewRecorder()
 	ctx, _ = gin.CreateTestContext(resp)
-	ctx.Request = httptest.NewRequest(http.MethodPost, "/api/user/reset", strings.NewReader(`{"email":"victim+tag@exámple.com","token":"`+token+`"}`))
+	ctx.Request = httptest.NewRequest(http.MethodPost, "/api/user/reset", strings.NewReader(`{"email":"`+lookalike+`","token":"`+token+`","password":"`+newPassword+`"}`))
 	ResetPassword(ctx)
 	assert.Contains(t, resp.Body.String(), `"success":false`)
 
 	// 4. Redeeming once with the real email resets the password and rotates auth version.
 	resp = httptest.NewRecorder()
 	ctx, _ = gin.CreateTestContext(resp)
-	ctx.Request = httptest.NewRequest(http.MethodPost, "/api/user/reset", strings.NewReader(`{"email":"Victim+Tag@Example.com","token":"`+token+`"}`))
+	ctx.Request = httptest.NewRequest(http.MethodPost, "/api/user/reset", strings.NewReader(`{"email":"`+stored+`","token":"`+token+`","password":"`+newPassword+`"}`))
 	ResetPassword(ctx)
 	require.Equal(t, http.StatusOK, resp.Code)
 	var resetResp struct {
-		Success bool   `json:"success"`
-		Data    string `json:"data"`
+		Success bool `json:"success"`
 	}
 	require.NoError(t, common.Unmarshal(resp.Body.Bytes(), &resetResp))
-	require.True(t, resetResp.Success)
-	require.NotEmpty(t, resetResp.Data)
+	require.True(t, resetResp.Success, resp.Body.String())
 
 	var updated model.User
 	require.NoError(t, db.First(&updated, victim.Id).Error)
-	assert.True(t, common.ValidatePasswordAndHash(resetResp.Data, updated.Password))
+	assert.True(t, common.ValidatePasswordAndHash(newPassword, updated.Password))
 	assert.False(t, common.ValidatePasswordAndHash("OriginalPass123!", updated.Password))
 	assert.Equal(t, int64(2), updated.AuthVersion)
 
 	// 5. Replaying the same token is rejected.
 	resp = httptest.NewRecorder()
 	ctx, _ = gin.CreateTestContext(resp)
-	ctx.Request = httptest.NewRequest(http.MethodPost, "/api/user/reset", strings.NewReader(`{"email":"victim+tag@example.com","token":"`+token+`"}`))
+	ctx.Request = httptest.NewRequest(http.MethodPost, "/api/user/reset", strings.NewReader(`{"email":"`+normalized+`","token":"`+token+`","password":"`+newPassword+`"}`))
 	ResetPassword(ctx)
 	assert.Contains(t, resp.Body.String(), `"success":false`)
 
@@ -520,13 +530,13 @@ func TestPasswordResetUsesStoredEmailAndSingleUseToken(t *testing.T) {
 	failDelivery = true
 	resp = httptest.NewRecorder()
 	ctx, _ = gin.CreateTestContext(resp)
-	ctx.Request = httptest.NewRequest(http.MethodGet, "/api/reset_password?email="+url.QueryEscape("victim+tag@example.com"), nil)
+	ctx.Request = httptest.NewRequest(http.MethodGet, "/api/reset_password?email="+url.QueryEscape(normalized), nil)
 	SendPasswordResetEmail(ctx)
 	require.NoError(t, WaitForAccountEmails(t.Context()))
 	require.Len(t, delivered, 2)
 	failedMatches := tokenRe.FindStringSubmatch(delivered[1].HTML)
 	require.Len(t, failedMatches, 3)
-	assert.False(t, common.VerifyCodeWithKey("victim+tag@example.com", failedMatches[2], common.PasswordResetPurpose))
+	assert.False(t, common.VerifyCodeWithKey(normalized, failedMatches[2], common.PasswordResetPurpose))
 
 	// A late delivery failure must not revoke the code issued by a newer request.
 	replacementCode = common.GenerateVerificationCode(0)
@@ -540,10 +550,10 @@ func TestPasswordResetUsesStoredEmailAndSingleUseToken(t *testing.T) {
 	// 7. Expired token is rejected and cleared.
 	failDelivery = false
 	common.VerificationValidMinutes = 0
-	common.RegisterVerificationCodeWithKey("victim+tag@example.com", "expired-token-value", common.PasswordResetPurpose)
+	common.RegisterVerificationCodeWithKey(normalized, "expired-token-value", common.PasswordResetPurpose)
 	resp = httptest.NewRecorder()
 	ctx, _ = gin.CreateTestContext(resp)
-	ctx.Request = httptest.NewRequest(http.MethodPost, "/api/user/reset", strings.NewReader(`{"email":"victim+tag@example.com","token":"expired-token-value"}`))
+	ctx.Request = httptest.NewRequest(http.MethodPost, "/api/user/reset", strings.NewReader(`{"email":normalized,"token":"expired-token-value","password":"`+newPassword+`"}`))
 	ResetPassword(ctx)
 	assert.Contains(t, resp.Body.String(), `"success":false`)
 }
