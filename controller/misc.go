@@ -21,6 +21,7 @@ import (
 	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/QuantumNous/new-api/setting/system_setting"
 
+	"github.com/bytedance/gopkg/util/gopool"
 	"github.com/gin-gonic/gin"
 )
 
@@ -226,10 +227,9 @@ func SendEmailVerification(c *gin.Context) {
 		return
 	}
 
-	if model.IsEmailAlreadyTaken(email) {
-		common.ApiErrorT(c, "Email address is already in use")
-		return
-	}
+	// An address that already has an account gets a code like any other, so
+	// this anonymous endpoint does not say which addresses are registered.
+	// Registration refuses the address once the code proves the mailbox.
 	code := common.GenerateVerificationCode(6)
 	common.RegisterVerificationCodeWithKey(email, code, common.EmailVerificationPurpose)
 	// The address may not belong to an account yet, so the mail follows the
@@ -253,6 +253,10 @@ func SendEmailVerification(c *gin.Context) {
 	})
 	return
 }
+
+// runPasswordResetDelivery runs a password reset delivery after the response
+// has been written; tests replace it to deliver synchronously.
+var runPasswordResetDelivery = gopool.Go
 
 func SendPasswordResetEmail(c *gin.Context) {
 	email := model.NormalizeEmail(c.Query("email"))
@@ -282,12 +286,16 @@ func SendPasswordResetEmail(c *gin.Context) {
 				i18n.Translate(lang, i18n.MsgEmailPasswordResetLinkFallback, linkParams),
 				i18n.Translate(lang, i18n.MsgEmailPasswordResetValidity, map[string]any{"Minutes": common.VerificationValidMinutes}))
 			// Keep the mailbox spelling on file for delivery, including legacy mixed-case local parts.
-			err := common.SendEmail(subject, strings.TrimSpace(user.Email), content)
-			if err != nil {
-				// A newer delivery may already have replaced this code.
-				common.ConsumeCodeWithKey(storedEmail, code, common.PasswordResetPurpose)
-				logger.LogError(c.Request.Context(), common.LogText("failed to send password reset email to %s: %s", storedEmail, err.Error()))
-			}
+			recipient := strings.TrimSpace(user.Email)
+			// Delivery runs after the response so that the time this request takes
+			// does not tell a registered address from an unknown one.
+			runPasswordResetDelivery(func() {
+				if err := common.SendEmail(subject, recipient, content); err != nil {
+					// A newer request may already have replaced this code; only this one is revoked.
+					common.RevokeCodeWithKey(storedEmail, code, common.PasswordResetPurpose)
+					common.SysError(common.LogText("failed to send password reset email to %s: %s", storedEmail, err.Error()))
+				}
+			})
 		}
 	} else if err != nil && !errors.Is(err, model.ErrEmailNotFound) {
 		logger.LogWarn(c.Request.Context(), common.LogText("skip password reset email for %s: %s", email, err.Error()))
@@ -307,7 +315,7 @@ func ResetPassword(c *gin.Context) {
 	var req PasswordResetRequest
 	err := common.DecodeJson(c.Request.Body, &req)
 	if err != nil {
-		common.ApiError(c, err)
+		common.ApiErrorT(c, "Invalid parameters")
 		return
 	}
 	req.Email = model.NormalizeEmail(req.Email)

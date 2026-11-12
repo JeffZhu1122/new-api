@@ -260,8 +260,12 @@ func TestPasswordResetUsesStoredEmailAndSingleUseToken(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, db.AutoMigrate(&model.User{}, &model.UserSession{}))
 	previousDB, previousRedis, previousServerAddress, previousValidMinutes := model.DB, common.RedisEnabled, system_setting.ServerAddress, common.VerificationValidMinutes
+	previousDelivery := runPasswordResetDelivery
 	model.DB, common.RedisEnabled, system_setting.ServerAddress = db, false, "https://gateway.example"
+	// Production delivers after the response; run it inline so each step sees its mail.
+	runPasswordResetDelivery = func(deliver func()) { deliver() }
 	t.Cleanup(func() {
+		runPasswordResetDelivery = previousDelivery
 		model.DB = previousDB
 		common.RedisEnabled = previousRedis
 		system_setting.ServerAddress = previousServerAddress
