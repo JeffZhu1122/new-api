@@ -178,8 +178,11 @@ func FetchCustomOAuthDiscovery(c *gin.Context) {
 	}
 	httpReq.Header.Set("Accept", "application/json")
 
-	client := &http.Client{Timeout: 20 * time.Second}
-	resp, err := client.Do(httpReq)
+	// The URL is typed into the console, so the request goes through the
+	// SSRF-protected client: every connection, redirects included, refuses
+	// loopback, private and link-local (cloud metadata) addresses unless the
+	// fetch settings allow them.
+	resp, err := service.GetSSRFProtectedHTTPClient().Do(httpReq)
 	if err != nil {
 		common.ApiErrorT(c, "Unable to connect to {{provider}} server, please try again later", providerParams("OIDC"))
 		return

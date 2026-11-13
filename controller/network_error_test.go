@@ -17,6 +17,7 @@ import (
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/relay"
 	"github.com/QuantumNous/new-api/relaykit/types"
+	"github.com/QuantumNous/new-api/service"
 	"github.com/gin-gonic/gin"
 	"github.com/go-redis/redis/v8"
 	"github.com/stretchr/testify/assert"
@@ -25,6 +26,7 @@ import (
 
 func TestServiceOutagesHideConnectionDetails(t *testing.T) {
 	require.NoError(t, i18n.Init())
+	service.InitHttpClient()
 	server := httptest.NewServer(nil)
 	server.Close()
 	address := strings.TrimPrefix(server.URL, "http://")
@@ -55,6 +57,9 @@ func TestServiceOutagesHideConnectionDetails(t *testing.T) {
 	common.SMTPPort, err = strconv.Atoi(port)
 	require.NoError(t, err)
 	common.WeChatAuthEnabled, common.WeChatServerAddress = true, server.URL
+	// WeChat sign-in only reaches the WeChat server for a flow this browser started.
+	require.NoError(t, db.AutoMigrate(&model.AuthFlow{}))
+	wechatState := startOAuthLogin(t, wechatAuthFlowProvider)
 
 	// All HTTP services go to the closed local port, including Turnstile's
 	// fixed Cloudflare URL. No verification code leaves the test process.
@@ -80,7 +85,10 @@ func TestServiceOutagesHideConnectionDetails(t *testing.T) {
 			common.ApiErrorT(c, "Failed to fetch models: {{error}}", map[string]any{"error": cacheErr.Error()})
 		}},
 		{"SMTP", "/api/verification?email=reader@example.org", "", `"success":true`, SendEmailVerification},
-		{"WeChat", "/api/oauth/wechat?code=private-test-code", "", public, WeChatAuth},
+		{"WeChat", "/api/oauth/wechat?code=private-test-code&state=" + wechatState, "", public, func(c *gin.Context) {
+			c.Request.AddCookie(oauthTestBrowser())
+			WeChatAuth(c)
+		}},
 		{"Turnstile", "/api/verification?turnstile=private-test-code", "", "Turnstile verification failed", middleware.TurnstileCheck()},
 		{"OIDC", "/api/custom-oauth-provider/discovery", fmt.Sprintf(`{"well_known_url":%q}`, server.URL+"/private-test-code"), "Unable to connect to OIDC server", FetchCustomOAuthDiscovery},
 		{"Ollama stream", "/api/channel/ollama/pull/stream", `{"channel_id":1,"model_name":"demo"}`, public, OllamaPullModelStream},

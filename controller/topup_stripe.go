@@ -174,7 +174,7 @@ func StripeWebhook(c *gin.Context) {
 	}
 
 	signature := c.GetHeader("Stripe-Signature")
-	logger.LogInfo(ctx, common.LogText("Stripe webhook received request path=%q client_ip=%s signature=%q body=%q", c.Request.RequestURI, c.ClientIP(), signature, string(payload)))
+	logger.LogInfo(ctx, common.LogText("Stripe webhook received request path=%q client_ip=%s body_bytes=%d", c.Request.RequestURI, c.ClientIP(), len(payload)))
 	event, err := webhook.ConstructEventWithOptions(payload, signature, setting.StripeWebhookSecret, webhook.ConstructEventOptions{
 		IgnoreAPIVersionMismatch: true,
 	})
@@ -194,6 +194,9 @@ func StripeWebhook(c *gin.Context) {
 	}
 	sessionID, _ := event.Data.Object["id"].(string)
 	tradeNo := stripeTradeNo(sessionID)
+	if legacyTradeNo, ok := stripeLegacySessionTradeNo(event); ok {
+		tradeNo = legacyTradeNo
+	}
 	switch event.Type {
 	case stripe.EventTypeCheckoutSessionCompleted:
 		sessionCompleted(ctx, event, tradeNo, callerIp)
@@ -208,6 +211,27 @@ func StripeWebhook(c *gin.Context) {
 	}
 
 	c.Status(http.StatusOK)
+}
+
+// stripeLegacyTradeNoMetadataKey names the order in the metadata of Checkout
+// Sessions created before trade numbers were derived from the session ID.
+const stripeLegacyTradeNoMetadataKey = "new_api_trade_no"
+
+// stripeLegacySessionTradeNo returns the order a Checkout Session created
+// before trade numbers were derived from the session ID was made for, so that
+// sessions still open at the upgrade complete their orders. Such a session
+// names its order in client_reference_id and, as proof, in metadata: a Payment
+// Link in the same Stripe account takes any client_reference_id from its URL,
+// but only the API that creates sessions sets metadata. Only the trade number
+// formats of that time are accepted.
+func stripeLegacySessionTradeNo(event stripe.Event) (string, bool) {
+	referenceId := event.GetObjectValue("client_reference_id")
+	if !strings.HasPrefix(referenceId, "ref_") && !strings.HasPrefix(referenceId, "sub_ref_") {
+		return "", false
+	}
+	metadata, _ := event.Data.Object["metadata"].(map[string]any)
+	tradeNo, _ := metadata[stripeLegacyTradeNoMetadataKey].(string)
+	return referenceId, tradeNo == referenceId
 }
 
 func sessionCompleted(ctx context.Context, event stripe.Event, referenceId, callerIp string) {
