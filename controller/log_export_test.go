@@ -178,16 +178,21 @@ func verifyLogStatsUserScope(t *testing.T) {
 		GetLogsSelfStat(c)
 	}
 	historical := fmt.Sprintf("start_timestamp=%d&end_timestamp=%d", now-600, now-120)
+	// RPM and TPM come from the settled-usage counters, which these logs do
+	// not feed; service.TestLogRateMatchesUsageLogFilters covers their scope.
 	own := callLogHandler(t, selfStat, 41, common.RoleCommonUser, historical)[0]
 	require.Equal(t, true, own["success"])
-	assert.Equal(t, map[string]any{"quota": 11.0, "rpm": 1.0, "tpm": 7.0}, own["data"])
+	require.IsType(t, map[string]any{}, own["data"])
+	assert.Equal(t, 11.0, own["data"].(map[string]any)["quota"])
+	assert.Contains(t, own["data"], "rate_source")
 
 	missingID := callLogHandler(t, selfStat, 0, common.RoleCommonUser, "")[0]
 	assert.Equal(t, false, missingID["success"])
 
 	admin := callLogHandler(t, GetLogsStat, 3, common.RoleAdminUser, "username=usage%25")[0]
 	require.Equal(t, true, admin["success"])
-	assert.Equal(t, map[string]any{"quota": 30.0, "rpm": 2.0, "tpm": 17.0}, admin["data"])
+	require.IsType(t, map[string]any{}, admin["data"])
+	assert.Equal(t, 30.0, admin["data"].(map[string]any)["quota"])
 }
 
 // Return the same transport error a driver reports during an outage, including
