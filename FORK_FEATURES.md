@@ -4,12 +4,12 @@
 
 | 项目 | 值 |
 |---|---|
-| 上游基线（merge-base） | `cb074d31e` — 2026-11-24 `fix(pricing): 按阶梯展示价格同步中的上游表达式` |
-| 最近一次同步 | 2026-11-24，rebase 到 `cb074d31e`，冲突与适配见 §19.4 |
-| fork 专有提交数 | 82 个（含本文档相关提交） |
-| 变更规模 | 477 个文件，+49981 / −3013 行（不含本文档） |
+| 上游基线（merge-base） | `080997bf2` — 2026-12-03 `fix(relay): Claude 流开始输出后不再换渠道重试，上游 error 转给客户端 (#8550)`（`v1.0.0-rc.52`） |
+| 最近一次同步 | 2026-12-04，rebase 到 `080997bf2`，冲突与适配见 §19.4 |
+| fork 专有提交数 | 92 个（含本文档相关提交） |
+| 变更规模 | 502 个文件，+54512 / −3080 行（不含本文档） |
 
-同步策略：fork 采用 **rebase 到上游 main** 的方式跟进，因此 `git log cb074d31e..HEAD` 得到的提交就是全部二开内容，提交的作者日期保留了原始开发时间（2026-08-15 起）。注意中间提交不保证独立可编译（例如 `20d115227` 调用了下一个提交才定义的 `AddFailedChannel`），所有描述以 HEAD 代码为准。
+同步策略：fork 采用 **rebase 到上游 main** 的方式跟进，因此 `git log 080997bf2..HEAD` 得到的提交就是全部二开内容，提交的作者日期保留了原始开发时间（2026-08-15 起）。注意中间提交不保证独立可编译（例如 `20d115227` 调用了下一个提交才定义的 `AddFailedChannel`），所有描述以 HEAD 代码为准。
 
 ---
 
@@ -877,7 +877,7 @@ token 统计的字段为 `requests`、`input`、`cache_read`、`cache_write`、`
 
 | 文件 | 原因 |
 |---|---|
-| `service/channel_select.go` | 渠道 RPM/TPM 循环、`ExcludeChannelIds`、指定 / 亲和渠道的 `TakeChannelRateLimit` |
+| `service/channel_select.go` | 渠道 RPM/TPM 循环、`ExcludeChannelIds`、指定 / 亲和渠道的 `TakeChannelRateLimit`；上游 2026-11 重写了 `CacheGetRandomSatisfiedChannel`（按分组记 `lookupErr`，全部分组都没有该模型时报 404），fork 把上游函数体改名为 `cacheGetRandomSatisfiedChannelOnce`、外层仍是限流重选循环，两处 `GetRandomSatisfiedChannel` 都传 `ExcludeChannelIds` |
 | `model/channel_cache.go` | `channelExtendIDM`、`GetRandomSatisfiedChannel` 新增 `excludeChannelIds` 参数、多个 `HasAny*` 标志 |
 | `model/ability.go` | `GetChannel` 新参数、`filterAbilitiesByConstraints` 回填 extend；上游 rc.45 的 @ 修饰符回退查找在 fork 的排除已失败渠道之前 |
 | `model/channel_constraint.go` | count_tokens 与 input_tokens 谓词 |
@@ -981,10 +981,14 @@ token 统计的字段为 `requests`、`input`、`cache_read`、`cache_write`、`
 | `model/option.go` / `model/request_policy.go` / `web/src/features/system-settings/{types.ts,security/index.tsx}` | 上游 2026-11 删掉了 5 个敏感词 / 流缓存 option（迁移到请求插件），fork 的新 key 紧挨着它们，每个改到这几处的提交都会冲突：保留 fork 的 key，去掉敏感词那几行 |
 | `relay/request_billing.go` | §6 免费路径：relay mode 为计数时一开始就返回；上游删掉了这里的敏感词检查，fork 不要再加回 |
 | `service/task_billing.go` | 上游在消费日志前加了 `request_plugins` 管理员字段与 `appendRequestPluginRecord`，放在 fork 的 `logParams` 之前 |
-| `model/task.go` | 上游去掉了 `progress != 100%` 条件（进度 100% 但未结束的任务继续轮询），§38 的 `platform <> asset_library` 照常追加 |
+| `model/task.go` | 上游去掉了 `progress != 100%` 条件（进度 100% 但未结束的任务继续轮询），2026-12 又把未完成条件改为 `unfinishedTasks` scope（FAILURE / SUCCESS 两侧的状态区间，走状态索引）；§38 的 `platform <> asset_library` 接在 scope 之后（GORM 会给 scope 的 OR 加括号，`model/task_cas_test.go` 的三库矩阵测试覆盖素材库任务） |
 | `model/channel.go` / `service/channel.go` | 上游把渠道状态写入改为 `UpdateChannelOtherInfo`（删掉了 `saveStatusState` 与 `Save`），`shouldCloseActiveWebSocketsAfterDisable` 改为返回 `(bool, *Channel)`；§15 的 `QuotaLimitReached` 放在 `ErrChannelOtherInfoBusy` 之前，`EnableChannelByTag` 在状态更新成功后 `defer BumpSyncTopic` |
 | `service/provider_plugin_scheduled.go` | §15 插件定时钩子的启用守卫（事务之前读） |
-| `pkg/jsplugin/routing.go` | §38 `reservedRouteNamespaces` 加 `/asset-library`、`/asset-library-verification`：上游测试要求每个控制台页面都在表里，否则插件路由能占用页面路径 |
+| `pkg/jsplugin/host.go` / `pluginkit/host.go` | §38 `reservedRouteNamespaces`（上游 2026-11 从 `routing.go` 移到 `pkg/jsplugin/host.go`）加 `/asset-library`、`/asset-library-verification`；独立模块 `pluginkit` 的 `newAPIReservedKeys` 同样加这两个 key：根模块测试 `TestNewAPIReservedKeysMatchHostRoutes` 按路由推出这张表，两边必须一致 |
+| `middleware/rate-limit.go` | 固定窗口脚本与 `redisFixedWindowTake` 的实现在 fork 里移到 `common/redis_fixed_window.go`（渠道限流共用）；上游 2026-12 新增的「客户端取消时返回 499」（`requestCanceledByClient`）保留，`errors` import 要留着 |
+| `common/verification.go` / `controller/misc.go` / `model/user.go` | 安全加固两边都改：上游的 `ConsumeCodeWithKey`（原子校验并作废）、重置邮件只发存档地址并在投递失败时作废、精确邮箱匹配；fork 的错误次数上限、Redis 存储、异步投递、用户自选新密码、`LoginCandidates`（密码在多个候选账号间决定）。合并方式见 §19.4 的 2026-12-04 记录 |
+| `relay/channel/claude/relay-claude.go` | 上游 `HandleStartedStreamError` 判断「流已开始」时还要求 `c.Writer.Written()`：§31 空输出保护会先扣住事件，客户端没收到任何字节时仍可换渠道重试 |
+| `relay/helper/stream_scanner.go` | §5 渠道流式超时读 `info.ChannelExtendSetting` 前先判 `info.ChannelMeta != nil`（上游测试会构造不带渠道的 RelayInfo） |
 | `controller/provider_plugin_test.go` / `model/channel_plugin_credential_test.go` | 上游测试只迁移上游的表，补 `ChannelExtend`；直接调 `GetChannel` / `GetRandomSatisfiedChannel` 的地方补 `nil` |
 | `middleware/distributor.go` | 上游给插件渠道加了 provider 插件上下文（`ContextKeyProviderPlugin`），fork 的 `ContextKeyChannelExtendSetting` 放在它之前；§41 `getModelRequest` 里 `/v1/images/generations` 分支不再默认 `dall-e`，读不到模型时返回错误 |
 | `router/task-plugin-protocol-router.go` | §41 `openai_image.generate` / `edit` 的中间件链在 `TokenAuth` 之后插入 `middleware.NormalizeImageGenerationBody()`（必须在 `ModelRequestRateLimit` 与 `RouteTaskPluginEndpoint` 读模型之前；对 edits 不做任何事） |
@@ -994,7 +998,7 @@ token 统计的字段为 `requests`、`input`、`cache_read`、`cache_write`、`
 
 ### 19.3 上游签名变化的传染点
 
-- `model.GetRandomSatisfiedChannel(group, model, retry, filters, excludeChannelIds)` 与 `model.GetChannel(..., excludeChannelIds)`：上游新增调用点需补传 `nil`（2026-11-24 同步时上游新测试 `model/channel_plugin_credential_test.go` 有 7 处）。
+- `model.GetRandomSatisfiedChannel(group, model, retry, filters, excludeChannelIds)` 与 `model.GetChannel(..., excludeChannelIds)`：上游新增调用点需补传 `nil`（2026-11-24 同步时上游新测试 `model/channel_plugin_credential_test.go` 有 7 处，2026-12-04 又多 1 处）。
 - 上游 2026-11 把 `service.PreWssConsumeQuota` 改为返回 `(int, error)`（扣了多少额度），fork 的 `service/wss_quota_test.go` 随之改为同时断言返回值。
 - `relaykit/` 必须独立可编译：改动 `relaykit/dto/*` 后运行 `cd relaykit && GOWORK=off go build ./...`。
 - 日志查询（上游 rc.44 起）：`model.GetAllLogs` / `GetUserLogs` / `StreamAllLogs` / `StreamUserLogs` 都接收 `model.LogFilter`；fork 的渠道列表与指标筛选是它的字段，新增调用点用 `logFilterFromQuery` 构造。
@@ -1002,6 +1006,58 @@ token 统计的字段为 `requests`、`input`、`cache_read`、`cache_write`、`
 - 访问令牌按接口授权（上游 2026-09 起）：新增管理接口时，经 `channelPermissionRoutes` 等 `handlePermissionRoute` 注册的会自动声明；其余（如 `adminRoute.GET(...)`）要在 `accessTokenRouteRules` 里补规则，`router/access_token_scope_test.go` 会检查。
 
 ### 19.4 同步记录
+
+- **2026-12-04，rebase 到 `080997bf2`**（上游 29 个提交，2026-11-24 至 12-03，含 `v1.0.0-rc.50`–`rc.52`）：
+  - 安全（`00056f5db`）：找回密码只认精确邮箱（MySQL 不区分重音的排序规则下，形似地址不再命中别人的账号），重置邮件发到账号存档地址，链接里的地址与令牌做 URL 转义，投递失败作废令牌，令牌原子校验并作废；邮箱登录同样精确匹配。
+  - 插件：插件 API v1 拆成独立 Go 模块 `pluginkit`（`pkg/jsplugin` 的大部分文件移过去，文档在 `pluginkit/v1.md`）；插件渠道可按渠道开关提供商插件的路由；插件响应与 JSON 克隆的大小上限放宽；Kling 1.2.1；海螺 MiniMax-H3-Max。
+  - 中继：Claude 流开始输出后不再换渠道重试，上游 error 事件转给客户端，已送达的输出照常计费；路由转换支持 OpenAI Responses 转 Anthropic Messages；Gemini 流只在单独的结束块里给 `finish_reason`；Claude `input_schema` 顶层 oneOf / anyOf / allOf 展平；Claude `thinking_tokens` 记为 reasoning tokens；缺 usage 时 Gemini 音频按时长计费；首字时间记在第一段非空输出上；Playground 的 `/pg/` 路径按 `/v1/` 匹配路由；所有可用分组都没有该模型时返回 404。
+  - 计费：订阅结算超出剩余额度时扣到上限为止（以前整笔拒绝，之后的小额预扣请求一直免费，也切不到第二个订阅）。
+  - 其他：未完成任务的查询改为状态区间，走状态索引（每 15 秒一次的检查不再扫全部已完成任务）；Redis 限流检查遇到客户端取消返回 499；匿名请求公开分组接口不查用户分组；模型广场的推荐顺序与按用量排序；火山引擎渠道可拉取上游模型列表；otel 依赖升级。
+  - 冲突（11 个文件，在各自的提交里解决）：
+    - `.github/workflows/ci.yml`：保持删除。
+    - `service/channel_select.go`（2 次）、`middleware/rate-limit.go`、`model/task.go`、`pkg/jsplugin/routing.go`（2 次）：见 §19.2。
+    - `plugins/tasks/kling/plugin.js`：版本号取 fork 的 1.3.0（之后的提交升到 1.3.1）；上游的 1.2.1 只改了版本号。
+    - `web/src/features/pricing/__tests__/pricing-controls.test.tsx`：两边新增的用例都保留。
+    - 安全相关 4 个文件（`common/verification.go`、`controller/misc.go`、`model/user.go`、`model/user_update_test.go`）在 fork 的两个安全提交里各冲突一次：
+      - 验证码：`VerifyCodeWithKey` 保留 fork 的错误次数上限；上游的 `ConsumeCodeWithKey` 用同样的计数。Redis 存储下先按 fork 的脚本计数并比对，再用「仍是这个码才删除」的脚本作废，并发兑换只有一个成功。新增 `RevokeCodeWithKey`，供投递失败时使用：只作废这一个码，不算一次猜测，期间注册的新码保留。
+      - 找回密码：上游的存档地址匹配、URL 转义、按存档拼写投递、失败作废，加上 fork 的每邮箱限次、异步投递（`runPasswordResetDelivery`，测试里换成同步执行）、令牌存不进去就不发信。`ResetPassword` 先校验新密码策略，再原子兑换令牌（不再「先验证、成功后删除」），保留安全审计。
+      - 登录：保留 fork 的 `LoginCandidates`（用户名或邮箱命中的最多 4 个账号，由密码决定）。邮箱改为按 `LOWER(email)` 不区分大小写匹配，查到后在 Go 里再比一次：用户名不区分大小写比较，邮箱按 `NormalizeEmail` 比较，由不区分重音的排序规则带出的形似账号被剔除。上游测试里「同一地址有两个账号就拒绝登录」改为 fork 的规则：密码对应的那个账号登录成功。
+    - 7 个语言文件：merge driver 按 key 合并（这次的 driver 处理 `translation` 下一层的对象，仍未放进仓库），没有两边同时改的 key。
+  - 没有文本冲突、但需要适配的地方（已并入对应的原提交）：
+    - 上游新测试里的 `GetChannel` 补 `nil`。
+    - `pluginkit` 的保留 key 加素材库的两个页面。
+    - §5 流式超时先判断 `ChannelMeta` 是否为空。
+    - §31 空输出保护与上游「流已开始就不重试」的配合，见 §19.2，带回归测试。
+    - 上游的重置邮件测试：
+      - 改为用户自选新密码。
+      - 每次运行用不同地址，因为 fork 的每邮箱限次是进程级的。
+      - 清理时先删码，再恢复 Redis 开关。
+    - `model/task_cas_test.go` 的三库矩阵测试加入素材库任务。
+  - 保留检查：对比 rebase 前的备份分支 `backup/main-before-upstream-080997bf2`：
+    - fork 改过、上游没改过的 443 个文件中，只有 `common/verification_test.go`（新增兑换与作废用例）与备份不同。
+    - 只有上游改过的 162 个文件中，与上游不同的 5 个都是上面列出的适配：`controller/email_delivery_test.go`（测试适配）、`pkg/jsplugin/host.go` 与 `pluginkit/host.go`（保留路径与 key）、`relay/channel/claude/relay-claude.go` 与 `relay_claude_test.go`（§31 的配合与回归测试）。
+    - 两边都改过的 53 个文件，fork 与上游新增的每一行都在，缺的行都是上面列出的有意合并（含 `relay/helper/stream_scanner.go` 流式超时的判空改写）。
+  - 备份之后 main 上的提交：2026-12-05 的 §31 修复（守卫实现 `FlushError`，开了空输出报错的渠道不再在流开始时发出 200，见 §31）作为单独的提交带过来，放在本文档提交之前。它让 `service/empty_output_guard.go` 与备份不同，`relay/helper/stream_scanner_test.go` 变成两边都改过的文件；上面的保留检查是带它之前做的。该测试文件在 import 和文件末尾冲突：import 取两边的并集，上游新增的 `TestStreamScannerHandler_WithFirstResponsePredicate` 与 fork 的回归测试都保留。
+  - 之后 main 上又加了 2026-12-05 的 §49（渠道的「响应中的模型名」），同样作为单独的提交放在本文档提交之前，没有冲突。
+  - 2026-12-05 把 main 指向本分支（旧 main `f20e19c7f` 备份为 `backup/main-before-upstream-080997bf2-f20e19c7f`）之前的检查与重跑：
+    - 保留检查：旧 main 与本分支之间，上游没改过的文件只有本文档和 `common/verification_test.go` 不同（上面已说明）；§49 的提交与 main 上的补丁一致（patch-id 相同），§31 修复只差测试文件的冲突合并。
+    - Go：`go build ./...`、`go vet ./...` 无输出，fork 改过的 Go 文件 `gofmt -l` 无输出，`go test ./... -count=1` 52 个包全部通过；relaykit、tokenkit、pluginkit 用 `GOWORK=off` 构建、vet、测试通过。
+    - 前端：`tsgo -b` 无错误；Vitest 284 个文件、3286 项通过；fork 改过的 230 个前端文件 oxlint 0 error（4 个 warning，与上次相同）；`rsbuild build` 通过。
+    - 数据库（MySQL 5.7.44、PostgreSQL 9.6.24，`go test -p 1 ./model/ ./controller/ ./service/...`）：mysql 201、postgres 203 个子测试通过，14 个因缺少审计库等专用 DSN 跳过；只有 `TestDeleteRedemptionBatch` 失败。它要求空库（共用的测试库里已有别的测试建的表），单独运行时又依赖同包其他测试先跑（否则 401）；纯上游 `080997bf2` 单独运行时三种库失败得一样，fork 没有改过它和兑换码代码。
+    - 端到端（新构建的二进制，SQLite 新库，Python 模拟上游）：§49 的 12 项（OpenAI Chat、Claude 原生、OpenAI 转 Claude、Responses，流式与非流式，请求名 / 映射名 / 不设置）；§31 空流与空响应体在发出任何字节前返回 500，Claude 格式同样；重试 2 次时守卫渠道的空回复换到另一个渠道，开启 §4 后 8 次都避开失败渠道返回 200（关闭时三次都选中同一渠道会返回 500，`retry: 8->8->8`）；1 秒保活 ping 下的三种情况与 §31「已知限制」一致；消费日志的响应模型都是上游声明的名字；服务端日志没有 `superfluous response.WriteHeader`。
+  - 验证：
+    - Go：`go build ./...`、`go vet ./...` 无输出，改动文件 `gofmt -l` 无输出，`go test ./...` 全部通过；relaykit、tokenkit、pluginkit 用 `GOWORK=off` 独立构建，vet 与测试通过。
+    - 前端（上游没改依赖，用已有的 `web/node_modules`）：`tsgo -b` 无类型错误；`rsbuild build` 通过；Vitest 284 个文件、3284 个用例全部通过；fork 改过的 231 个前端文件 oxlint 0 error（4 个 warning）。
+    - 数据库：SQLite 3.50.4、MySQL 5.7.44、PostgreSQL 9.6.24：
+      - 没有表结构变化，没有做启动迁移检查；这次涉及数据库的是查询（未完成任务的状态区间、订阅结算的行锁事务、按用量排序的汇总、邮箱查找与登录候选）。
+      - `model`、`controller`、`service` 三个包带 `TEST_MYSQL_DSN` / `TEST_POSTGRES_DSN` 运行（PostgreSQL 的 DSN 要用 `postgres://` 形式，测试按前缀选驱动）：只有 `TestDeleteRedemptionBatch` 的 mysql / postgres 子测试失败，纯上游代码在同样条件下失败得一样（与上次同步记录的情况相同），其余全部通过，其中包括 `TestUnfinishedTaskQueriesDatabaseMatrix`（含素材库任务）与 `TestExactAccountEmailLookup`（合并后的登录查找）。
+      - 上游新增的 `SettleUserSubscriptionDelta`（超额扣到上限、退款不低于 0、无限额度）与 `GetModelUsageTotals` 用一个临时测试在三种库上跑过，结果一致；临时测试没有留在仓库里。
+  - 部署注意：
+    - 没有表结构变化，也没有迁移。
+    - 用邮箱登录改为不区分大小写（MySQL 本来就不区分，PostgreSQL 与 SQLite 以前区分）。
+    - Claude 流在开始输出后遇到上游错误不再换渠道，客户端会在流里收到 error 事件；开了「空输出报错」的渠道，在客户端还没收到任何字节时仍会换渠道。
+    - 订阅结算超额时扣到上限，超出部分记日志。
+    - 仓库新增独立模块 `pluginkit/`，Dockerfile 已随上游处理。
 
 - **2026-11-24，rebase 到 `cb074d31e`**（上游 42 个提交，2026-11-10 至 11-24：
   - 插件（#8271 及后续）：provider 插件（渠道类型 61 上按模型名选插件、插件登录凭据、`scheduled` 定时钩子可自动禁用 / 恢复 Key）、请求插件（6 个内置：请求过滤、参数覆盖、请求脱敏、内容审核、图片压缩、自动推理；可声明作用范围，管理员确认一次后自动覆盖）、社区插件市场与 newapi.pro 镜像、批量更新已安装的市场插件；多节点改用 `system_tasks` 里的 `sync_*` 任务同步配置。
