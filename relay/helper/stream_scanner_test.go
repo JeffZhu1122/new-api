@@ -15,8 +15,10 @@ import (
 
 	"github.com/QuantumNous/new-api/constant"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
+	relayconstant "github.com/QuantumNous/new-api/relay/constant"
 	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/relaykit/types"
+	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
@@ -786,5 +788,78 @@ func TestStreamScannerHandler_WithFirstResponsePredicate(t *testing.T) {
 		assert.False(t, info.HasSendResponse())
 		assert.True(t, info.IsFirstResponsePending())
 		assert.Equal(t, 2, info.ReceivedResponseCount)
+	})
+}
+
+// A channel with "error on empty output" holds a stream until its first
+// output. The stream helpers flush after every event; that flush must not
+// send the status line of a response the guard still holds.
+func TestStreamHelpersKeepAHeldEmptyOutputResponseUnsent(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	const (
+		roleChunk    = `{"choices":[{"delta":{"role":"assistant","content":""}}]}`
+		contentChunk = `{"choices":[{"delta":{"content":"Hello"}}]}`
+		usageChunk   = `{"choices":[],"usage":{"prompt_tokens":9,"completion_tokens":0}}`
+	)
+	clientRead := make(chan struct{})
+	engine := gin.New()
+	engine.POST("/:output", func(c *gin.Context) {
+		info := &relaycommon.RelayInfo{RelayFormat: types.RelayFormatOpenAI, RelayMode: relayconstant.RelayModeChatCompletions}
+		info.ChannelMeta = &relaycommon.ChannelMeta{ChannelExtendSetting: dto.ChannelExtendSettings{EmptyOutputError: true}}
+		SetEventStreamHeaders(c)
+		guard := service.GuardEmptyOutput(c, info)
+		require.NotNil(t, guard)
+		require.NoError(t, StringData(c, roleChunk))
+		if c.Param("output") == "with-output" {
+			require.NoError(t, StringData(c, contentChunk))
+			select {
+			case <-clientRead:
+			case <-time.After(5 * time.Second):
+				t.Error("the first output did not reach the client before the stream ended")
+			}
+		}
+		require.NoError(t, StringData(c, usageChunk))
+		Done(c)
+		// What controller.Relay does with the error.
+		if err := guard.Finish(nil); err != nil {
+			c.Header("Content-Type", "application/json; charset=utf-8")
+			c.JSON(err.StatusCode, gin.H{"error": err.ToOpenAIError()})
+		}
+	})
+	server := httptest.NewServer(engine)
+	t.Cleanup(server.Close)
+
+	t.Run("an empty stream reaches the client as an error status", func(t *testing.T) {
+		resp, err := http.Post(server.URL+"/empty", "application/json", nil)
+		require.NoError(t, err)
+		defer resp.Body.Close()
+		body, err := io.ReadAll(resp.Body)
+		require.NoError(t, err)
+
+		assert.Equal(t, http.StatusInternalServerError, resp.StatusCode)
+		assert.Equal(t, "application/json; charset=utf-8", resp.Header.Get("Content-Type"))
+		assert.Contains(t, string(body), `"code":"empty_response"`)
+		assert.NotContains(t, string(body), "data:")
+	})
+
+	t.Run("a stream with output is sent as it goes", func(t *testing.T) {
+		resp, err := http.Post(server.URL+"/with-output", "application/json", nil)
+		require.NoError(t, err)
+		defer resp.Body.Close()
+		assert.Equal(t, http.StatusOK, resp.StatusCode)
+		assert.Equal(t, "text/event-stream", resp.Header.Get("Content-Type"))
+
+		reader := bufio.NewReader(resp.Body)
+		var received strings.Builder
+		for !strings.Contains(received.String(), contentChunk) {
+			line, err := reader.ReadString('\n')
+			require.NoError(t, err)
+			received.WriteString(line)
+		}
+		close(clientRead)
+		rest, err := io.ReadAll(reader)
+		require.NoError(t, err)
+		received.Write(rest)
+		assert.Equal(t, "data: "+roleChunk+"\n\ndata: "+contentChunk+"\n\ndata: "+usageChunk+"\n\ndata: [DONE]\n\n", received.String())
 	})
 }
