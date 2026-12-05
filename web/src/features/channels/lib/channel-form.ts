@@ -323,6 +323,7 @@ export const channelFormSchema = z
     force_format: z.boolean().optional(),
     thinking_to_content: z.boolean().optional(),
     gemini_omit_null_fields: z.boolean().optional(),
+    response_model_rewrite: z.enum(['', 'requested', 'mapped']).optional(),
     proxy: z
       .string()
       .optional()
@@ -782,6 +783,7 @@ export const CHANNEL_FORM_DEFAULT_VALUES: ChannelFormValues = {
   force_format: false,
   thinking_to_content: false,
   gemini_omit_null_fields: false,
+  response_model_rewrite: '',
   proxy: '',
   http_protocol: HTTP_PROTOCOL_AUTO,
   http2_connection_shards: 1,
@@ -857,6 +859,7 @@ export function transformChannelToFormDefaults(
     force_format: false,
     thinking_to_content: false,
     gemini_omit_null_fields: false,
+    response_model_rewrite: '' as '' | 'requested' | 'mapped',
     proxy: '',
     http_protocol: HTTP_PROTOCOL_AUTO as ChannelHttpProtocol,
     http2_connection_shards: 1,
@@ -888,6 +891,11 @@ export function transformChannelToFormDefaults(
         force_format: parsed.force_format || false,
         thinking_to_content: parsed.thinking_to_content || false,
         gemini_omit_null_fields: parsed.gemini_omit_null_fields === true,
+        response_model_rewrite:
+          parsed.response_model_rewrite === 'requested' ||
+          parsed.response_model_rewrite === 'mapped'
+            ? parsed.response_model_rewrite
+            : '',
         proxy: parsed.proxy || '',
         http_protocol: protocol,
         http2_connection_shards: protocol === HTTP_PROTOCOL_AUTO ? shards : 1,
@@ -1129,6 +1137,9 @@ export function buildSettingJSON(formData: ChannelFormValues): string {
     GEMINI_NULL_FIELD_CHANNEL_TYPES.has(formData.type)
   ) {
     settingObj.gemini_omit_null_fields = true
+  }
+  if (formData.response_model_rewrite) {
+    settingObj.response_model_rewrite = formData.response_model_rewrite
   }
   const fingerprintProfile = formData.fingerprint_profile?.trim()
   if (fingerprintProfile) {

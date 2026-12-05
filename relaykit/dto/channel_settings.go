@@ -55,7 +55,17 @@ type ChannelSettings struct {
 	// gateway in front of it that rebuilds responses can, and clients such as
 	// google-genai for Java fail on them. Off keeps the upstream bytes.
 	GeminiOmitNullFields bool `json:"gemini_omit_null_fields,omitempty"`
+	// ResponseModelRewrite replaces the model named in this channel's text
+	// generation responses before the client receives them: "requested" with
+	// the model the client asked for, "mapped" with the model sent upstream
+	// after model mapping. Empty keeps what the upstream returned.
+	ResponseModelRewrite string `json:"response_model_rewrite,omitempty"`
 }
+
+const (
+	ResponseModelRewriteRequested = "requested"
+	ResponseModelRewriteMapped    = "mapped"
+)
 
 // BindsTaskPlugin reports whether the channel is bound to the task plugin,
 // either through the single binding or the New API extension list.

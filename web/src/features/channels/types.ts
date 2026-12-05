@@ -150,6 +150,8 @@ export interface ChannelSettings {
   force_format?: boolean
   thinking_to_content?: boolean
   gemini_omit_null_fields?: boolean
+  /** Model named in responses: the requested or the mapped one; unset keeps the upstream's. */
+  response_model_rewrite?: 'requested' | 'mapped'
   proxy?: string
   pass_through_body_enabled?: boolean
   responses_websocket_enabled?: boolean

@@ -1285,6 +1285,11 @@ func (channel *Channel) ValidateSettings() error {
 	if err := channelParams.ValidateTestRequest(); err != nil {
 		return err
 	}
+	switch channelParams.ResponseModelRewrite {
+	case "", dto.ResponseModelRewriteRequested, dto.ResponseModelRewriteMapped:
+	default:
+		return fmt.Errorf("invalid response_model_rewrite: %q, must be %s or %s", channelParams.ResponseModelRewrite, dto.ResponseModelRewriteRequested, dto.ResponseModelRewriteMapped)
+	}
 	if name := channelParams.FingerprintProfile; name != "" {
 		if _, ok := fingerprint_setting.Lookup(name); !ok {
 			return fmt.Errorf("fingerprint profile %q does not exist", name)

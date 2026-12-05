@@ -1940,6 +1940,57 @@ test('a non-Gemini channel neither offers nor marks null-field omission', async 
   ).not.toBeInTheDocument()
 })
 
+test('a saved response model name marks Request & Response and going back to the upstream name saves the setting without it', async () => {
+  editingChannel = {
+    ...editingChannel,
+    setting: '{"response_model_rewrite":"mapped"}',
+  }
+  const put = vi
+    .spyOn(api, 'put')
+    .mockResolvedValue({ data: { success: true } })
+  const user = userEvent.setup()
+  render(<ConfigurationHarness currentRow={editingChannel} />)
+  await screen.findByDisplayValue('Existing channel')
+  const requestTab = screen.getByRole('tab', { name: /Request & Response/ })
+  expect(requestTab).toHaveAccessibleName(/Configured/)
+  await user.click(requestTab)
+  const select = screen.getByRole('combobox', {
+    name: 'Model name in responses',
+  })
+  expect(select).toHaveTextContent('Model after mapping')
+
+  await user.click(select)
+  await user.click(
+    await screen.findByRole('option', { name: 'As returned by the upstream' })
+  )
+
+  expect(requestTab).not.toHaveAccessibleName(/Configured/)
+  const setting = await savedSetting(user, put)
+  expect(setting).not.toHaveProperty('response_model_rewrite')
+})
+
+test('choosing the requested model name saves it in the channel setting', async () => {
+  const put = vi
+    .spyOn(api, 'put')
+    .mockResolvedValue({ data: { success: true } })
+  const user = userEvent.setup()
+  render(<ConfigurationHarness currentRow={editingChannel} />)
+  await screen.findByDisplayValue('Existing channel')
+  await user.click(screen.getByRole('tab', { name: /Request & Response/ }))
+  const select = screen.getByRole('combobox', {
+    name: 'Model name in responses',
+  })
+  expect(select).toHaveTextContent('As returned by the upstream')
+
+  await user.click(select)
+  await user.click(
+    await screen.findByRole('option', { name: 'Model the client requested' })
+  )
+
+  const setting = await savedSetting(user, put)
+  expect(setting.response_model_rewrite).toBe('requested')
+})
+
 test('a saved upstream TLS verification skip marks Other Settings and turning it off saves the setting without it', async () => {
   editingChannel = {
     ...editingChannel,

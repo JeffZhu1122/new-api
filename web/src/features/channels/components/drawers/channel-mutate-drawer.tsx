@@ -2224,6 +2224,60 @@ export function ChannelMutateDrawer({
     />
   )
 
+  // The upstream's own name is not a stored value: the setting is left out.
+  const responseModelKeep = 'upstream'
+  const responseModelFields = (
+    <FormField
+      control={form.control}
+      name='response_model_rewrite'
+      render={({ field }) => (
+        <FormItem className='px-4 py-3'>
+          <FormLabel>{t('Model name in responses')}</FormLabel>
+          <Select
+            disabled={sensitiveLocked}
+            items={[
+              {
+                value: responseModelKeep,
+                label: t('As returned by the upstream'),
+              },
+              { value: 'requested', label: t('Model the client requested') },
+              { value: 'mapped', label: t('Model after mapping') },
+            ]}
+            value={field.value || responseModelKeep}
+            onValueChange={(value) =>
+              value !== null &&
+              field.onChange(value === responseModelKeep ? '' : value)
+            }
+          >
+            <FormControl>
+              <SelectTrigger aria-label={t('Model name in responses')}>
+                <SelectValue />
+              </SelectTrigger>
+            </FormControl>
+            <SelectContent alignItemWithTrigger={false}>
+              <SelectGroup>
+                <SelectItem value={responseModelKeep}>
+                  {t('As returned by the upstream')}
+                </SelectItem>
+                <SelectItem value='requested'>
+                  {t('Model the client requested')}
+                </SelectItem>
+                <SelectItem value='mapped'>
+                  {t('Model after mapping')}
+                </SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+          <FormDescription>
+            {t(
+              'Replace the model name in text generation responses before clients receive them, with the name the client sent or the name sent upstream after model mapping. Usage logs still record the model the upstream returned.'
+            )}
+          </FormDescription>
+        </FormItem>
+      )}
+    />
+  )
+
   const taskPollingFields = (
     <FormField
       control={form.control}
@@ -5870,6 +5924,7 @@ export function ChannelMutateDrawer({
                 {ollamaOpenAIChatFields}
                 {thinkingFields}
                 {geminiNullFieldsFields}
+                {responseModelFields}
                 {passthroughFields}
                 {systemPromptFields}
                 {systemPromptOverrideFields}

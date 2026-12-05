@@ -156,7 +156,9 @@ func ClaudeHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *typ
 	}
 
 	guard := service.GuardEmptyOutput(c, info)
+	modelRewriter := service.RewriteResponseModel(c, info)
 	usage, newAPIError := adaptor.DoResponse(c, httpResp, info)
+	modelRewriter.Finish()
 	newAPIError = guard.Finish(newAPIError)
 	if newAPIError != nil {
 		// reset status code 重置状态码

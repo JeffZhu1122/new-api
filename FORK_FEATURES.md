@@ -63,6 +63,7 @@
 46. [请求插件：jev 过滤与提问翻译](#46-请求插件jev-过滤与提问翻译)
 47. [使用日志：按请求处理记录与插件规则筛选](#47-使用日志按请求处理记录与插件规则筛选)
 48. [任务插件：MAGI-2（DMC）](#48-任务插件magi-2dmc)
+49. [渠道：响应中的模型名](#49-渠道响应中的模型名)
 
 ---
 
@@ -113,6 +114,7 @@
 | 46 | 请求插件：jev 过滤与提问翻译 | 与本文档同一提交 | 不建实例、不绑定渠道就不生效 | 请求插件实例（`options` 里的请求插件设置）；渠道 `setting.request_plugins` | 新增内置请求插件 `jev-filter`、`prompt-translate`：绑定的渠道上，新提问先经翻译渠道翻成英文，再由 Jev 按八类（涉未成年人色情、生化放核武器、露骨色情、恶意网络攻击、越狱、其他有害、套取思维链、蒸馏）和大批量蒸馏判断，每一类可单独关闭、记录或拦截；出错时按原请求发送 |
 | 47 | 使用日志：按请求处理记录与插件规则筛选 | 与本文档同一提交 | 不选即不过滤 | 无（读已有的 `logs.other`） | 使用日志列表、统计与导出接口的筛选参数；日志页「展开」里的「请求处理」下拉框和管理员的「请求处理规则」输入框 |
 | 48 | 任务插件：MAGI-2（DMC） | 与本文档同一提交 | 不绑定渠道就不生效 | 任务插件渠道（类型 61）的 `task_plugin_key` | 新增内置任务插件 `miga`：原生路由 `POST /miga/v2/generations`、`GET /miga/v2/generations/:task_id`，按请求时长计费 |
+| 49 | 渠道：响应中的模型名 | 与本文档同一提交 | 不设置即保持上游返回的名字（渠道级，默认不设置） | 渠道 `setting.response_model_rewrite` | 文本生成响应（Chat、Completions、Responses、Claude、Gemini，流式与非流式）发给客户端之前，把其中的模型名换成客户端请求的名字或模型映射后的名字；使用日志仍记上游返回的名字 |
 
 所有功能均**默认保持上游行为**：开关默认关闭、数值默认 0、JSON 默认为空，因此把 fork 部署到现有环境不会改变任何既有请求的处理结果（第 12 节"新建默认禁用"是唯一的例外，它只影响新建和复制操作；第 17 节实时统计默认开启，但只计数，不改变请求的处理结果；它改变了使用日志页 RPM / TPM 的口径，见该节"兼容性"；第 22 节品牌主题层对默认预设直接生效，但只改变前端外观，不改变任何功能、接口与数据）。
 
@@ -893,7 +895,7 @@ token 统计的字段为 `requests`、`input`、`cache_read`、`cache_write`、`
 | `web/src/features/channels/components/channels-columns.tsx` / `channel-card.tsx` | §32 模型列改为数量 + `ModelListPopover`，卡片底部分组旁显示同一单元格 |
 | `web/src/features/keys/components/api-keys-cells.tsx` | §32 `ModelLimitsCell` 改为打开时加载可调用模型的 `ModelListPopover`（IP 限制单元格不变） |
 | `controller/relay.go` | `AddFailedChannel`、count_tokens 分派、耗尽错误、强制重试换不到渠道时返回上一次错误；§31 错误已写进流时不再追加 JSON 错误；§34 每次尝试先清空上游请求 ID；§34 / §35 最终的 relay error 行带渠道名、分组与上游请求 ID |
-| `relay/compatible_handler.go` / `relay/claude_handler.go` / `relay/gemini_handler.go` / `relay/responses_handler.go` | §31 在 `DoResponse` 前后接入 `service.GuardEmptyOutput` / `Finish` |
+| `relay/compatible_handler.go` / `relay/claude_handler.go` / `relay/gemini_handler.go` / `relay/responses_handler.go` | §31 在 `DoResponse` 前后接入 `service.GuardEmptyOutput` / `Finish`；§49 紧接着守卫接入 `service.RewriteResponseModel`，它的 `Finish` 在守卫的 `Finish` 之前（改写在守卫之上，顺序不能反） |
 | `relay/helper/common.go`（`FlushWriter`） | 上游 #7956 起 `FlushWriter` 顺着 `Unwrap` 链找第一个有 `FlushError` 的 writer 并调用它，没有就一直找到连接本身。fork 里会暂存输出的 writer 必须自己实现 `FlushError`（§31 的守卫已实现），否则 flush 会直接发出 200 状态行。上游改这段查找逻辑时要重跑 `TestStreamHelpersKeepAHeldEmptyOutputResponseUnsent` |
 | `controller/channel.go` | `extend_config` 读写、`CopyChannel` 状态、`buildFetchModelsHeaders` |
 | `relay/helper/price.go` | `HandleGroupRatio` 折扣乘法 |
@@ -986,6 +988,9 @@ token 统计的字段为 `requests`、`input`、`cache_read`、`cache_write`、`
 | `controller/provider_plugin_test.go` / `model/channel_plugin_credential_test.go` | 上游测试只迁移上游的表，补 `ChannelExtend`；直接调 `GetChannel` / `GetRandomSatisfiedChannel` 的地方补 `nil` |
 | `middleware/distributor.go` | 上游给插件渠道加了 provider 插件上下文（`ContextKeyProviderPlugin`），fork 的 `ContextKeyChannelExtendSetting` 放在它之前；§41 `getModelRequest` 里 `/v1/images/generations` 分支不再默认 `dall-e`，读不到模型时返回错误 |
 | `router/task-plugin-protocol-router.go` | §41 `openai_image.generate` / `edit` 的中间件链在 `TokenAuth` 之后插入 `middleware.NormalizeImageGenerationBody()`（必须在 `ModelRequestRateLimit` 与 `RouteTaskPluginEndpoint` 读模型之前；对 edits 不做任何事） |
+| `relaykit/dto/channel_settings.go` / `model/channel.go` | §49 `ChannelSettings.ResponseModelRewrite` 与两个常量；`ValidateSettings` 在 `ValidateTestRequest` 之后检查取值 |
+| `web/src/features/channels/{types.ts,lib/channel-form.ts,lib/channel-form-errors.ts,lib/channel-configuration.ts,components/drawers/channel-mutate-drawer.tsx}` | §49「响应中的模型名」：表单读取与保存、「请求处理」已配置标记、抽屉里的 `responseModelFields`（放在 `geminiNullFieldsFields` 之后） |
+| `web/src/i18n/locales/*.json` | §49 响应中的模型名的 5 个 key |
 
 ### 19.3 上游签名变化的传染点
 
@@ -3147,3 +3152,73 @@ Jev 是 TypeSafe 的决策模型（System One），不生成文字：给它一�
   - 4 秒文生视频：提交 200（3.7 秒），约 3 分钟后成功；签名地址不带令牌下载 200，`video/mp4`，3,087,496 字节，4.24 秒、1920×1080、带音轨（没传 `generateAudio`）；去掉签名参数返回 401。
   - 扣了 1,200,000 额度（$2.40，每秒 $0.60），与对外文档的每秒 0.12 元不一致，是那台网关的定价配置，不是插件的问题。
   - 在这之前的两次提交因上游渠道失败（429、503）没有成功，也没有扣费。
+
+---
+
+## 49. 渠道：响应中的模型名
+
+上游在响应里写的模型名（`model` 等字段）原样转给客户端。渠道做了模型映射，或上游实际用的模型和请求的不同，客户看到的名字就和自己请求的不一样，有客户因此反馈「返回的模型名不对」。转换格式的路径由网关自己拼响应，多数写的是映射后的名字。这个功能让渠道统一返回指定的名字。
+
+### 行为
+
+- 渠道编辑 →「请求与响应」→「请求处理」→「响应中的模型名」（下拉框），存为渠道 `setting.response_model_rewrite`：
+  - 「上游返回的模型名」：不写入这个键，与原来相同（默认）。
+  - 「客户端请求的模型名」（`requested`）：`info.OriginModelName`，即客户请求里的名字，带推理强度之类后缀时也原样返回。
+  - 「模型映射后的模型名」（`mapped`）：`info.UpstreamModelName`，即经过模型映射、实际发给上游的名字；渠道没有映射时与请求的名字相同。
+- 范围与 §31 相同：Chat Completions、旧版 Completions、Responses、Claude Messages、Gemini 内容生成，流式与非流式。按客户端格式改这些字段：
+  - OpenAI：顶层 `model`；
+  - Responses：顶层 `model`，以及生命周期事件里的 `response.model`；
+  - Claude：顶层 `model`，以及流式 `message_start` 的 `message.model`；
+  - Gemini：`modelVersion`。
+  - 只改已经存在、值是字符串的字段，不新增字段；已经是目标名字的不改。用 `sjson` 只替换这个值，其余字节不变。
+- 流式：每个事件改完立刻发出，不暂存；没收齐的事件等收齐再发。`:` 注释（保活 ping）、`[DONE]`、不是 JSON 的事件和 `data:` 跨多行的事件原样发出。
+- 非流式：响应体在 `DoResponse` 结束后改一次再发出，`Content-Length` 按新长度更新。
+- 使用日志不变：§43 的响应模型（`logs.response_model`、不一致标记、日志页黄色提示）记的仍是上游声明的名字，因为处理函数在写出之前就记录了。管理员仍可按「响应模型不一致」找到这些请求。
+- 保存渠道时取值只能为空、`requested` 或 `mapped`，否则返回 `invalid response_model_rewrite`。
+
+### 实现
+
+- `relaykit/dto/channel_settings.go`：`ResponseModelRewrite`，常量 `ResponseModelRewriteRequested` / `ResponseModelRewriteMapped`。
+- `model/channel.go` `ValidateSettings`：检查取值。
+- `service/response_model_rewrite.go`：`RewriteResponseModel` / `Finish`。和 §31 的守卫一样，在 `DoResponse` 期间替换 `c.Writer`：
+  - 收到 `text/event-stream` 的 `Content-Type` 就按流式处理，之前暂存的状态码随即发出；第一次写入时还不是事件流的，按非流式处理。
+  - 非流式暂存状态码和响应体，期间 `Flush` 与 `FlushError` 什么都不做。否则 `helper.FlushWriter` 会顺着 writer 链找到连接，把 200 和旧的 `Content-Length` 提前发出去（§31 修过的同一类问题）。流式时 `FlushError` 交给下面的 writer（`flushWriterChain`）。
+  - `Unwrap` 让写超时等仍能找到连接。
+- `relay/{compatible,claude,gemini,responses}_handler.go`：紧接着 §31 的守卫接入，`Finish` 在守卫的 `Finish` 之前调用，所以改写在守卫之上。守卫看到的是改写后的事件，空输出判断不受影响；空回复仍在发出任何字节之前返回 500 并换渠道。
+- `service/empty_output_guard.go`：范围判断抽成 `isTextGenerationResponse`，刷新链抽成 `flushWriterChain`，两边共用，守卫行为不变。
+- 前端：
+  - `types.ts`；`channel-form.ts` 读取时只认两个合法值，保存时选了才写入 `setting`；`channel-form-errors.ts`；`channel-configuration.ts`（「请求处理」的已配置标记）；渠道编辑抽屉里的下拉框（「上游返回的模型名」在表单里是空值，下拉框用 `upstream` 表示）。
+  - 七个语言文件各 5 个 key，经 add-missing-keys 脚本和 `sync-i18n.mjs` 写入，`footer.newapi` 的转义保持不变。
+- 没有表结构变化：设置放在已有的渠道 `setting` JSON 里。
+
+### 已知限制
+
+- 不处理：Embeddings、图片、音频、Rerank、Responses Compact、Claude count_tokens、Realtime 与 Responses WebSocket、异步任务。
+- 非流式响应要在网关里完整缓存一次（都是文本响应；开了 §31 时本来也缓存）。
+- 只改模型名字段。响应里其他可能看出上游的地方（`system_fingerprint`、响应 ID 的格式、Gemini 的 `responseId`、响应头）不处理。
+- `data:` 跨多行的 SSE 事件不改（网关自己写出的事件都是单行）。
+
+### 测试
+
+- `service/response_model_rewrite_test.go`：
+  - `TestResponseModelRewriteReachesTheClient`：起真实 HTTP 服务，8 项：
+    - OpenAI 流（请求名）：带保活 ping、一个事件分两次写入、`[DONE]`，第一个事件在流结束前到达客户端；
+    - Claude 流（映射名）：`event:` 与 `data:` 分开写，正文里的 `"model"` 文字不受影响；
+    - Responses 流（请求名）、Gemini 流（映射名，CRLF 分隔）；
+    - OpenAI 非流式（请求名）：客户端收到的 `Content-Length` 等于改写后的长度；
+    - Claude 非流式：已经是映射名，字节不变；
+    - 同时开着 §31 守卫的非流式与空流式：空流仍返回 500 JSON，没有 `data:`。
+  - 去掉 `Content-Length` 的更新后，两个非流式用例失败（客户端读到意外的 EOF）。
+  - `TestResponseModelRewriteOnlyWhenTheChannelAsks`：没设置时不替换 writer；Embeddings 与 count_tokens 不改。
+- `empty_output_guard_test.go` 原有用例在重构后全部通过。
+- 前端 `channel-configuration.test.tsx` 新增 2 项：
+  - 已保存的 `mapped` 让「请求与响应」显示已配置；选回「上游返回的模型名」后，已配置标记消失，保存的 `setting` 不再带这个键。
+  - 选「客户端请求的模型名」后保存为 `requested`。
+- 已运行：`gofmt -l` 无输出；`go build ./...`；relaykit 里 `GOWORK=off go build ./...`；`go vet` 与 `go test`（service、relay、controller、middleware、model）；前端 `tsgo -b`，改动文件的 `oxlint` 与 `oxfmt --check`，Vitest 全量，`rsbuild build`。
+- 本地端到端（2026-12-05，SQLite 新库，Python 模拟上游，上游一律声明 `upstream-real`，正文回显它收到的模型名）：
+  - 保存非法取值：返回 `invalid response_model_rewrite`，没有建出渠道。
+  - OpenAI Chat 流式与非流式：`requested` 渠道每个事件都是请求名，`mapped` 渠道是映射名，没设置的渠道是 `upstream-real`；上游收到的都是映射名。
+  - Claude Messages 原生、OpenAI 格式转 Claude 渠道、Responses 的流式与非流式：都按渠道设置的名字返回。
+  - 同时开空输出报错：有输出的流 200，模型是请求名；空流返回 500 `empty_response`。
+  - 13 条消费日志的 `response_model` 都是 `upstream-real`，不一致标记为 1；服务端日志没有 `superfluous response.WriteHeader`。
+- 没有覆盖：真实上游；浏览器里的渠道编辑页（组件测试覆盖了下拉框的显示与保存）；MySQL / PostgreSQL（没有表结构和查询变化）。
