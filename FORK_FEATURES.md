@@ -894,6 +894,7 @@ token 统计的字段为 `requests`、`input`、`cache_read`、`cache_write`、`
 | `web/src/features/keys/components/api-keys-cells.tsx` | §32 `ModelLimitsCell` 改为打开时加载可调用模型的 `ModelListPopover`（IP 限制单元格不变） |
 | `controller/relay.go` | `AddFailedChannel`、count_tokens 分派、耗尽错误、强制重试换不到渠道时返回上一次错误；§31 错误已写进流时不再追加 JSON 错误；§34 每次尝试先清空上游请求 ID；§34 / §35 最终的 relay error 行带渠道名、分组与上游请求 ID |
 | `relay/compatible_handler.go` / `relay/claude_handler.go` / `relay/gemini_handler.go` / `relay/responses_handler.go` | §31 在 `DoResponse` 前后接入 `service.GuardEmptyOutput` / `Finish` |
+| `relay/helper/common.go`（`FlushWriter`） | 上游 #7956 起 `FlushWriter` 顺着 `Unwrap` 链找第一个有 `FlushError` 的 writer 并调用它，没有就一直找到连接本身。fork 里会暂存输出的 writer 必须自己实现 `FlushError`（§31 的守卫已实现），否则 flush 会直接发出 200 状态行。上游改这段查找逻辑时要重跑 `TestStreamHelpersKeepAHeldEmptyOutputResponseUnsent` |
 | `controller/channel.go` | `extend_config` 读写、`CopyChannel` 状态、`buildFetchModelsHeaders` |
 | `relay/helper/price.go` | `HandleGroupRatio` 折扣乘法 |
 | `service/http.go` / `relay/channel/api_request.go` | `ShouldCopyUpstreamHeader` 响应头过滤；§34 `UpstreamRequestIdFromHeader`（`DoRequest` 用它取上游请求 ID，取代只认 `X-Oneapi-Request-Id`）；§5 渠道超时用到 `context`，上游自己的代码不再需要它时会删掉 import（2026-10-30 同步时发生过，文本能合并但编译失败） |
@@ -1800,6 +1801,7 @@ token 统计的字段为 `requests`、`input`、`cache_read`、`cache_write`、`
 - 守卫在 `DoResponse` 期间替换 `c.Writer`，按第一次写入时的 `Content-Type` 区分：
   - **非流式**：整个响应体先缓存，结束后检查，有输出才原样发出。
   - **流式**：按 SSE 事件逐个检查。没有输出的事件先暂存；看到第一个有输出的事件，就把暂存的事件补发出去，之后直通，不再解析。保活 ping（`:` 注释行）直接放行。暂存期间 `Written()` 返回 false，重试判断仍把响应视为未开始。
+  - 暂存期间 `Flush` 和 `FlushError` 什么都不做。流式辅助函数每写一个事件就调用 `helper.FlushWriter`，它会顺着 writer 链找第一个实现了 `FlushError` 的 writer。守卫自己不实现的话，就会找到连接本身，把 200 状态行和流式响应头直接发出去。之后报错只能作为正文追加在后面，客户端看到的是 200 加一段 JSON 错误。2026-10-22 同步上游 #7956 后就是这样，直到 2026-12-04 修复。响应开始后，守卫的 `FlushError` 先 flush 下层 writer，再向下找 `FlushError` 并返回它的错误，和 `FlushWriter` 的做法一致。
 - 零输出且客户端什么都没收到时：恢复开始前的响应头，清掉 `event_stream_headers_set` 标记（重试到下一个渠道时会重新设置流式头），返回 `empty_response` 错误。
 - 零输出但保活 ping 已经发给客户端（响应已开始）时：按客户端格式写一个错误事件结束流，例如 OpenAI 的 `data: {"error":...}`、Claude 的 `event: error`。错误带 `ErrOptionWithSkipRetry`，因为另一个渠道的回复不能接在已开始的响应后面。同时设置 `ContextKeyRelayErrorStreamed`，让 `controller/relay.go` 不再往流里追加 JSON 错误。
 - 客户端中途断开时保持原有行为：把暂存内容照常写出，按原逻辑结算。
@@ -1821,6 +1823,10 @@ token 统计的字段为 `requests`、`input`、`cache_read`、`cache_write`、`
   - 客户端断开时保持原行为；上游错误原样返回、不发出暂存内容。
   - 非流式：有输出时原样发出，无输出时报错。
   - 适用范围：Embeddings、Responses Compact、Claude count_tokens 和未开开关的渠道不启用守卫，`Writer` 不变。
+- `relay/helper/stream_scanner_test.go` 的 `TestStreamHelpersKeepAHeldEmptyOutputResponseUnsent`：起一个真实 HTTP 服务，用 `SetEventStreamHeaders` + `StringData` / `Done` 写流（和 OpenAI 流处理器一样每个事件都 flush）。
+  - 空流：客户端收到 500 和 JSON 错误，没有 `data:`。
+  - 有输出的流：200，第一个有输出的事件在流结束前就到达客户端，内容逐字节不变。
+  - 去掉守卫的 `FlushError` 后，空流用例收到的是 200 `text/event-stream`。
 - `model/channel_extend_test.go`：开关与「出错一律重试」一起往返持久化；重复迁移幂等。`relaykit/dto` 的 `IsZero` 用例。
 - `web/src/features/channels/lib/__tests__/channel-extend-switches.test.ts`：两个开关的提交、回填、配置状态（参数化）。`channel-config-transfer.test.ts`：复制完整配置带上该开关。
 - 本地端到端（SQLite，旧库升级启动后自动加了 `empty_output_error` 列；自写模拟上游，含 Chat 与按真实事件顺序实现的 Responses 接口，16 项 + 8 项）：
@@ -1830,6 +1836,11 @@ token 统计的字段为 `requests`、`input`、`cache_read`、`cache_write`、`
   - 开启 1 秒保活 ping、上游 3 秒后空结束：客户端收到 200、若干 ping 和一个错误事件，没有 `[DONE]`、没有追加 JSON、不扣费、只尝试一次。
   - Responses 与 Gemini 格式的流式 / 非流式：有输出的 200 原样返回，空回复 500。
   - 浏览器中渠道编辑抽屉显示该开关，已开启的渠道为开。
+- 2026-12-04 修复 flush 提前发出 200 后的本地端到端（SQLite，Python 模拟上游，OpenAI Chat 与 Claude Messages 客户端格式）：
+  - 修复前：空流返回 `200 text/event-stream`，正文只有一段 JSON 错误，服务端日志有 `superfluous response.WriteHeader`。
+  - 修复后，不开 ping：空流直接返回 500 `application/json`；有输出的流 200，内容不变。
+  - 开启 1 秒保活 ping：空回复在 1 秒内结束时仍返回 500。上游 3 秒后才结束且为空时，客户端收到 200、若干 ping 和一个错误事件（OpenAI 是 `data: {"error":...}`，Claude 是 `event: error`），属于上面「已知限制」中的情况。上游 3 秒后才输出时，内容正常到达。
+  - 两个渠道、重试 2 次：守卫渠道空回复后换到另一个渠道，客户端收到 200 和内容，只结算一次。三次都选中守卫渠道时（`retry: 1->1->1`）返回 500。
 - 数据库：`channel_extend` 新增布尔列，只在 SQLite 上验证（全新库与旧库升级、重复迁移）；MySQL / PostgreSQL 未验证（本机没有，用户选择不安装）。
 
 ---

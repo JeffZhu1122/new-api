@@ -289,6 +289,31 @@ func (w *emptyOutputWriter) Flush() {
 	}
 }
 
+// FlushError stops helper.FlushWriter here. It flushes the first writer down
+// the chain that reports flush errors, which is otherwise the connection's
+// own: flushing that sends a 200 status line for a response still held, and
+// the error that may replace it can then only follow in the body. Once the
+// response has started, the flush and its error come from the writers below.
+func (w *emptyOutputWriter) FlushError() error {
+	w.guard.mu.Lock()
+	defer w.guard.mu.Unlock()
+	if !w.guard.committed {
+		return nil
+	}
+	w.ResponseWriter.Flush()
+	var writer http.ResponseWriter = w.ResponseWriter
+	for {
+		if flusher, ok := writer.(interface{ FlushError() error }); ok {
+			return flusher.FlushError()
+		}
+		unwrapper, ok := writer.(interface{ Unwrap() http.ResponseWriter })
+		if !ok {
+			return nil
+		}
+		writer = unwrapper.Unwrap()
+	}
+}
+
 // Unwrap lets http.ResponseController reach the connection (write deadlines).
 func (w *emptyOutputWriter) Unwrap() http.ResponseWriter {
 	return w.ResponseWriter
