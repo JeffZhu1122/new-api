@@ -179,7 +179,9 @@ func TextHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *types
 	}
 
 	guard := service.GuardEmptyOutput(c, info)
+	modelRewriter := service.RewriteResponseModel(c, info)
 	usage, newApiErr := adaptor.DoResponse(c, httpResp, info)
+	modelRewriter.Finish()
 	newApiErr = guard.Finish(newApiErr)
 	if newApiErr == nil {
 		newApiErr = WaiveEmptyStreamFailure(c, info)

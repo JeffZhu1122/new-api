@@ -50,29 +50,30 @@ type EmptyOutputGuard struct {
 // request is not text generation. Callers pass DoResponse's error through
 // Finish, which is safe on a nil guard.
 func GuardEmptyOutput(c *gin.Context, info *relaycommon.RelayInfo) *EmptyOutputGuard {
-	if !info.ChannelExtendSetting.EmptyOutputError {
-		return nil
-	}
-	switch info.RelayFormat {
-	case types.RelayFormatOpenAI:
-		if info.RelayMode != relayconstant.RelayModeChatCompletions && info.RelayMode != relayconstant.RelayModeCompletions {
-			return nil
-		}
-	case types.RelayFormatOpenAIResponses:
-		if info.RelayMode != relayconstant.RelayModeResponses {
-			return nil
-		}
-	case types.RelayFormatClaude:
-		if info.RelayMode == relayconstant.RelayModeClaudeCountTokens {
-			return nil
-		}
-	case types.RelayFormatGemini:
-	default:
+	if !info.ChannelExtendSetting.EmptyOutputError || !isTextGenerationResponse(info) {
 		return nil
 	}
 	guard := &EmptyOutputGuard{c: c, format: info.RelayFormat, original: c.Writer, headers: c.Writer.Header().Clone()}
 	c.Writer = &emptyOutputWriter{ResponseWriter: c.Writer, guard: guard}
 	return guard
+}
+
+// isTextGenerationResponse reports whether DoResponse writes a text
+// generation response in the client's format: Chat Completions, legacy
+// Completions, Responses, Claude Messages or Gemini content generation.
+// Embeddings, Responses Compact and Claude count_tokens are not.
+func isTextGenerationResponse(info *relaycommon.RelayInfo) bool {
+	switch info.RelayFormat {
+	case types.RelayFormatOpenAI:
+		return info.RelayMode == relayconstant.RelayModeChatCompletions || info.RelayMode == relayconstant.RelayModeCompletions
+	case types.RelayFormatOpenAIResponses:
+		return info.RelayMode == relayconstant.RelayModeResponses
+	case types.RelayFormatClaude:
+		return info.RelayMode != relayconstant.RelayModeClaudeCountTokens
+	case types.RelayFormatGemini:
+		return true
+	}
+	return false
 }
 
 // Finish ends the guard after DoResponse and returns the error the relay
@@ -300,17 +301,25 @@ func (w *emptyOutputWriter) FlushError() error {
 	if !w.guard.committed {
 		return nil
 	}
-	w.ResponseWriter.Flush()
-	var writer http.ResponseWriter = w.ResponseWriter
+	return flushWriterChain(w.ResponseWriter)
+}
+
+// flushWriterChain flushes writer and returns the error of the first writer
+// down its Unwrap chain that reports one, as helper.FlushWriter does from the
+// top. Writers that hold output answer FlushError themselves and call this
+// only once their output may reach the client.
+func flushWriterChain(writer gin.ResponseWriter) error {
+	writer.Flush()
+	var next http.ResponseWriter = writer
 	for {
-		if flusher, ok := writer.(interface{ FlushError() error }); ok {
+		if flusher, ok := next.(interface{ FlushError() error }); ok {
 			return flusher.FlushError()
 		}
-		unwrapper, ok := writer.(interface{ Unwrap() http.ResponseWriter })
+		unwrapper, ok := next.(interface{ Unwrap() http.ResponseWriter })
 		if !ok {
 			return nil
 		}
-		writer = unwrapper.Unwrap()
+		next = unwrapper.Unwrap()
 	}
 }
 

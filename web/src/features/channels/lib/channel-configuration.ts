@@ -68,6 +68,7 @@ const CONFIGURATION_BLOCKS = {
       'force_format',
       'thinking_to_content',
       'gemini_omit_null_fields',
+      'response_model_rewrite',
       'pass_through_body_enabled',
       'responses_websocket_enabled',
       'ollama_openai_chat',
@@ -197,6 +198,7 @@ export function getChannelConfigurationState(
       values.thinking_to_content ||
       (GEMINI_NULL_FIELD_CHANNEL_TYPES.has(values.type) &&
         values.gemini_omit_null_fields) ||
+      values.response_model_rewrite ||
       (values.type !== CHANNEL_TYPE_ADVANCED_CUSTOM &&
         values.pass_through_body_enabled) ||
       ((supportsResponsesWebSocket(values.type) ||
