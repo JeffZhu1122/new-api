@@ -891,11 +891,11 @@ token 统计的字段为 `requests`、`input`、`cache_read`、`cache_write`、`
 | `middleware/secure_verification.go` | §27 给 `SecureVerificationRequired` 加了 scope 参数，`ErrTwoFANotEnabled` 归为 `SECURITY_PROOF_METHOD_MISMATCH` |
 | `web/src/features/channels/components/drawers/channel-mutate-drawer.tsx` | §27 新建抽屉接受 `initialValues`（粘贴的配置） |
 | `web/src/features/keys/*` | §26 的归属用户上下文（API、表格、抽屉、行操作、provider 都按 owner 分支） |
-| `controller/model.go` | §32 把 `ListModels` 计算模型名的部分拆成 `listableModels`，`/v1/models` 与 Key 可调用模型接口共用；上游改 `ListModels` 的过滤规则时要改在 `listableModels` 里 |
+| `controller/model.go` | §32 把 `ListModels` 计算模型名的部分拆成 `listableModels`，`/v1/models` 与 Key 可调用模型接口共用；上游改 `ListModels` 的过滤规则时要改在 `listableModels` 里（2026-12-19 上游新增的 `modelListPolicy` 就放在这里） |
 | `web/src/features/channels/components/channels-columns.tsx` / `channel-card.tsx` | §32 模型列改为数量 + `ModelListPopover`，卡片底部分组旁显示同一单元格 |
 | `web/src/features/keys/components/api-keys-cells.tsx` | §32 `ModelLimitsCell` 改为打开时加载可调用模型的 `ModelListPopover`（IP 限制单元格不变） |
 | `controller/relay.go` | `AddFailedChannel`、count_tokens 分派、耗尽错误、强制重试换不到渠道时返回上一次错误；§31 错误已写进流时不再追加 JSON 错误；§34 每次尝试先清空上游请求 ID；§34 / §35 最终的 relay error 行带渠道名、分组与上游请求 ID |
-| `relay/compatible_handler.go` / `relay/claude_handler.go` / `relay/gemini_handler.go` / `relay/responses_handler.go` | §31 在 `DoResponse` 前后接入 `service.GuardEmptyOutput` / `Finish`；§49 紧接着守卫接入 `service.RewriteResponseModel`，它的 `Finish` 在守卫的 `Finish` 之前（改写在守卫之上，顺序不能反） |
+| `relay/compatible_handler.go` / `relay/claude_handler.go` / `relay/gemini_handler.go` / `relay/responses_handler.go` | §31 在 `DoResponse` 前后接入 `service.GuardEmptyOutput` / `Finish`；§49 紧接着守卫接入 `service.RewriteResponseModel`，它的 `Finish` 在守卫的 `Finish` 之前（改写在守卫之上，顺序不能反）；上游 2026-12 的 `WaiveEmptyStreamFailure`（渠道「无输出失败不计费」）放在守卫的 `Finish` 之后、且只在没有错误时调用 |
 | `relay/helper/common.go`（`FlushWriter`） | 上游 #7956 起 `FlushWriter` 顺着 `Unwrap` 链找第一个有 `FlushError` 的 writer 并调用它，没有就一直找到连接本身。fork 里会暂存输出的 writer 必须自己实现 `FlushError`（§31 的守卫已实现），否则 flush 会直接发出 200 状态行。上游改这段查找逻辑时要重跑 `TestStreamHelpersKeepAHeldEmptyOutputResponseUnsent` |
 | `controller/channel.go` | `extend_config` 读写、`CopyChannel` 状态、`buildFetchModelsHeaders` |
 | `relay/helper/price.go` | `HandleGroupRatio` 折扣乘法 |
@@ -912,11 +912,11 @@ token 统计的字段为 `requests`、`input`、`cache_read`、`cache_write`、`
 | `router/relay-router.go` | 两个新路由、`ModelRpmTpmRateLimit` 挂载 |
 | `relaykit/dto/channel_extend_settings.go` / `channel_settings.go` / `user_settings.go` | DTO |
 | `web/src/features/channels/components/drawers/channel-mutate-drawer.tsx` | 大量新增字段 |
-| `web/src/features/channels/lib/channel-form.ts` | extend_config 与 count_tokens 映射 |
+| `web/src/features/channels/lib/channel-form.ts` | extend_config 与 count_tokens 映射；`setting` 的读写里上游的 `no_charge_empty_failure` 在前，fork 的字段（从 `gemini_omit_null_fields` 起）在后 |
 | `service/request_policy.go` | `BeginAttempt` 中的实时 RPM 计数、`userID` 字段 |
 | `service/text_quota.go` | §45 `PostTextConsumeQuota` 在 `effectiveBillingUsage` 和渠道亲和记录之后识别缓存超出、按渠道开关替换 `billingUsage`，生成 `other` 之后调用 `recordUsageCacheOverflow` |
 | `service/text_quota.go` / `service/quota.go` / `service/task_billing.go` / `relay/mjproxy_handler.go` | 消费日志参数改为先赋给 `logParams`，再调用 `RecordSettledUsage` 与 `RecordConsumeLog` |
-| `model/log.go` / `controller/log.go` | `SumUsedQuota` 只算额度、`ValidateLogTextPattern`；日志统计接口改读 `service.LogRate` |
+| `model/log.go` / `controller/log.go` | `SumUsedQuota` 只算额度、`ValidateLogTextPattern`；日志统计接口改读 `service.LogRate`；个人统计 `GetLogsSelfStat` 开头用上游的登录用户 ID 检查，额度与 RPM / TPM 都按这个 ID 查 |
 | `web/src/features/channels/components/channels-table.tsx` / `web/src/features/users/components/users-table.tsx` | RPM 轮询与 `LiveRpmContext` 包裹（渠道表包在上游 rc.45 拖拽排序的 `ChannelPriorityContext` 外层）；§32 去掉渠道表 `initialColumnVisibility` 中的 `models: false` |
 | `controller/user.go` | `GetUser` 读取、`UpdateUser` 校验和写入 `rate_limit` / `model_discount` / `asset_library_limits`，写入紧挨上游的审计调用 |
 | `model/user.go` | `User` 结构体末尾的 `RateLimit` / `ModelDiscount` / `AssetLibraryLimits` 传输字段（`gorm:"-:all"`） |
@@ -986,8 +986,11 @@ token 统计的字段为 `requests`、`input`、`cache_read`、`cache_write`、`
 | `service/provider_plugin_scheduled.go` | §15 插件定时钩子的启用守卫（事务之前读） |
 | `pkg/jsplugin/host.go` / `pluginkit/host.go` | §38 `reservedRouteNamespaces`（上游 2026-11 从 `routing.go` 移到 `pkg/jsplugin/host.go`）加 `/asset-library`、`/asset-library-verification`；独立模块 `pluginkit` 的 `newAPIReservedKeys` 同样加这两个 key：根模块测试 `TestNewAPIReservedKeysMatchHostRoutes` 按路由推出这张表，两边必须一致 |
 | `middleware/rate-limit.go` | 固定窗口脚本与 `redisFixedWindowTake` 的实现在 fork 里移到 `common/redis_fixed_window.go`（渠道限流共用）；上游 2026-12 新增的「客户端取消时返回 499」（`requestCanceledByClient`）保留，`errors` import 要留着 |
-| `common/verification.go` / `controller/misc.go` / `model/user.go` | 安全加固两边都改：上游的 `ConsumeCodeWithKey`（原子校验并作废）、重置邮件只发存档地址并在投递失败时作废、精确邮箱匹配；fork 的错误次数上限、Redis 存储、异步投递、用户自选新密码、`LoginCandidates`（密码在多个候选账号间决定）。合并方式见 §19.4 的 2026-12-04 记录 |
-| `relay/channel/claude/relay-claude.go` | 上游 `HandleStartedStreamError` 判断「流已开始」时还要求 `c.Writer.Written()`：§31 空输出保护会先扣住事件，客户端没收到任何字节时仍可换渠道重试 |
+| `common/verification.go` / `controller/misc.go` / `model/user.go` | 安全加固两边都改：上游的 `ConsumeCodeWithKey`（原子校验并作废）、重置邮件只发存档地址并在投递失败时作废、精确邮箱匹配；fork 的错误次数上限、Redis 存储、用户自选新密码、`LoginCandidates`（密码在多个候选账号间决定）。合并方式见 §19.4 的 2026-12-04 记录。2026-12-19 起邮件投递用上游的 `dispatchAccountEmail`（最多 32 封在途，满了返回 503），fork 的每邮箱限次 `takeMailboxMail` 在它之前，投递失败用 `RevokeCodeWithKey` 只作废这一个码 |
+| `relay/channel/claude/relay-claude.go` / `relay_responses.go` | 上游 2026-12 起按「已送达的输出」决定 Claude 流能否重试（`Stream.Finish` 与 `ClaudeResponsesStreamHandler`）。fork 在两处把「流已开始」的判断改为 `!started \|\| !c.Writer.Written()`：§31 空输出保护会先扣住事件，客户端没收到任何字节时仍可换渠道重试。`relay_claude_test.go` 的回归测试同时覆盖 Claude 原生格式与 Responses 格式 |
+| `controller/topup_stripe.go` / `controller/subscription_payment_stripe.go` | 上游 2026-12 起 Stripe 订单号由 Checkout Session ID 派生（`stripeTradeNo`），新建会话不再带 `client_reference_id`。fork 只保留一段兼容：`ref_` / `sub_ref_` 开头的引用，且 metadata `new_api_trade_no` 与之相同时，按旧订单号完成（升级前已创建、尚未支付的会话）；订阅的支付链接生成用上游的 |
+| `controller/user.go`（`Register`） | 上游的验证码原子兑换（`ConsumeCodeWithKey`）取代 fork 注册成功后删码；fork 的「用户名不能含 @」检查放在邮箱验证之前 |
+| `plugins/tasks/doubao/plugin.js` | 上游与 fork 都会改版本号和模型表，合并后取较大的版本号再加一（2026-12-19 为 1.6.2） |
 | `relay/helper/stream_scanner.go` | §5 渠道流式超时读 `info.ChannelExtendSetting` 前先判 `info.ChannelMeta != nil`（上游测试会构造不带渠道的 RelayInfo） |
 | `controller/provider_plugin_test.go` / `model/channel_plugin_credential_test.go` | 上游测试只迁移上游的表，补 `ChannelExtend`；直接调 `GetChannel` / `GetRandomSatisfiedChannel` 的地方补 `nil` |
 | `middleware/distributor.go` | 上游给插件渠道加了 provider 插件上下文（`ContextKeyProviderPlugin`），fork 的 `ContextKeyChannelExtendSetting` 放在它之前；§41 `getModelRequest` 里 `/v1/images/generations` 分支不再默认 `dall-e`，读不到模型时返回错误 |
@@ -1006,6 +1009,58 @@ token 统计的字段为 `requests`、`input`、`cache_read`、`cache_write`、`
 - 访问令牌按接口授权（上游 2026-09 起）：新增管理接口时，经 `channelPermissionRoutes` 等 `handlePermissionRoute` 注册的会自动声明；其余（如 `adminRoute.GET(...)`）要在 `accessTokenRouteRules` 里补规则，`router/access_token_scope_test.go` 会检查。
 
 ### 19.4 同步记录
+
+- **2026-12-19，rebase 到 `014325359`**（上游 35 个提交，含 2 个安全公告的合并，2026-12-04 至 12-17）：
+  - 安全：
+    - 账号邮件（`1e7d0932f`）：注册验证码只在「允许注册 + 密码注册 + 邮箱验证」都开启时发送，找回密码只在允许密码登录时发送；任何地址得到的响应都一样，不能用来探测邮箱是否已注册；邮件在后台限量投递，最多 32 封在途，满了返回 503。
+    - Stripe（`e9f1bef02`）：订单号改由 Checkout Session ID 派生（`stripe_` 加哈希），新建会话不再把订单号写进 `client_reference_id`，充值与订阅都是。
+    - 错误脱敏（`fc1800b39` 合并，含 `2802c7a9e`）：返回给客户端的错误和存下来的失败原因里，不再带网络诊断细节（地址、请求 URL、其中可能的凭据），旧记录读出时同样处理；数据库连接错误也做了脱敏。
+    - 个人用量统计按登录用户 ID 查询（`db1ea6e96`）；自定义页脚 HTML 改走 `HtmlContent` 消毒渲染（`6e40d9a63`）。
+  - 中继：
+    - Claude / Bedrock 流按「已送达客户端的输出」决定能否重试和怎么计费（`f895c2e77`）。
+    - 渠道新开关「无输出失败不计费」（`no_charge_empty_failure`，`d05ada256`）：上游一个事件都没发就结束的流记为失败并退款，错误里带上游发来的文本。
+    - Chat 与 Responses 互转支持 OpenAI custom tools 和扁平写法的 tools / tool_choice（`f165fba68`、`dcd91be65`）；gpt-6.3-astra 按 GPT-6 处理；高级自定义渠道改写 Gemini 原生流的 URL。
+  - 插件：插件并发数、等待上限、空闲实例数可用环境变量配置（`PLUGIN_CONCURRENCY` / `PLUGIN_MAX_PARKED` / `PLUGIN_IDLE_POOL_SIZE`，默认值有变化，见部署注意）；任务路由可收集未命中、透传错误；插件可声明只读 GET 路由；豆包视频单张参考图丢失、百炼图片模型映射失败的修复；豆包草稿任务声明对 OpenAI 视频协议的依赖；Vidu 结果优先给带水印的视频地址；阿里 HappyWan 视频模型。
+  - 其他：低额度提醒按结算后的钱包余额判断；价格同步保留分页；API Key 页 AstrLink 一键导入；俄语、越南语、中日文词条修正；依赖升级：Go 1.26.12、brotli 1.2.7（CVE）、klauspost/compress 1.20.2、`golang.org/x/*`，前端 `@hookform/resolvers` 7、oxlint 1.93、`@hugeicons/core-free-icons` 4.4 等。
+  - 冲突（在各自的 fork 提交里解决）：
+    - `controller/misc.go`、`controller/user.go`、`controller/email_delivery_test.go`（账号邮件）：邮件投递用上游的 `dispatchAccountEmail` 与 `WaitForAccountEmails`，代替 fork 的 gopool 异步投递；保留 fork 的每邮箱限次（`takeMailboxMail`，在投递之前）、投递失败只作废这一个码（`RevokeCodeWithKey`）、码存不进去就不发信、用户自选新密码；注册用上游的原子兑换，去掉 fork 注册后删码的一步，「用户名不能含 @」放在邮箱验证之前。
+    - `controller/topup_stripe.go`、`controller/subscription_payment_stripe.go`（Stripe）：用上游的会话 ID 订单号，fork 只留旧订单的兼容分支（见 §19.2），订阅支付链接用上游的实现。
+    - `web/src/components/html-content.tsx`、`footer.tsx`：上游新增的 `embedded` 变体取代 fork 为页脚加的 `plain` 变体；fork 的页脚测试（去掉脚本、事件属性和 `javascript:` 链接，保留 `target`，补 `rel="noopener"`）照常通过。
+    - `relay/channel/claude/relay-claude.go` 与四个 relay handler：见 §19.2（§31 守卫与上游「按已送达输出重试」、「无输出失败不计费」的先后顺序）。
+    - `controller/model.go`（`modelListPolicy` 放进 `listableModels`）、`controller/log.go` 与 `model/log.go`（个人统计的用户 ID 检查、错误脱敏）、`plugins/tasks/doubao/plugin.js`（版本 1.6.2：上游的单张参考图修复加 fork 的 Dreamina 与 2.5 flash 模型）。
+    - 前端渠道表单（`channel-form.ts`、`types.ts`、`channel-mutate-drawer.tsx`、`channel-configuration.test.tsx`）与 `keys/components/data-table-row-actions.tsx`：两边新增的字段、菜单项都保留。
+    - `go.mod` / `go.sum` / `THIRD-PARTY-LICENSES.md`：取两边较新的版本后 `go mod tidy`；`web/package.json` / `web/bun.lock`：用上游的版本，fork 的依赖都还在。
+    - 7 个语言文件：merge driver 按 key 合并（仍未放进仓库），没有两边同时改的 key。
+  - 没有文本冲突、但需要适配的地方（已并入对应的原提交）：
+    - `relay/channel/claude/relay_responses.go`：Responses 格式的 Claude 流同样按 `!started || !c.Writer.Written()` 判断，§31 守卫扣住事件时仍可换渠道；`relay_claude_test.go` 的回归测试改为同时覆盖两种格式。
+    - `controller/auth_flow_test.go`：fork 的每邮箱限次测试先打开上游现在要求的注册、邮箱验证、密码登录开关，清理时等后台邮件发完。
+    - `controller/email_delivery_test.go`：新增「注册码只能用一次、投递失败即作废、注册后同一地址的请求看起来一样但新码被拒」的测试；上游测试每次运行用不同地址。
+    - `controller/payment_webhook_availability_test.go`：fork 的「支付完成必须对应订单」测试改用会话 ID 订单号，新增两个子测试（按会话 ID 完成；支付链接即使在引用和 metadata 里写了新格式订单号也不完成）。
+    - `controller/log_export_test.go`（个人统计的期望值）、`controller/network_error_test.go`（初始化 HTTP 客户端、微信登录带上浏览器 cookie）；`common/log_text.zh-CN.json` 删掉一条不再使用的 Stripe 文案。
+  - 保留检查：对比 rebase 前的备份分支 `backup/main-before-upstream-014325359`：
+    - fork 改过、上游没改过的 423 个文件中，只有上面两个测试适配（`controller/auth_flow_test.go`、`controller/payment_webhook_availability_test.go`）与备份不同。
+    - 只有上游改过的 162 个文件中，与上游不同的 3 个都是上面的适配：`controller/log_export_test.go`、`controller/network_error_test.go`、`relay/channel/claude/relay_responses.go`。
+    - 两边都改过的 80 个文件，fork 与上游新增的每一行都在，缺的行都是上面列出的有意合并。
+    - fixup 并入后共 92 个 fork 提交，代码树与并入前完全相同。
+  - 验证：
+    - Go：`go build ./...`、`go vet ./...` 无输出，fork 改过的 Go 文件 `gofmt -l` 无输出，`go test ./... -count=1` 52 个包全部通过；relaykit、tokenkit、pluginkit 用 `GOWORK=off` 构建、vet、测试通过。
+    - 前端（上游改了依赖，在仓库外的副本里按 `bun.lock` 的版本装依赖）：`tsgo -b` 无错误；Vitest 289 个文件、3341 项通过；`rsbuild build` 通过。oxlint 升到 1.93 后多了 React Compiler 一类规则：fork 改过的 230 个前端文件报 27 个 error、4 个 warning，其中 18 个 error 和 4 个 warning 在上游自己的代码行上，9 个在 fork 的代码行上（`set-state-in-effect`、`incompatible-library`、`purity`、`prefer-string-replace-all`），都是写法提示，没有改；整个前端上游代码共报 291 个 error。oxfmt 报格式问题的 22 个文件也都是上游的代码行。
+    - 数据库（MySQL 5.7.44、PostgreSQL 9.6.24，`go test -p 1 ./model/ ./controller/ ./service/...`）：只有 `TestDeleteRedemptionBatch` 失败。它要求空库，同包其他测试会先建表；单独运行时又依赖同包其他测试先跑，三种库都失败，纯上游 `014325359` 单独运行结果一样，fork 没有改过它和兑换码代码。
+    - 端到端（新构建的二进制，SQLite 新库，Python 模拟上游、SMTP 和 Stripe 签名，38 项全部通过）：
+      - §31：空回复返回错误、不计费；有备用渠道时换渠道，客户端只收到一份流；与「无输出失败不计费」同时开启时同样换渠道。
+      - Claude 原生与 Responses 格式在 §31 守卫后遇到上游 error 事件时换渠道，客户端只收到一个 `message_start` / `response.created`，看不到被丢弃的错误。
+      - 「无输出失败不计费」：不扣费，错误日志带上游原文；处理器已发出结束块时不再重试（上游的设计）。
+      - 邮件：关闭邮箱验证时不发注册码；注册码投递、注册、码只能用一次、用户名含 @ 被拒；同一邮箱 10 分钟内第 4 次请求返回 429 并带 `Retry-After`（与 IP 无关）；找回密码自选新密码、旧密码失效、令牌只能用一次、未注册地址响应相同且不发信。
+      - Stripe：按会话 ID 的订单完成并入账，重放不重复入账，升级前的 `ref_` 订单（带 metadata）仍能完成，没有 metadata 的保持待支付，签名错误被拒。
+      - 个人用量统计带 `rate_source`；服务端日志没有 panic，`[ERR]` 行都是测试有意触发的情形或同步前就有的日志。
+  - 部署注意：
+    - 没有表结构变化，也没有迁移。
+    - Stripe 新订单号是 `stripe_…`。升级前已创建、尚未支付的 Checkout 会话仍按旧订单号完成。
+    - 插件并发默认值从固定 8 改为按 `GOMAXPROCS` 取 8–32，等待上限从 8 改为 `max(64, 并发数 × 4)`。要保持原来的行为，设置 `PLUGIN_CONCURRENCY=8`、`PLUGIN_MAX_PARKED=8`。
+    - 注册验证码只在开启邮箱验证注册时发送；在途邮件满 32 封时，发信接口返回 503。
+    - 返回给客户端的网络错误不再带地址等细节，排查要看服务端日志。
+    - Vidu 任务结果优先返回带水印的视频地址。
+    - 构建需要 Go 1.26.12；前端依赖有变化，构建前重新 `bun install`。
 
 - **2026-12-04，rebase 到 `080997bf2`**（上游 29 个提交，2026-11-24 至 12-03，含 `v1.0.0-rc.50`–`rc.52`）：
   - 安全（`00056f5db`）：找回密码只认精确邮箱（MySQL 不区分重音的排序规则下，形似地址不再命中别人的账号），重置邮件发到账号存档地址，链接里的地址与令牌做 URL 转义，投递失败作废令牌，令牌原子校验并作废；邮箱登录同样精确匹配。
