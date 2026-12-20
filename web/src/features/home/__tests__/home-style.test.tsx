@@ -79,7 +79,7 @@ describe('home page style', () => {
     ).toBeInTheDocument()
     expect(
       screen.queryByRole('heading', {
-        name: 'Every major model, behind one API.',
+        name: 'Every major open model, behind one API.',
       })
     ).not.toBeInTheDocument()
   })
@@ -90,7 +90,7 @@ describe('home page style', () => {
     expect(
       await screen.findByRole('heading', {
         level: 1,
-        name: 'Every major model, behind one API.',
+        name: 'Every major open model, behind one API.',
       })
     ).toBeInTheDocument()
     expect(
@@ -103,7 +103,7 @@ describe('home page style', () => {
 
     await screen.findByRole('heading', {
       level: 1,
-      name: 'Every major model, behind one API.',
+      name: 'Every major open model, behind one API.',
     })
     const footer = container.querySelector('footer') as HTMLElement
     expect(within(footer).getByText(/^© \d{4} New API\./)).toBeInTheDocument()
@@ -112,6 +112,34 @@ describe('home page style', () => {
         'a[href="https://github.com/QuantumNous/new-api"]'
       )
     ).toBeNull()
+  })
+
+  it('lists only open models, those outside mainland China first', async () => {
+    const { container } = await renderHome({ home_page_style: 'modern' })
+
+    const heading = await screen.findByRole('heading', {
+      name: 'Open model families, one request format',
+    })
+    const list = within(heading.closest('section') as HTMLElement).getByRole(
+      'list'
+    )
+    expect(
+      within(list)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent)
+    ).toEqual([
+      'LlamaMeta',
+      'MistralMistral AI',
+      'GemmaGoogle',
+      'gpt-ossOpenAI',
+      'DeepSeekDeepSeek',
+      'QwenAlibaba Cloud',
+      'KimiMoonshot AI',
+      'GLMZ.ai',
+    ])
+    expect(container.textContent).not.toMatch(
+      /\b(GPT|Claude|Gemini|Doubao|Anthropic|ByteDance)\b/
+    )
   })
 
   it('links the signed-out modern actions to sign-up and pricing', async () => {

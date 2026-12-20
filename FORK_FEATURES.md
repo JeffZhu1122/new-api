@@ -3360,6 +3360,10 @@ Jev 是 TypeSafe 的决策模型（System One），不生成文字：给它一�
   - 深色模式用同一组暖色调，放在近黑底上。
   - 在这个页面上，公共头部的主色和「登录」按钮也换成墨色，其他页面不变。
   - 内容依次是：模型接入的线条图和统计数字、模型系列列表、平台能力（深色面板）、快速开始（四步和带色标的 curl 示例，地址取 `server_address`，没有时用当前域名）、常见问题、结尾行动区和原有页脚。
+  - 页面上只出现开源模型，不出现闭源模型，排序是先国外、后中国大陆：
+    - 线条图：Llama、Mistral、Gemma、gpt-oss、DeepSeek、Qwen。
+    - 模型系列：Llama（Meta）、Mistral（Mistral AI）、Gemma（Google）、gpt-oss（OpenAI），然后是 DeepSeek、Qwen（Alibaba Cloud）、Kimi（Moonshot AI）、GLM（Z.ai）。
+    - 文案不提闭源模型。介绍接口时只说兼容 OpenAI 格式的接口，指的是请求格式，不是模型。
   - 页脚不显示上游项目署名（「© 年份 New API. … Designed and developed by the project contributors.」及原项目链接）。fork 所有者称已取得 QuantumNous 的商业授权（2026-12-20）。实现是 `Footer` 新增 `showProjectAttribution`（默认 `true`），只有现代首页传 `false`。经典首页和其他页面照旧显示；填了自定义页脚时，只显示自定义内容和用户协议、隐私政策链接。
 
 ### 实现
@@ -3382,14 +3386,19 @@ Jev 是 TypeSafe 的决策模型（System One），不生成文字：给它一�
 
 - 只管网页界面。发给 AI 客户端的报错、邮件和通知仍按 `DEFAULT_LANGUAGE` 和用户保存的语言，关闭中文不影响它们。
 - 第一次访问、还没拿到 status 的访客，可能先看到浏览器语言，status 返回后才切到规则选出的语言；之后的访问直接用缓存里的语言。
-- 「现代」首页的统计数字沿用经典首页的固定文案；模型系列列表也是固定的，不读本站实际上架的模型。
+- 「现代」首页的统计数字沿用经典首页的固定文案；模型系列列表也是固定的，不读本站实际上架的模型。列表里有 Google 的 Gemma 和 OpenAI 的 gpt-oss，它们是开放权重模型，不是闭源模型。
 
 ### 测试
 
 - `setting/system_setting/interface_test.go`：取值校验表、经配置管理器写入三个字段、环境变量强制关闭、未知首页样式回落为经典。
 - 前端（Vitest）：
   - `i18n/languages.test.ts` 新增 10 项：检测语言保留、默认语言套用、自己选的优先、保存的语言优先于默认、清空默认后回到浏览器语言、关闭中文时跳过中文（默认语言、浏览器语言、回落英文），以及选项列表。
-  - `features/home/__tests__/home-style.test.tsx`（5 项）：没设样式显示经典首页；`modern` 显示新首页；现代首页页脚保留站点自己的版权行、没有上游署名链接；未登录时按钮指向 `/sign-up` 与 `/pricing`；示例请求使用 `server_address`。
+  - `features/home/__tests__/home-style.test.tsx`（6 项）：
+    - 没设样式显示经典首页；`modern` 显示新首页；
+    - 现代首页页脚保留站点自己的版权行，没有上游署名链接；
+    - 模型系列只有 8 个开源模型，顺序为先国外、后中国大陆，整页不出现 GPT、Claude、Gemini、Doubao、Anthropic、ByteDance；
+    - 未登录时按钮指向 `/sign-up` 与 `/pricing`；
+    - 示例请求使用 `server_address`。
   - `components/layout/components/__tests__/footer.test.tsx` 新增 2 项：关闭署名后默认页脚只剩站点版权行；带自定义页脚时只剩自定义内容。原有「默认页脚保留署名链接」的用例不变。
   - `components/__tests__/language-switcher.test.tsx`（3 项）：中文开启时两种中文都在；关闭后菜单只剩五种语言；选择语言后记为 `user`。
   - `system-settings/general/__tests__/interface-settings.test.tsx`（2 项）：关闭中文时把中文默认语言一并改回空并保存两个键；`DISABLE_CHINESE` 时开关显示关闭且不可操作。

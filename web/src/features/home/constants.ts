@@ -168,22 +168,26 @@ export const MODERN_ACCENT_HEX = [
   '#1c97c1',
 ] as const
 
+/**
+ * Open model families only, no closed-source ones: open models from outside
+ * mainland China first, then those from mainland China.
+ */
 export const MODERN_MODEL_FAMILIES = [
-  { name: 'GPT', vendor: 'OpenAI' },
-  { name: 'Claude', vendor: 'Anthropic' },
-  { name: 'Gemini', vendor: 'Google' },
+  { name: 'Llama', vendor: 'Meta' },
+  { name: 'Mistral', vendor: 'Mistral AI' },
+  { name: 'Gemma', vendor: 'Google' },
+  { name: 'gpt-oss', vendor: 'OpenAI' },
   { name: 'DeepSeek', vendor: 'DeepSeek' },
   { name: 'Qwen', vendor: 'Alibaba Cloud' },
   { name: 'Kimi', vendor: 'Moonshot AI' },
   { name: 'GLM', vendor: 'Z.ai' },
-  { name: 'Doubao', vendor: 'ByteDance' },
 ] as const
 
 export const MODERN_CAPABILITIES = [
   {
     title: 'A single API key',
     description:
-      'Call any model offered here with one key, in the OpenAI, Claude or Gemini request format.',
+      'Call any model offered here with one key and one request format.',
   },
   {
     title: 'Routing and failover',
@@ -231,7 +235,7 @@ export const MODERN_FAQ = [
   {
     question: 'Which SDKs and clients work?',
     answer:
-      'Any client that speaks the OpenAI, Claude or Gemini API. Set its base URL to this site and use a key created in the console.',
+      'Any client that speaks an OpenAI-compatible API, which most SDKs and open-model tools support. Set its base URL to this site and use a key created in the console.',
   },
   {
     question: 'How is usage billed?',

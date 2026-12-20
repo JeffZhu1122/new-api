@@ -8336,9 +8336,9 @@
     "Zoom": "縮放",
     "A single API key": "一把 API 金鑰",
     "AI API gateway": "AI API 閘道",
-    "Any client that speaks the OpenAI, Claude or Gemini API. Set its base URL to this site and use a key created in the console.": "任何支援 OpenAI、Claude 或 Gemini API 的用戶端都可以。把它的 API 地址改成本站，再填入在控制台建立的金鑰即可。",
+    "Any client that speaks an OpenAI-compatible API, which most SDKs and open-model tools support. Set its base URL to this site and use a key created in the console.": "任何支援 OpenAI 相容介面的用戶端都可以，大多數 SDK 和開源模型工具都支援。把它的 API 地址改成本站，再填入在控制台建立的金鑰即可。",
     "Asynchronous generation tasks run on the same keys and the same bill.": "非同步生成任務使用同一批金鑰，計入同一份帳單。",
-    "Call any model offered here with one key, in the OpenAI, Claude or Gemini request format.": "用一把金鑰呼叫本站提供的任意模型，請求格式相容 OpenAI、Claude 和 Gemini。",
+    "Call any model offered here with one key and one request format.": "用一把金鑰、同一種請求格式呼叫本站提供的任意模型。",
     "Can I limit what a key can do?": "能限制一把金鑰的權限嗎？",
     "Change the base URL": "替換 API 地址",
     "Classic": "經典",
@@ -8346,7 +8346,7 @@
     "Create an account, make a key and send your first request in a few minutes.": "註冊帳號、建立金鑰，幾分鐘內就能送出第一個請求。",
     "Default interface language": "預設介面語言",
     "Each request is priced by its model and your group. Every charge appears in the usage log with its tokens and cost.": "每個請求按模型和所在分組計價。每筆扣費都會記入使用日誌，附帶 token 數和費用。",
-    "Every major model, behind one API.": "所有主流大模型，一個介面全部接入。",
+    "Every major open model, behind one API.": "主流開源大模型，一個介面全部接入。",
     "Every request is logged with its model, tokens and cost, so spend is never a guess.": "每個請求都記錄模型、token 數和費用，花了多少一目了然。",
     "Everything between your app and the model": "應用與模型之間的事，都交給閘道",
     "Follow browser language": "跟隨瀏覽器語言",
@@ -8357,10 +8357,10 @@
     "How is usage billed?": "如何計費？",
     "Images, video and audio": "圖像、影片和音訊",
     "Interface": "介面",
-    "Major model families, one request format": "主流模型系列，同一種請求格式",
+    "Open model families, one request format": "主流開源模型，同一種請求格式",
     "Make a key in the console and set its group and limits.": "在控制台建立金鑰，設定分組和限額。",
     "Model ID": "模型 ID",
-    "Model providers routed through one gateway to your app": "各家模型經由同一個閘道接入你的應用",
+    "Open models routed through one gateway to your app": "各家開源模型經由同一個閘道接入你的應用",
     "Modern": "現代",
     "Point your SDK or client at this site and keep the rest of your code.": "把 SDK 或用戶端指向本站，其餘程式碼無需改動。",
     "Questions before you start": "開始之前的常見問題",
@@ -8389,6 +8389,6 @@
     "Yes. Each key can have its own quota, expiry, model list, IP allowlist and group.": "可以。每把金鑰都能單獨設定額度、有效期、可用模型、IP 白名單和分組。",
     "You send requests; the gateway handles keys, routing, retries and billing behind one endpoint.": "你只管送出請求，金鑰、路由、重試和計費都由閘道在同一個端點背後處理。",
     "Your app": "你的應用",
-    "{{name}} connects your apps to OpenAI, Claude, Gemini and open-weight models through one endpoint, with per-request billing and usage logs.": "{{name}} 透過一個端點把你的應用接入 OpenAI、Claude、Gemini 和各類開源模型，按請求計費，用量有日誌可查。"
+    "{{name}} connects your apps to open models such as Llama, Mistral, DeepSeek and Qwen through one endpoint, with per-request billing and usage logs.": "{{name}} 透過一個端點把你的應用接入 Llama、Mistral、DeepSeek、Qwen 等開源模型，按請求計費，用量有日誌可查。"
   }
 }

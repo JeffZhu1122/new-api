@@ -8336,9 +8336,9 @@
     "Zoom": "ズーム",
     "A single API key": "1つのAPIキー",
     "AI API gateway": "AI APIゲートウェイ",
-    "Any client that speaks the OpenAI, Claude or Gemini API. Set its base URL to this site and use a key created in the console.": "OpenAI、Claude、Gemini のAPIに対応したクライアントならどれでも使えます。ベースURLをこのサイトに変更し、コンソールで作成したキーを設定してください。",
+    "Any client that speaks an OpenAI-compatible API, which most SDKs and open-model tools support. Set its base URL to this site and use a key created in the console.": "OpenAI 互換 API に対応したクライアントならどれでも使えます。多くの SDK やオープンモデル向けツールが対応しています。ベースURLをこのサイトに変更し、コンソールで作成したキーを設定してください。",
     "Asynchronous generation tasks run on the same keys and the same bill.": "非同期の生成タスクも同じキー、同じ請求で実行されます。",
-    "Call any model offered here with one key, in the OpenAI, Claude or Gemini request format.": "このサイトのどのモデルも1つのキーで呼び出せます。リクエスト形式は OpenAI、Claude、Gemini に対応しています。",
+    "Call any model offered here with one key and one request format.": "このサイトのどのモデルも、1つのキーと同じリクエスト形式で呼び出せます。",
     "Can I limit what a key can do?": "キーでできることを制限できますか？",
     "Change the base URL": "ベースURLを変更",
     "Classic": "クラシック",
@@ -8346,7 +8346,7 @@
     "Create an account, make a key and send your first request in a few minutes.": "アカウントを作り、キーを作成すれば、数分で最初のリクエストを送れます。",
     "Default interface language": "デフォルトの表示言語",
     "Each request is priced by its model and your group. Every charge appears in the usage log with its tokens and cost.": "各リクエストはモデルと所属グループに応じて課金されます。すべての課金はトークン数と費用とともに利用履歴に記録されます。",
-    "Every major model, behind one API.": "主要なモデルを、ひとつのAPIで。",
+    "Every major open model, behind one API.": "主要なオープンモデルを、ひとつのAPIで。",
     "Every request is logged with its model, tokens and cost, so spend is never a guess.": "すべてのリクエストがモデル・トークン数・費用とともに記録されるので、支出が一目でわかります。",
     "Everything between your app and the model": "アプリとモデルの間のことはすべてゲートウェイに",
     "Follow browser language": "ブラウザの言語に従う",
@@ -8357,10 +8357,10 @@
     "How is usage billed?": "利用料金はどう計算されますか？",
     "Images, video and audio": "画像・動画・音声",
     "Interface": "インターフェース",
-    "Major model families, one request format": "主要なモデルファミリーを、同じリクエスト形式で",
+    "Open model families, one request format": "オープンモデルのファミリーを、同じリクエスト形式で",
     "Make a key in the console and set its group and limits.": "コンソールでキーを作成し、グループと上限を設定します。",
     "Model ID": "モデルID",
-    "Model providers routed through one gateway to your app": "各社のモデルが1つのゲートウェイを通ってアプリにつながります",
+    "Open models routed through one gateway to your app": "各社のオープンモデルが1つのゲートウェイを通ってアプリにつながります",
     "Modern": "モダン",
     "Point your SDK or client at this site and keep the rest of your code.": "SDKやクライアントの接続先をこのサイトに変えるだけで、他のコードはそのまま使えます。",
     "Questions before you start": "始める前によくある質問",
@@ -8389,6 +8389,6 @@
     "Yes. Each key can have its own quota, expiry, model list, IP allowlist and group.": "はい。キーごとにクォータ、有効期限、利用可能モデル、IP許可リスト、グループを設定できます。",
     "You send requests; the gateway handles keys, routing, retries and billing behind one endpoint.": "リクエストを送るだけで、キー、ルーティング、再試行、課金はゲートウェイが1つのエンドポイントの裏で処理します。",
     "Your app": "あなたのアプリ",
-    "{{name}} connects your apps to OpenAI, Claude, Gemini and open-weight models through one endpoint, with per-request billing and usage logs.": "{{name}} は1つのエンドポイントで、アプリを OpenAI、Claude、Gemini やオープンウェイトモデルにつなぎます。課金はリクエストごとで、利用履歴も残ります。"
+    "{{name}} connects your apps to open models such as Llama, Mistral, DeepSeek and Qwen through one endpoint, with per-request billing and usage logs.": "{{name}} は1つのエンドポイントで、アプリを Llama、Mistral、DeepSeek、Qwen などのオープンモデルにつなぎます。課金はリクエストごとで、利用履歴も残ります。"
   }
 }

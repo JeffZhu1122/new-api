@@ -8336,9 +8336,9 @@
     "Zoom": "Zoom",
     "A single API key": "Une seule clé API",
     "AI API gateway": "Passerelle API IA",
-    "Any client that speaks the OpenAI, Claude or Gemini API. Set its base URL to this site and use a key created in the console.": "Tout client compatible avec l'API OpenAI, Claude ou Gemini. Indiquez ce site comme URL de base et utilisez une clé créée dans la console.",
+    "Any client that speaks an OpenAI-compatible API, which most SDKs and open-model tools support. Set its base URL to this site and use a key created in the console.": "Tout client compatible avec l'API OpenAI, comme la plupart des SDK et des outils pour modèles ouverts. Indiquez ce site comme URL de base et utilisez une clé créée dans la console.",
     "Asynchronous generation tasks run on the same keys and the same bill.": "Les tâches de génération asynchrones utilisent les mêmes clés et la même facture.",
-    "Call any model offered here with one key, in the OpenAI, Claude or Gemini request format.": "Appelez tout modèle proposé ici avec une seule clé, au format de requête OpenAI, Claude ou Gemini.",
+    "Call any model offered here with one key and one request format.": "Appelez tout modèle proposé ici avec une seule clé et un seul format de requête.",
     "Can I limit what a key can do?": "Puis-je limiter ce qu'une clé peut faire ?",
     "Change the base URL": "Changer l'URL de base",
     "Classic": "Classique",
@@ -8346,7 +8346,7 @@
     "Create an account, make a key and send your first request in a few minutes.": "Créez un compte, générez une clé et envoyez votre première requête en quelques minutes.",
     "Default interface language": "Langue par défaut de l'interface",
     "Each request is priced by its model and your group. Every charge appears in the usage log with its tokens and cost.": "Chaque requête est facturée selon son modèle et votre groupe. Chaque débit figure dans le journal avec ses jetons et son coût.",
-    "Every major model, behind one API.": "Tous les grands modèles, derrière une seule API.",
+    "Every major open model, behind one API.": "Tous les grands modèles ouverts, derrière une seule API.",
     "Every request is logged with its model, tokens and cost, so spend is never a guess.": "Chaque requête est journalisée avec son modèle, ses jetons et son coût : la dépense n’est jamais une supposition.",
     "Everything between your app and the model": "Tout ce qui se passe entre votre application et le modèle",
     "Follow browser language": "Suivre la langue du navigateur",
@@ -8357,10 +8357,10 @@
     "How is usage billed?": "Comment l'utilisation est-elle facturée ?",
     "Images, video and audio": "Images, vidéo et audio",
     "Interface": "Interface",
-    "Major model families, one request format": "Les grandes familles de modèles, un seul format de requête",
+    "Open model families, one request format": "Les familles de modèles ouverts, un seul format de requête",
     "Make a key in the console and set its group and limits.": "Créez une clé dans la console et définissez son groupe et ses limites.",
     "Model ID": "ID du modèle",
-    "Model providers routed through one gateway to your app": "Les fournisseurs de modèles passent par une seule passerelle jusqu'à votre application",
+    "Open models routed through one gateway to your app": "Les modèles ouverts passent par une seule passerelle jusqu'à votre application",
     "Modern": "Moderne",
     "Point your SDK or client at this site and keep the rest of your code.": "Pointez votre SDK ou client vers ce site et gardez le reste de votre code.",
     "Questions before you start": "Questions avant de commencer",
@@ -8389,6 +8389,6 @@
     "Yes. Each key can have its own quota, expiry, model list, IP allowlist and group.": "Oui. Chaque clé peut avoir son quota, son expiration, sa liste de modèles, sa liste blanche d’IP et son groupe.",
     "You send requests; the gateway handles keys, routing, retries and billing behind one endpoint.": "Vous envoyez les requêtes ; la passerelle gère clés, routage, nouvelles tentatives et facturation derrière un seul point d'accès.",
     "Your app": "Votre application",
-    "{{name}} connects your apps to OpenAI, Claude, Gemini and open-weight models through one endpoint, with per-request billing and usage logs.": "{{name}} relie vos applications à OpenAI, Claude, Gemini et aux modèles open-weight via un seul point d'accès, avec facturation à la requête et journaux d'utilisation."
+    "{{name}} connects your apps to open models such as Llama, Mistral, DeepSeek and Qwen through one endpoint, with per-request billing and usage logs.": "{{name}} relie vos applications à des modèles ouverts comme Llama, Mistral, DeepSeek et Qwen via un seul point d'accès, avec facturation à la requête et journaux d'utilisation."
   }
 }

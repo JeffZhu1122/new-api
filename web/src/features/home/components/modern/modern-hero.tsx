@@ -40,13 +40,13 @@ export function ModernHero(props: ModernHeroProps) {
           <div>
             <Eyebrow accent={0}>{t('AI API gateway')}</Eyebrow>
             <h1 className='mt-5 text-[clamp(2.25rem,5vw,3.75rem)] leading-[1.05] font-semibold tracking-[-0.03em] text-pretty text-(--home-ink)'>
-              {t('Every major model, behind one API.')}
+              {t('Every major open model, behind one API.')}
             </h1>
           </div>
           <div className='space-y-6'>
             <p className='text-base leading-relaxed text-pretty md:text-lg'>
               {t(
-                '{{name}} connects your apps to OpenAI, Claude, Gemini and open-weight models through one endpoint, with per-request billing and usage logs.',
+                '{{name}} connects your apps to open models such as Llama, Mistral, DeepSeek and Qwen through one endpoint, with per-request billing and usage logs.',
                 { name: systemName }
               )}
             </p>

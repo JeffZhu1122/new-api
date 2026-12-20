@@ -20,7 +20,8 @@ import { useTranslation } from 'react-i18next'
 
 import { MODERN_ACCENT_HEX } from '../../constants'
 
-const SOURCES = ['OpenAI', 'Claude', 'Gemini', 'DeepSeek', 'Qwen', 'Kimi']
+// Open models only: outside mainland China first, then mainland China.
+const SOURCES = ['Llama', 'Mistral', 'Gemma', 'gpt-oss', 'DeepSeek', 'Qwen']
 const HUB = { x: 430, y: 150, width: 150, height: 76 }
 const APP = { x: 790, y: 122, width: 180, height: 56 }
 
@@ -45,7 +46,7 @@ export function RoutingDiagram(props: RoutingDiagramProps) {
     <svg
       viewBox='0 0 1000 300'
       role='img'
-      aria-label={t('Model providers routed through one gateway to your app')}
+      aria-label={t('Open models routed through one gateway to your app')}
       className='h-auto w-full text-(--home-ink)'
     >
       {SOURCES.map((source, index) => {

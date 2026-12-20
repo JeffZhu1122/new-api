@@ -8336,9 +8336,9 @@
     "Zoom": "Zoom",
     "A single API key": "Một khóa API duy nhất",
     "AI API gateway": "Cổng API AI",
-    "Any client that speaks the OpenAI, Claude or Gemini API. Set its base URL to this site and use a key created in the console.": "Mọi ứng dụng khách hỗ trợ API OpenAI, Claude hoặc Gemini. Đặt URL cơ sở là trang này và dùng khóa tạo trong bảng điều khiển.",
+    "Any client that speaks an OpenAI-compatible API, which most SDKs and open-model tools support. Set its base URL to this site and use a key created in the console.": "Mọi ứng dụng khách hỗ trợ API tương thích OpenAI, như phần lớn SDK và công cụ cho mô hình mở. Đặt URL cơ sở là trang này và dùng khóa tạo trong bảng điều khiển.",
     "Asynchronous generation tasks run on the same keys and the same bill.": "Các tác vụ tạo không đồng bộ dùng chung khóa và chung hóa đơn.",
-    "Call any model offered here with one key, in the OpenAI, Claude or Gemini request format.": "Gọi bất kỳ mô hình nào tại đây bằng một khóa, theo định dạng yêu cầu của OpenAI, Claude hoặc Gemini.",
+    "Call any model offered here with one key and one request format.": "Gọi bất kỳ mô hình nào tại đây bằng một khóa và một định dạng yêu cầu.",
     "Can I limit what a key can do?": "Tôi có thể giới hạn quyền của một khóa không?",
     "Change the base URL": "Đổi URL cơ sở",
     "Classic": "Cổ điển",
@@ -8346,7 +8346,7 @@
     "Create an account, make a key and send your first request in a few minutes.": "Tạo tài khoản, tạo khóa và gửi yêu cầu đầu tiên chỉ trong vài phút.",
     "Default interface language": "Ngôn ngữ giao diện mặc định",
     "Each request is priced by its model and your group. Every charge appears in the usage log with its tokens and cost.": "Mỗi yêu cầu được tính giá theo mô hình và nhóm của bạn. Mọi khoản trừ đều có trong nhật ký sử dụng kèm số token và chi phí.",
-    "Every major model, behind one API.": "Mọi mô hình lớn, sau một API duy nhất.",
+    "Every major open model, behind one API.": "Mọi mô hình mở lớn, sau một API duy nhất.",
     "Every request is logged with its model, tokens and cost, so spend is never a guess.": "Mọi yêu cầu đều được ghi lại với mô hình, số token và chi phí, nên chi tiêu luôn rõ ràng.",
     "Everything between your app and the model": "Mọi thứ giữa ứng dụng của bạn và mô hình",
     "Follow browser language": "Theo ngôn ngữ trình duyệt",
@@ -8357,10 +8357,10 @@
     "How is usage billed?": "Việc sử dụng được tính phí thế nào?",
     "Images, video and audio": "Hình ảnh, video và âm thanh",
     "Interface": "Giao diện",
-    "Major model families, one request format": "Các dòng mô hình lớn, một định dạng yêu cầu",
+    "Open model families, one request format": "Các dòng mô hình mở, một định dạng yêu cầu",
     "Make a key in the console and set its group and limits.": "Tạo khóa trong bảng điều khiển và đặt nhóm cùng giới hạn cho nó.",
     "Model ID": "ID mô hình",
-    "Model providers routed through one gateway to your app": "Các nhà cung cấp mô hình đi qua một cổng duy nhất tới ứng dụng của bạn",
+    "Open models routed through one gateway to your app": "Các mô hình mở đi qua một cổng duy nhất tới ứng dụng của bạn",
     "Modern": "Hiện đại",
     "Point your SDK or client at this site and keep the rest of your code.": "Trỏ SDK hoặc ứng dụng khách tới trang này, phần còn lại của mã giữ nguyên.",
     "Questions before you start": "Câu hỏi trước khi bắt đầu",
@@ -8389,6 +8389,6 @@
     "Yes. Each key can have its own quota, expiry, model list, IP allowlist and group.": "Có. Mỗi khóa có thể có hạn mức, thời hạn, danh sách mô hình, danh sách IP cho phép và nhóm riêng.",
     "You send requests; the gateway handles keys, routing, retries and billing behind one endpoint.": "Bạn chỉ cần gửi yêu cầu; cổng xử lý khóa, định tuyến, thử lại và tính phí sau một điểm cuối duy nhất.",
     "Your app": "Ứng dụng của bạn",
-    "{{name}} connects your apps to OpenAI, Claude, Gemini and open-weight models through one endpoint, with per-request billing and usage logs.": "{{name}} kết nối ứng dụng của bạn với OpenAI, Claude, Gemini và các mô hình mở qua một điểm cuối, tính phí theo từng yêu cầu và có nhật ký sử dụng."
+    "{{name}} connects your apps to open models such as Llama, Mistral, DeepSeek and Qwen through one endpoint, with per-request billing and usage logs.": "{{name}} kết nối ứng dụng của bạn với các mô hình mở như Llama, Mistral, DeepSeek và Qwen qua một điểm cuối, tính phí theo từng yêu cầu và có nhật ký sử dụng."
   }
 }

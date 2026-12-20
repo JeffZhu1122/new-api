@@ -34,7 +34,7 @@ export function ModelFamilies() {
         <div className='lg:pt-2'>
           <Eyebrow accent={1}>{t('Models')}</Eyebrow>
           <h2 className='mt-4 text-3xl font-semibold tracking-[-0.02em] text-pretty text-(--home-ink) md:text-4xl'>
-            {t('Major model families, one request format')}
+            {t('Open model families, one request format')}
           </h2>
           <p className='mt-4 max-w-md leading-relaxed text-pretty'>
             {t(
