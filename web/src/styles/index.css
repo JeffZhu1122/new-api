@@ -32,6 +32,7 @@ For commercial licensing, please contact support@quantumnous.com
 @import './theme.css';
 @import './theme-presets.css';
 @import './brand.css'; /* Aurora Glass brand layer */
+@import './modern.css'; /* modern home page style */
 
 @layer base {
   :root {

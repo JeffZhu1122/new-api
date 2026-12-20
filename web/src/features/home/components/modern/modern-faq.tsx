@@ -33,7 +33,7 @@ export function ModernFaq() {
 
   return (
     <section className='px-4 pb-20 md:px-6 md:pb-28'>
-      <div className='mx-auto grid max-w-7xl gap-10 lg:grid-cols-[1fr_1.6fr]'>
+      <div className='modern-reveal mx-auto grid max-w-7xl gap-10 lg:grid-cols-[1fr_1.6fr]'>
         <div>
           <Eyebrow accent={5}>{t('FAQ')}</Eyebrow>
           <h2 className='mt-4 text-3xl font-semibold tracking-[-0.02em] text-pretty text-(--home-ink) md:text-4xl'>

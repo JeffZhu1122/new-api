@@ -3359,6 +3359,17 @@ Jev 是 TypeSafe 的决策模型（System One），不生成文字：给它一�
   - 红、橙、琥珀、黄绿、薄荷、蓝六种点缀色，用作小方块和步骤色条；
   - 深色模式用同一组暖色调，放在近黑底上。
   - 在这个页面上，公共头部的主色和「登录」按钮也换成墨色，其他页面不变。
+  - 动效与质感（参考 horizon-ai.ai 的氛围，配色不变）：
+    - 首屏背后是六种点缀色的弥散光斑，缓慢漂移；首屏、快速开始的代码框、结尾行动区是毛玻璃面板，透出后面的颜色。
+    - 标题第二行（「一个接口全部接入。」）是流动的点缀色渐变字；标题、介绍、线条图、统计数字依次淡入上浮。
+    - 线条图上有光点沿各条线流进网关、再流向「你的应用」，网关外框有脉冲，出口处的色块轮流跳动；线条图下方是一条带光晕的光谱线，有一道高光扫过。
+    - 统计数字是毛玻璃小卡片；模型系列行悬停时出现底色、色块转成菱形；平台能力面板是深色面板，带两团光晕和网格。
+    - 往下滚动时各区块淡入，步骤色条随滚动展开（只在支持滚动驱动动画的浏览器里，其他浏览器直接显示）。
+    - 系统设置了「减少动态效果」时，所有动画停止，内容直接显示。
+- 选「现代」时，登录、注册、找回密码等认证页面（`AuthLayout`）也用同一套配色：
+  - 页面背景和卡片后面是漂移的光斑，表单卡片是毛玻璃，顶部有同样的光谱线；按钮、输入框、链接用墨色。
+  - 左侧品牌面板（宽屏才显示）是深色面板，用琥珀、红、蓝三色光晕，环绕网关的四个标签换成 Llama、Mistral、DeepSeek、Qwen（经典样式仍是 Chat、Claude、Gemini、Responses），渐变字也换成点缀色。
+  - 设置页「首页样式」的说明改为同时提到认证页面。
   - 内容依次是：模型接入的线条图和统计数字、模型系列列表、平台能力（深色面板）、快速开始（四步和带色标的 curl 示例，地址取 `server_address`，没有时用当前域名）、常见问题、结尾行动区和原有页脚。
   - 页面上只出现开源模型，不出现闭源模型，排序是先国外、后中国大陆：
     - 线条图：Llama、Mistral、Gemma、gpt-oss、DeepSeek、Qwen。
@@ -3379,6 +3390,14 @@ Jev 是 TypeSafe 的决策模型（System One），不生成文字：给它一�
   - `language-switcher.tsx`、`language-preferences-card.tsx`、`use-auth-redirect.ts`、`routes/__root.tsx`：接入上面的规则。
   - 设置页：`system-settings/general/interface-section.tsx`，在 `site/section-registry.tsx` 注册；`use-update-option.ts` 的 status 刷新列表里加了这三个键。
   - 首页：`features/home/components/modern/*`、`constants.ts` 的 `MODERN_*` 数据，`features/home/index.tsx` 按 `home_page_style` 选择页面。
+  - 现代样式的配色与动效集中在 `src/styles/modern.css`（`index.css` 在 `brand.css` 之后引入）：
+    - `.modern-theme` 定义暖色调和六种点缀色，并把 shadcn 与 `brand.css` 的变量（背景、前景、主色、毛玻璃、光晕、渐变字等）映射到这套配色。`brand.css` 的派生变量在 body 上就算好了，所以这里把用到的派生变量都重新声明了一遍。
+    - `.modern-night.dark` 是其中的深色面板（选择器 0,3,0，压过 `brand.css` 默认深色岛屿的 0,2,1）。
+    - 效果类：`.modern-aurora`（光斑）、`.modern-grid`、`.modern-prism`（光谱线）、`.modern-text-spectrum`、`.modern-rise`、`.modern-reveal`、`.modern-grow`，以及线条图用的 `.modern-flow`、`.modern-packet`、`.modern-ping`。动画都放在 `prefers-reduced-motion: no-preference` 里。
+    - 毛玻璃面板复用 `brand-glass`，描边复用 `brand-hairline`。
+  - `components/modern-aurora.tsx`：光斑组件 `ModernAurora`，有 `hero`、`band`、`night`、`auth` 四种布局，首页和认证页共用。
+  - 认证页：`features/auth/auth-layout.tsx` 读取 `home_page_style`，为 `modern` 时加 `modern-theme`、光斑、光谱线，品牌面板加 `modern-night dark`。`auth-brand-panel.tsx` 新增可选的 `orbitLabels`（默认仍是原来四个），没有改动认证逻辑。
+  - 标题拆成两个 key（`Every major open model,`、`behind one API.`），「首页样式」的说明换成新 key，七个语言文件同步，用脚本写入后跑了 `sync-i18n.mjs`。
   - 七个语言文件各新增 56 个 key，用脚本写入后再跑 `sync-i18n.mjs`。`sync-i18n.mjs` 顺带把 `360` / `1000` / `10000` 三个数字键移到了最前面。`footer.newapi` 的转义保持不变。
 - 没有表结构变化：三个选项存在已有的 `options` 表里。
 
@@ -3386,6 +3405,7 @@ Jev 是 TypeSafe 的决策模型（System One），不生成文字：给它一�
 
 - 只管网页界面。发给 AI 客户端的报错、邮件和通知仍按 `DEFAULT_LANGUAGE` 和用户保存的语言，关闭中文不影响它们。
 - 第一次访问、还没拿到 status 的访客，可能先看到浏览器语言，status 返回后才切到规则选出的语言；之后的访问直接用缓存里的语言。
+- 首屏和几个毛玻璃面板后面有漂移的光斑，模糊效果要逐帧重算，配置很低的设备上滚动可能不如经典首页顺滑；打开「减少动态效果」可以停掉动画。
 - 「现代」首页的统计数字沿用经典首页的固定文案；模型系列列表也是固定的，不读本站实际上架的模型。列表里有 Google 的 Gemma 和 OpenAI 的 gpt-oss，它们是开放权重模型，不是闭源模型。
 
 ### 测试
@@ -3399,19 +3419,22 @@ Jev 是 TypeSafe 的决策模型（System One），不生成文字：给它一�
     - 模型系列只有 8 个开源模型，顺序为先国外、后中国大陆，整页不出现 GPT、Claude、Gemini、Doubao、Anthropic、ByteDance；
     - 未登录时按钮指向 `/sign-up` 与 `/pricing`；
     - 示例请求使用 `server_address`。
+  - `features/auth/__tests__/auth-layout.test.tsx` 新增 3 项：非现代样式不加现代主题、保留原来的四个协议标签；现代样式加上主题、深色品牌面板和对读屏隐藏的光斑；现代样式下环绕标签依次为 Llama、Mistral、DeepSeek、Qwen，不含 Claude、Gemini、GPT。
   - `components/layout/components/__tests__/footer.test.tsx` 新增 2 项：关闭署名后默认页脚只剩站点版权行；带自定义页脚时只剩自定义内容。原有「默认页脚保留署名链接」的用例不变。
   - `components/__tests__/language-switcher.test.tsx`（3 项）：中文开启时两种中文都在；关闭后菜单只剩五种语言；选择语言后记为 `user`。
   - `system-settings/general/__tests__/interface-settings.test.tsx`（2 项）：关闭中文时把中文默认语言一并改回空并保存两个键；`DISABLE_CHINESE` 时开关显示关闭且不可操作。
 - 已运行：
   - Go：`gofmt -l` 无输出，`go build ./...`，`go test ./setting/system_setting/`。
   - 前端：`tsgo -b`；改动文件的 `oxlint` 与 `oxfmt`，剩下的报错都在本次没有改动的上游代码行；Vitest 跑了 i18n、home、components、system-settings、profile、auth 六个目录（57 个文件、562 项全部通过）；`rsbuild build`。
+  - 动效与认证页这一轮：`tsgo -b`；改动文件 `oxlint` 无报错、`oxfmt --check` 不报改动的文件（全仓库还有 22 个上游文件格式不符，与本次无关）；Vitest 跑了 home、auth、components、system-settings、i18n（83 个文件、690 项全部通过）；`rsbuild build`。
 - 本地端到端（2026-12-20，SQLite 新库）：
   - 非法首页样式和 `zh-CN` 被拒绝；`/api/status` 输出新字段。
   - 现代首页在浅色与深色模式下显示正常，头部「登录」按钮为墨色。
   - 在设置页选英文为默认语言、关闭中文并保存：界面立即变成英文，语言菜单里没有中文。
+  - 动效与认证页（同日）：现代首页和登录页在浅色、深色、1440 宽桌面和 375 宽手机上都看过；动画、光斑、光谱线正常，手机上没有横向滚动；浅色模式下左上角站点名在深色品牌面板上为浅色。
 - 没有覆盖：
   - MySQL / PostgreSQL（没有表结构和查询变化）；
-  - 窄屏下的首页（只看了桌面宽度）；
+  - Safari、Firefox 下的实际效果（只在内置的 Chromium 浏览器里看过）；
   - 真实部署的 `DISABLE_CHINESE`（这条由单元测试和组件测试覆盖）。
 
 ## 51. API 报错的错误类型名

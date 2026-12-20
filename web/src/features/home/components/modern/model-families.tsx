@@ -30,7 +30,7 @@ export function ModelFamilies() {
 
   return (
     <section className='px-4 py-20 md:px-6 md:py-28'>
-      <div className='mx-auto grid max-w-7xl gap-10 lg:grid-cols-[1fr_1.6fr]'>
+      <div className='modern-reveal mx-auto grid max-w-7xl gap-10 lg:grid-cols-[1fr_1.6fr]'>
         <div className='lg:pt-2'>
           <Eyebrow accent={1}>{t('Models')}</Eyebrow>
           <h2 className='mt-4 text-3xl font-semibold tracking-[-0.02em] text-pretty text-(--home-ink) md:text-4xl'>
@@ -55,12 +55,12 @@ export function ModelFamilies() {
             <li key={family.name} className='border-b border-(--home-line)'>
               <Link
                 to='/pricing'
-                className='group grid grid-cols-[auto_1fr_auto] items-center gap-4 py-4 sm:grid-cols-[auto_1fr_1fr_auto]'
+                className='group -mx-3 grid grid-cols-[auto_1fr_auto] items-center gap-4 rounded-lg px-3 py-4 transition-colors duration-300 hover:bg-(--home-panel) sm:grid-cols-[auto_1fr_1fr_auto]'
               >
                 <span
                   aria-hidden='true'
                   className={cn(
-                    'size-5',
+                    'size-5 transition-transform duration-500 ease-out group-hover:scale-75 group-hover:rotate-45',
                     MODERN_ACCENTS[index % MODERN_ACCENTS.length]
                   )}
                 />

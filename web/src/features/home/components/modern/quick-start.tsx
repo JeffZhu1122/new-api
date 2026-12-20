@@ -19,6 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { useTranslation } from 'react-i18next'
 
 import { CopyButton } from '@/components/copy-button'
+import { ModernAurora } from '@/components/modern-aurora'
 import { useStatus } from '@/hooks/use-status'
 import { cn } from '@/lib/utils'
 
@@ -61,8 +62,9 @@ export function QuickStart() {
   ]
 
   return (
-    <section className='px-4 py-20 md:px-6 md:py-28'>
-      <div className='mx-auto max-w-7xl'>
+    <section className='relative isolate px-4 py-20 md:px-6 md:py-28'>
+      <ModernAurora variant='band' />
+      <div className='modern-reveal mx-auto max-w-7xl'>
         <div className='grid gap-6 lg:grid-cols-[1fr_1.6fr]'>
           <div>
             <Eyebrow accent={2}>{t('Quick start')}</Eyebrow>
@@ -76,7 +78,7 @@ export function QuickStart() {
                 <span
                   aria-hidden='true'
                   className={cn(
-                    'block h-1 w-full',
+                    'modern-grow block h-1 w-full',
                     MODERN_ACCENTS[index % MODERN_ACCENTS.length]
                   )}
                 />
@@ -94,7 +96,7 @@ export function QuickStart() {
           </ol>
         </div>
 
-        <div className='mt-12 rounded-[10px] bg-(--home-panel) p-5 md:p-8'>
+        <div className='brand-glass brand-hairline mt-12 rounded-2xl p-5 md:p-8'>
           <div className='flex items-start justify-between gap-4'>
             <pre className='min-w-0 overflow-x-auto font-mono text-[13px] leading-7 text-(--home-ink)'>
               {lines.map((line) => (

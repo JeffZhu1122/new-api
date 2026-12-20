@@ -16,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { MODERN_ACCENT_HEX } from '../../constants'
@@ -31,10 +32,13 @@ type RoutingDiagramProps = {
 
 /**
  * Line drawing of many upstream model families converging on this gateway
- * and leaving as one stream towards the caller's application.
+ * and leaving as one stream towards the caller's application. With motion
+ * allowed, signals run along each line into the hub and on to the app, the
+ * hub pings and the packets on the outgoing line bob in turn (modern.css).
  */
 export function RoutingDiagram(props: RoutingDiagramProps) {
   const { t } = useTranslation()
+  const spectrumId = `modern-spectrum-${useId().replaceAll(/[^\w-]/g, '')}`
   const hubLeft = HUB.x
   const hubRight = HUB.x + HUB.width
   const name =
@@ -47,11 +51,24 @@ export function RoutingDiagram(props: RoutingDiagramProps) {
       viewBox='0 0 1000 300'
       role='img'
       aria-label={t('Open models routed through one gateway to your app')}
-      className='h-auto w-full text-(--home-ink)'
+      className='h-auto w-full overflow-visible text-(--home-ink)'
     >
+      <defs>
+        <linearGradient id={spectrumId} x1='0' x2='1' y1='0' y2='0'>
+          {MODERN_ACCENT_HEX.map((color, index) => (
+            <stop
+              key={color}
+              offset={index / (MODERN_ACCENT_HEX.length - 1)}
+              stopColor={color}
+            />
+          ))}
+        </linearGradient>
+      </defs>
+
       {SOURCES.map((source, index) => {
         const y = 40 + index * 44
         const color = MODERN_ACCENT_HEX[index % MODERN_ACCENT_HEX.length]
+        const path = `M170 ${y} C 300 ${y}, 320 ${HUB.y}, ${hubLeft} ${HUB.y}`
         return (
           <g key={source}>
             <rect x={40} y={y - 8} width={16} height={16} fill={color} />
@@ -63,15 +80,38 @@ export function RoutingDiagram(props: RoutingDiagramProps) {
               {source}
             </text>
             <path
-              d={`M170 ${y} C 300 ${y}, 320 ${HUB.y}, ${hubLeft} ${HUB.y}`}
+              d={path}
               fill='none'
               stroke={color}
               strokeWidth={1.6}
+              strokeOpacity={0.55}
+            />
+            <path
+              d={path}
+              pathLength={100}
+              fill='none'
+              color={color}
+              stroke='currentColor'
+              strokeWidth={2.6}
+              strokeLinecap='round'
+              className='modern-flow'
+              style={{ animationDelay: `${index * 0.45}s` }}
             />
           </g>
         )
       })}
 
+      <rect
+        x={HUB.x}
+        y={HUB.y - HUB.height / 2}
+        width={HUB.width}
+        height={HUB.height}
+        rx={8}
+        fill='none'
+        stroke='currentColor'
+        strokeWidth={1.4}
+        className='modern-ping opacity-0'
+      />
       <rect
         x={HUB.x}
         y={HUB.y - HUB.height / 2}
@@ -105,6 +145,18 @@ export function RoutingDiagram(props: RoutingDiagramProps) {
         stroke='currentColor'
         strokeWidth={1.6}
       />
+      <line
+        x1={hubRight}
+        y1={HUB.y}
+        x2={APP.x}
+        y2={HUB.y}
+        pathLength={100}
+        color='#f0b62a'
+        stroke={`url(#${spectrumId})`}
+        strokeWidth={3}
+        strokeLinecap='round'
+        className='modern-flow [--flow-t:2.2s]'
+      />
       {MODERN_ACCENT_HEX.map((color, index) => (
         <rect
           key={color}
@@ -113,6 +165,8 @@ export function RoutingDiagram(props: RoutingDiagramProps) {
           width={10}
           height={10}
           fill={color}
+          className='modern-packet'
+          style={{ animationDelay: `${index * 0.18}s` }}
         />
       ))}
 

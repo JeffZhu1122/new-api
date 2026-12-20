@@ -20,10 +20,16 @@ import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
 import { BrandBackdrop } from '@/components/brand'
+import { ModernAurora } from '@/components/modern-aurora'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useStatus } from '@/hooks/use-status'
 import { useSystemConfig } from '@/hooks/use-system-config'
+import { cn } from '@/lib/utils'
 
 import { AuthBrandPanel } from './components/auth-brand-panel'
+
+/** Open models orbiting the hub in the modern style, as on its home page. */
+const MODERN_ORBIT_LABELS = ['Llama', 'Mistral', 'DeepSeek', 'Qwen'] as const
 
 type AuthLayoutProps = {
   children: React.ReactNode
@@ -32,6 +38,11 @@ type AuthLayoutProps = {
 export function AuthLayout({ children }: AuthLayoutProps) {
   const { t } = useTranslation()
   const { systemName, logo, loading } = useSystemConfig()
+  const { status } = useStatus()
+  // The modern home page style restyles the auth screens too: its palette
+  // (src/styles/modern.css), drifting accent light behind the card, a prism
+  // line on the card and a night brand panel orbited by open models.
+  const modern = status?.home_page_style === 'modern'
 
   // DOM order is home link -> form card -> brand panel (aria-hidden
   // decoration with no controls), so the form comes first in reading and
@@ -42,14 +53,24 @@ export function AuthLayout({ children }: AuthLayoutProps) {
   // behind the card's top-right corner so the glass has colour to frost.
   // The 480px card keeps the original 416px text measure at sm:p-8.
   return (
-    <div className='relative isolate grid min-h-svh lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]'>
+    <div
+      className={cn(
+        'relative isolate grid min-h-svh lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]',
+        modern && 'modern-theme text-foreground'
+      )}
+    >
       <BrandBackdrop
         variant='auth'
         className='lg:start-1/2 lg:[mask-image:linear-gradient(to_right,transparent,#000_80px)] lg:[--mesh-p1:82%_26%] lg:[--mesh-s1:46%_44%] lg:[&>.brand-mesh]:opacity-100'
       />
+      {modern && <ModernAurora variant='auth' className='lg:start-1/2' />}
       <Link
         to='/'
-        className='absolute start-4 top-4 z-20 flex items-center gap-2.5 transition-opacity hover:opacity-80 sm:start-8 sm:top-8'
+        className={cn(
+          'absolute start-4 top-4 z-20 flex items-center gap-2.5 transition-opacity hover:opacity-80 sm:start-8 sm:top-8',
+          // From lg it sits on the night brand panel.
+          modern && 'lg:text-(--home-night-ink)'
+        )}
       >
         <div className='relative size-8'>
           {loading ? (
@@ -75,10 +96,22 @@ export function AuthLayout({ children }: AuthLayoutProps) {
           data-slot='auth-card'
           className='brand-glass brand-hairline relative flex w-full max-w-[480px] flex-col justify-center space-y-2 rounded-3xl p-4 py-6 sm:p-8 [:where(&_p)]:text-pretty'
         >
+          {modern && (
+            <div
+              aria-hidden='true'
+              className='modern-prism absolute inset-x-10 top-0'
+            />
+          )}
           {children}
         </div>
       </div>
-      <AuthBrandPanel className='hidden lg:col-start-1 lg:row-start-1 lg:flex' />
+      <AuthBrandPanel
+        className={cn(
+          'hidden lg:col-start-1 lg:row-start-1 lg:flex',
+          modern && 'modern-night dark'
+        )}
+        orbitLabels={modern ? MODERN_ORBIT_LABELS : undefined}
+      />
     </div>
   )
 }

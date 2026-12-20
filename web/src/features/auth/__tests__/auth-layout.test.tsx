@@ -26,6 +26,7 @@ import {
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
+import { STATUS_QUERY_KEY } from '@/lib/status-query'
 import { useSystemConfigStore } from '@/stores/system-config-store'
 
 import { AuthLayout } from '../auth-layout'
@@ -87,6 +88,7 @@ beforeEach(() => {
   client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
+  client.setQueryData(STATUS_QUERY_KEY, {})
 })
 
 afterEach(() => {
@@ -183,5 +185,44 @@ describe('AuthLayout', () => {
     for (const backdrop of backdrops) {
       expect(backdrop).toHaveAttribute('aria-hidden', 'true')
     }
+  })
+
+  it('keeps the default style and the protocol orbit when the home page style is not modern', async () => {
+    const { container } = await renderAuthLayout()
+
+    expect(container.querySelector('.modern-theme')).toBeNull()
+    expect(container.querySelector('[data-modern-aurora]')).toBeNull()
+    const orbit = getBrandPanel().querySelector(
+      "[data-slot='auth-brand-orbit']"
+    )
+    expect(orbit).toHaveTextContent('Claude')
+    expect(orbit).toHaveTextContent('Gemini')
+  })
+
+  it('uses the modern style on the auth screens when the home page style is modern', async () => {
+    client.setQueryData(STATUS_QUERY_KEY, { home_page_style: 'modern' })
+    const { container } = await renderAuthLayout()
+
+    expect(container.firstElementChild).toHaveClass('modern-theme')
+    expect(getBrandPanel()).toHaveClass('modern-night', 'dark')
+    const aurora = container.querySelector('[data-modern-aurora]')
+    expect(aurora).toHaveAttribute('aria-hidden', 'true')
+  })
+
+  it('orbits open models only in the modern style', async () => {
+    client.setQueryData(STATUS_QUERY_KEY, { home_page_style: 'modern' })
+    await renderAuthLayout()
+
+    const orbit = getBrandPanel().querySelector(
+      "[data-slot='auth-brand-orbit']"
+    )
+    const chips = [...(orbit?.querySelectorAll('.brand-orbit-chip') ?? [])]
+    expect(chips.map((chip) => chip.textContent)).toEqual([
+      'Llama',
+      'Mistral',
+      'DeepSeek',
+      'Qwen',
+    ])
+    expect(orbit?.textContent).not.toMatch(/Claude|Gemini|GPT/)
   })
 })

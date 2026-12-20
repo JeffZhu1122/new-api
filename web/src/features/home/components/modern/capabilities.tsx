@@ -18,6 +18,8 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useTranslation } from 'react-i18next'
 
+import { ModernAurora } from '@/components/modern-aurora'
+
 import { MODERN_CAPABILITIES } from '../../constants'
 import { Eyebrow } from './modern-ui'
 
@@ -25,8 +27,10 @@ export function Capabilities() {
   const { t } = useTranslation()
 
   return (
-    <section className='px-4 md:px-6'>
-      <div className='mx-auto grid max-w-7xl gap-10 rounded-[10px] bg-(--home-night) px-6 py-14 text-(--home-night-muted) md:px-12 md:py-20 lg:grid-cols-[1fr_1.6fr]'>
+    <section className='modern-reveal px-4 md:px-6'>
+      <div className='modern-night dark relative isolate mx-auto grid max-w-7xl gap-10 overflow-hidden rounded-2xl bg-(--home-night) px-6 py-14 text-(--home-night-muted) md:px-12 md:py-20 lg:grid-cols-[1fr_1.6fr]'>
+        <ModernAurora variant='night' />
+        <div aria-hidden='true' className='modern-grid [--grid-at:100%_0%]' />
         <div>
           <Eyebrow accent={4} className='text-(--home-night-ink)'>
             {t('Platform')}
@@ -45,7 +49,7 @@ export function Capabilities() {
           {MODERN_CAPABILITIES.map((item) => (
             <div
               key={item.title}
-              className='grid gap-2 border-b border-(--home-night-line) py-5 sm:grid-cols-[1fr_1.4fr] sm:gap-8'
+              className='grid gap-2 border-b border-(--home-night-line) py-5 transition-colors duration-300 hover:border-(--home-night-ink)/40 sm:grid-cols-[1fr_1.4fr] sm:gap-8'
             >
               <dt className='font-semibold text-(--home-night-ink)'>
                 {t(item.title)}

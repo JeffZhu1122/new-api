@@ -19,6 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { useTranslation } from 'react-i18next'
 
 import { Footer } from '@/components/layout/components/footer'
+import { ModernAurora } from '@/components/modern-aurora'
 
 import { Capabilities } from './capabilities'
 import { ModelFamilies } from './model-families'
@@ -32,8 +33,9 @@ type ModernHomeProps = {
 }
 
 /**
- * The "modern" built-in home page: warm grey panels, black ink, colour
- * accents. Render it inside an element carrying MODERN_THEME_CLASS.
+ * The "modern" built-in home page: warm grey glass panels over drifting
+ * accent light, black ink, colour accents. Render it inside an element
+ * carrying MODERN_THEME_CLASS.
  */
 export function ModernHome(props: ModernHomeProps) {
   const { t } = useTranslation()
@@ -46,8 +48,13 @@ export function ModernHome(props: ModernHomeProps) {
       <QuickStart />
       <ModernFaq />
 
-      <section className='px-4 pb-20 md:px-6 md:pb-28'>
-        <div className='mx-auto flex max-w-7xl flex-col gap-8 rounded-[10px] bg-(--home-panel) px-6 py-12 md:flex-row md:items-end md:justify-between md:px-12 md:py-16'>
+      <section className='relative isolate px-4 pb-20 md:px-6 md:pb-28'>
+        <ModernAurora variant='band' />
+        <div className='modern-reveal brand-glass brand-hairline mx-auto flex max-w-7xl flex-col gap-8 overflow-hidden rounded-2xl px-6 py-12 md:flex-row md:items-end md:justify-between md:px-12 md:py-16'>
+          <div
+            aria-hidden='true'
+            className='modern-prism absolute inset-x-10 top-0'
+          />
           <div className='max-w-xl'>
             <Eyebrow accent={3}>{t('Get started')}</Eyebrow>
             <h2 className='mt-4 text-3xl font-semibold tracking-[-0.02em] text-pretty text-(--home-ink) md:text-4xl'>
