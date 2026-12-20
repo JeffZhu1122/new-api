@@ -53,10 +53,15 @@ afterEach(() => {
   window.localStorage.clear()
 })
 
-async function renderFooter(status: Record<string, unknown> = {}) {
+async function renderFooter(
+  status: Record<string, unknown> = {},
+  footerProps: { showProjectAttribution?: boolean } = {}
+) {
   client.setQueryData(STATUS_QUERY_KEY, status)
   const router = createRouter({
-    routeTree: createRootRoute({ component: () => <Footer /> }),
+    routeTree: createRootRoute({
+      component: () => <Footer {...footerProps} />,
+    }),
     history: createMemoryHistory({ initialEntries: ['/'] }),
   })
   await router.load()
@@ -112,6 +117,33 @@ describe('Footer', () => {
     expect(container.querySelector('script')).toBeNull()
     expect(container.querySelector('[onerror]')).toBeNull()
     expect(screen.getByText('bad link')).not.toHaveAttribute('href')
+  })
+
+  it('with the project attribution turned off renders no attribution link', async () => {
+    await renderFooter({}, { showProjectAttribution: false })
+
+    expect(await screen.findByText(/^© \d{4} New API\./)).toBeInTheDocument()
+    expect(
+      screen.queryByRole('link', { name: 'New API' })
+    ).not.toBeInTheDocument()
+  })
+
+  it('with custom footer HTML and the attribution turned off keeps only the custom footer', async () => {
+    useSystemConfigStore.getState().setConfig({
+      footerHtml: '<span>Shimmer footer</span>',
+    })
+    const { container } = await renderFooter(
+      {},
+      { showProjectAttribution: false }
+    )
+
+    expect(await screen.findByText('Shimmer footer')).toBeInTheDocument()
+    expect(
+      screen.queryByRole('link', { name: 'New API' })
+    ).not.toBeInTheDocument()
+    expect(container.querySelector('footer')?.textContent).not.toContain(
+      'Designed and developed'
+    )
   })
 
   it('with legal pages disabled renders no legal links', async () => {

@@ -63,7 +63,7 @@ export function ModernHome(props: ModernHomeProps) {
         </div>
       </section>
 
-      <Footer />
+      <Footer showProjectAttribution={false} />
     </div>
   )
 }

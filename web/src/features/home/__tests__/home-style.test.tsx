@@ -98,6 +98,22 @@ describe('home page style', () => {
     ).not.toBeInTheDocument()
   })
 
+  it('leaves the project attribution out of the modern home page footer', async () => {
+    const { container } = await renderHome({ home_page_style: 'modern' })
+
+    await screen.findByRole('heading', {
+      level: 1,
+      name: 'Every major model, behind one API.',
+    })
+    const footer = container.querySelector('footer') as HTMLElement
+    expect(within(footer).getByText(/^© \d{4} New API\./)).toBeInTheDocument()
+    expect(
+      container.querySelector(
+        'a[href="https://github.com/QuantumNous/new-api"]'
+      )
+    ).toBeNull()
+  })
+
   it('links the signed-out modern actions to sign-up and pricing', async () => {
     await renderHome({ home_page_style: 'modern' })
 

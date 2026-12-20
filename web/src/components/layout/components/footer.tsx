@@ -41,6 +41,11 @@ interface FooterProps {
   columns?: FooterColumnProps[]
   copyright?: string
   className?: string
+  /**
+   * Shows the upstream project attribution. Defaults to true; the modern home
+   * page turns it off under the fork owner's commercial license.
+   */
+  showProjectAttribution?: boolean
 }
 
 const NEW_API_FOOTER_ATTRIBUTION_KEY = [
@@ -163,6 +168,7 @@ export function Footer(props: FooterProps) {
   const displayName = systemName || props.name || 'New API'
   const isDemoSiteMode = Boolean(demoSiteEnabled)
   const currentYear = new Date().getFullYear()
+  const showProjectAttribution = props.showProjectAttribution ?? true
 
   const fallbackColumns = useMemo<FooterColumnProps[]>(
     () => [
@@ -238,9 +244,11 @@ export function Footer(props: FooterProps) {
               content={footerHtml}
               className='custom-footer text-muted-foreground min-w-0 text-center text-sm sm:text-left'
             />
-            <div className='border-border/60 text-muted-foreground/45 flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t pt-4 text-xs sm:w-auto sm:justify-end sm:border-t-0 sm:border-l sm:pt-0 sm:pl-5'>
+            <div className='border-border/60 text-muted-foreground/45 flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t pt-4 text-xs empty:hidden sm:w-auto sm:justify-end sm:border-t-0 sm:border-l sm:pt-0 sm:pl-5'>
               <LegalLinks />
-              <ProjectAttribution currentYear={currentYear} inline />
+              {showProjectAttribution && (
+                <ProjectAttribution currentYear={currentYear} inline />
+              )}
             </div>
           </div>
         </div>
@@ -303,7 +311,9 @@ export function Footer(props: FooterProps) {
             </span>
             <LegalLinks leadingSeparator />
           </div>
-          <ProjectAttribution currentYear={currentYear} />
+          {showProjectAttribution && (
+            <ProjectAttribution currentYear={currentYear} />
+          )}
         </div>
       </div>
     </footer>
