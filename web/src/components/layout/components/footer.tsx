@@ -44,10 +44,11 @@ interface FooterProps {
   /** Extra classes for the inner content container (width, padding). */
   contentClassName?: string
   /**
-   * 'start' (default) puts the brand on the left and the copyright row
-   * across; 'center' stacks everything on the centre line.
+   * 'columns' (default) puts the brand and any link columns above a
+   * copyright row; 'row' puts the brand on the left and the copyright on the
+   * right in one line. Link columns (demo site mode) always use 'columns'.
    */
-  align?: 'start' | 'center'
+  layout?: 'columns' | 'row'
   /**
    * Shows the upstream project attribution. Defaults to true; the modern home
    * page turns it off under the fork owner's commercial license.
@@ -85,6 +86,19 @@ function FooterLinkItem(props: { link: FooterLink }) {
       className='text-muted-foreground hover:text-foreground text-sm transition-colors duration-200'
     >
       {label}
+    </Link>
+  )
+}
+
+function BrandLink(props: { logo: string; name: string }) {
+  return (
+    <Link to='/' className='group flex items-center gap-2.5'>
+      <img
+        src={props.logo}
+        alt={props.name}
+        className='size-7 rounded-lg object-contain'
+      />
+      <span className='text-sm font-semibold tracking-tight'>{props.name}</span>
     </Link>
   )
 }
@@ -176,7 +190,6 @@ export function Footer(props: FooterProps) {
   const isDemoSiteMode = Boolean(demoSiteEnabled)
   const currentYear = new Date().getFullYear()
   const showProjectAttribution = props.showProjectAttribution ?? true
-  const centered = props.align === 'center'
 
   const fallbackColumns = useMemo<FooterColumnProps[]>(
     () => [
@@ -236,6 +249,7 @@ export function Footer(props: FooterProps) {
   )
 
   const displayColumns = props.columns ?? fallbackColumns
+  const oneRow = props.layout === 'row' && !isDemoSiteMode
 
   if (footerHtml) {
     return (
@@ -251,27 +265,13 @@ export function Footer(props: FooterProps) {
             props.contentClassName
           )}
         >
-          <div
-            className={cn(
-              'bg-muted/20 border-border/50 flex flex-col items-center justify-between gap-4 rounded-2xl border px-4 py-4 backdrop-blur-sm sm:px-5',
-              !centered && 'sm:flex-row'
-            )}
-          >
+          <div className='bg-muted/20 border-border/50 flex flex-col items-center justify-between gap-4 rounded-2xl border px-4 py-4 backdrop-blur-sm sm:flex-row sm:px-5'>
             <HtmlContent
               variant='embedded'
               content={footerHtml}
-              className={cn(
-                'custom-footer text-muted-foreground min-w-0 text-center text-sm',
-                !centered && 'sm:text-left'
-              )}
+              className='custom-footer text-muted-foreground min-w-0 text-center text-sm sm:text-left'
             />
-            <div
-              className={cn(
-                'border-border/60 text-muted-foreground/45 flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t pt-4 text-xs empty:hidden',
-                !centered &&
-                  'sm:w-auto sm:justify-end sm:border-t-0 sm:border-l sm:pt-0 sm:pl-5'
-              )}
-            >
+            <div className='border-border/60 text-muted-foreground/45 flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t pt-4 text-xs empty:hidden sm:w-auto sm:justify-end sm:border-t-0 sm:border-l sm:pt-0 sm:pl-5'>
               <LegalLinks />
               {showProjectAttribution && (
                 <ProjectAttribution currentYear={currentYear} inline />
@@ -293,79 +293,76 @@ export function Footer(props: FooterProps) {
       />
       <div
         className={cn(
-          'mx-auto max-w-6xl px-6 py-12 md:py-16',
+          'mx-auto max-w-6xl px-6',
+          oneRow ? 'py-6 md:py-8' : 'py-12 md:py-16',
           props.contentClassName
         )}
       >
-        <div
-          className={cn(
-            'flex flex-col justify-between gap-10',
-            centered ? 'items-center text-center' : 'md:flex-row md:gap-16'
-          )}
-        >
-          {/* Brand column */}
-          <div
-            className={cn('shrink-0', centered && 'flex flex-col items-center')}
-          >
-            <Link to='/' className='group flex items-center gap-2.5'>
-              <img
-                src={displayLogo}
-                alt={displayName}
-                className='size-7 rounded-lg object-contain'
-              />
-              <span className='text-sm font-semibold tracking-tight'>
-                {displayName}
+        {oneRow ? (
+          <div className='flex flex-col items-center justify-between gap-x-6 gap-y-3 sm:flex-row'>
+            <BrandLink logo={displayLogo} name={displayName} />
+            <div className='text-muted-foreground flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs sm:justify-end'>
+              <span>
+                &copy; {currentYear} {displayName}.{' '}
+                {props.copyright ?? t('footer.defaultCopyright')}
               </span>
-            </Link>
-            <p className='text-muted-foreground mt-3 max-w-[200px] text-xs leading-relaxed'>
-              {t('Powerful API Management Platform')}
-            </p>
-          </div>
-
-          {/* Links columns */}
-          {isDemoSiteMode && (
-            <div className='grid grid-cols-3 gap-8 md:gap-16'>
-              {displayColumns.map((column) => (
-                <div key={column.title}>
-                  <p className='brand-eyebrow mb-3'>{t(column.title)}</p>
-                  <ul className='space-y-2.5'>
-                    {column.links.map((link) => (
-                      <li key={link.href}>
-                        <FooterLinkItem link={link} />
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
+              <LegalLinks leadingSeparator />
+              {showProjectAttribution && (
+                <>
+                  <span aria-hidden='true' className='text-muted-foreground/30'>
+                    ·
+                  </span>
+                  <ProjectAttribution currentYear={currentYear} inline />
+                </>
+              )}
             </div>
-          )}
-        </div>
-
-        {/* Copyright + optional legal links inline on the left, project
-            attribution on the right; wraps on narrow screens. Centred, both
-            sit on the centre line. */}
-        <div
-          className={cn(
-            'border-hairline mt-12 flex flex-col items-center gap-x-3 gap-y-2 border-t pt-6',
-            centered ? 'justify-center' : 'justify-between sm:flex-row'
-          )}
-        >
-          <div
-            className={cn(
-              'text-muted-foreground flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs',
-              !centered && 'sm:justify-start'
-            )}
-          >
-            <span>
-              &copy; {currentYear} {displayName}.{' '}
-              {props.copyright ?? t('footer.defaultCopyright')}
-            </span>
-            <LegalLinks leadingSeparator />
           </div>
-          {showProjectAttribution && (
-            <ProjectAttribution currentYear={currentYear} />
-          )}
-        </div>
+        ) : (
+          <>
+            <div className='flex flex-col justify-between gap-10 md:flex-row md:gap-16'>
+              {/* Brand column */}
+              <div className='shrink-0'>
+                <BrandLink logo={displayLogo} name={displayName} />
+                <p className='text-muted-foreground mt-3 max-w-[200px] text-xs leading-relaxed'>
+                  {t('Powerful API Management Platform')}
+                </p>
+              </div>
+
+              {/* Links columns */}
+              {isDemoSiteMode && (
+                <div className='grid grid-cols-3 gap-8 md:gap-16'>
+                  {displayColumns.map((column) => (
+                    <div key={column.title}>
+                      <p className='brand-eyebrow mb-3'>{t(column.title)}</p>
+                      <ul className='space-y-2.5'>
+                        {column.links.map((link) => (
+                          <li key={link.href}>
+                            <FooterLinkItem link={link} />
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Copyright + optional legal links inline on the left, project
+                attribution on the right; wraps on narrow screens. */}
+            <div className='border-hairline mt-12 flex flex-col items-center justify-between gap-x-3 gap-y-2 border-t pt-6 sm:flex-row'>
+              <div className='text-muted-foreground flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs sm:justify-start'>
+                <span>
+                  &copy; {currentYear} {displayName}.{' '}
+                  {props.copyright ?? t('footer.defaultCopyright')}
+                </span>
+                <LegalLinks leadingSeparator />
+              </div>
+              {showProjectAttribution && (
+                <ProjectAttribution currentYear={currentYear} />
+              )}
+            </div>
+          </>
+        )}
       </div>
     </footer>
   )

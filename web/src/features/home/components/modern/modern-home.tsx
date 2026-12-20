@@ -70,10 +70,11 @@ export function ModernHome(props: ModernHomeProps) {
         </div>
       </section>
 
-      {/* Centred; the rules span the same 80rem column as the sections. */}
+      {/* One row: brand on the left, copyright on the right, across the
+          same 80rem column as the sections above. */}
       <Footer
         showProjectAttribution={false}
-        align='center'
+        layout='row'
         className='modern-footer'
         contentClassName='max-w-[83rem] px-4 md:px-6'
       />

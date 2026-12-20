@@ -58,7 +58,7 @@ async function renderFooter(
   footerProps: {
     showProjectAttribution?: boolean
     contentClassName?: string
-    align?: 'start' | 'center'
+    layout?: 'columns' | 'row'
   } = {}
 ) {
   client.setQueryData(STATUS_QUERY_KEY, status)
@@ -171,34 +171,43 @@ describe('Footer', () => {
     expect(copyright.parentElement).toHaveClass('sm:justify-start')
   })
 
-  it('centred stacks the brand and the copyright on the centre line', async () => {
-    await renderFooter({}, { showProjectAttribution: false, align: 'center' })
+  it('in one row puts the brand and the copyright side by side', async () => {
+    const { container } = await renderFooter(
+      {},
+      { showProjectAttribution: false, layout: 'row' }
+    )
 
     const copyright = await screen.findByText(/^© \d{4} New API\./)
-    const row = copyright.closest('footer')?.querySelector('.border-t')
-    expect(row).toHaveClass('justify-center')
-    expect(row).not.toHaveClass('sm:flex-row')
-    expect(copyright.parentElement).not.toHaveClass('sm:justify-start')
-    const brand = screen
-      .getByRole('img', { name: 'New API' })
-      .closest('a')?.parentElement
-    expect(brand).toHaveClass('items-center')
-    expect(brand?.parentElement).toHaveClass('items-center', 'text-center')
-    expect(brand?.parentElement).not.toHaveClass('md:flex-row')
+    const brand = screen.getByRole('img', { name: 'New API' }).closest('a')
+    const row = brand?.parentElement
+    expect(row).toHaveClass('justify-between', 'sm:flex-row')
+    expect(row).toContainElement(copyright)
+    expect(
+      screen.queryByText('Powerful API Management Platform')
+    ).not.toBeInTheDocument()
+    expect(container.querySelector('footer .border-t')).toBeNull()
   })
 
-  it('centred with custom footer HTML keeps the custom footer on the centre line', async () => {
-    useSystemConfigStore.getState().setConfig({
-      footerHtml: '<span>Shimmer footer</span>',
-    })
-    await renderFooter({}, { align: 'center' })
+  it('in one row keeps the legal links and the attribution after the copyright', async () => {
+    await renderFooter({ user_agreement_enabled: true }, { layout: 'row' })
 
-    const html = (await screen.findByText('Shimmer footer')).closest(
-      '.custom-footer'
+    const copyright = await screen.findByText(/^© \d{4} New API\./)
+    const line = copyright.parentElement
+    expect(line).toContainElement(
+      screen.getByRole('link', { name: 'User Agreement' })
     )
-    expect(html).toHaveClass('text-center')
-    expect(html).not.toHaveClass('sm:text-left')
-    expect(html?.parentElement).not.toHaveClass('sm:flex-row')
+    expect(line).toContainElement(screen.getByRole('link', { name: 'New API' }))
+  })
+
+  it('in one row with link columns falls back to the column layout', async () => {
+    useSystemConfigStore.getState().setConfig({ demoSiteEnabled: true })
+    await renderFooter({}, { layout: 'row' })
+
+    await screen.findByText(/^© \d{4} New API\./)
+    expect(
+      screen.getByText('Powerful API Management Platform')
+    ).toBeInTheDocument()
+    expect(screen.getAllByRole('list')).toHaveLength(3)
   })
 
   it('with legal pages disabled renders no legal links', async () => {
