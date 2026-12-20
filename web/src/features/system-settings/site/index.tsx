@@ -41,6 +41,7 @@ const defaultSiteSettings: SiteSettings = {
   'interface.home_page_style': 'classic',
   'interface.default_language': '',
   'interface.chinese_disabled': false,
+  'api_error.type_name': '',
 }
 
 export function SiteSettings() {

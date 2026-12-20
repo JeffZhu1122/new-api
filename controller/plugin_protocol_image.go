@@ -261,7 +261,7 @@ func respondTaskPluginImageError(c *gin.Context, taskErr *dto.TaskError) {
 			code = upstream.Code
 		}
 	}
-	errorType := "new_api_error"
+	errorType := types.ClientErrorType(types.ErrorTypeNewAPIError)
 	if status < http.StatusInternalServerError {
 		errorType = "invalid_request_error"
 	}

@@ -89,7 +89,7 @@ func GetUsage(c *gin.Context) {
 	if err != nil {
 		openAIError := types.OpenAIError{
 			Message: common.PublicError(err).Error(),
-			Type:    "new_api_error",
+			Type:    types.ClientErrorType(types.ErrorTypeNewAPIError),
 		}
 		c.JSON(200, gin.H{
 			"error": openAIError,

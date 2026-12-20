@@ -1638,7 +1638,7 @@ func WriteNativeReply(c *gin.Context, status int, value any) error {
 // opted into meta.earlyNativeError customize the JSON envelope of a TokenAuth
 // 401/403 response. The host keeps the HTTP status, bounds queueing and
 // execution under one short deadline, rejects reply wrappers and invalid
-// values, and falls back to new_api_error on any violation or failure.
+// values, and falls back to the host error body on any violation or failure.
 func respondEarlyNativeAuthError(c *gin.Context, statusCode int) bool {
 	if c == nil || (statusCode != http.StatusUnauthorized && statusCode != http.StatusForbidden) {
 		return false

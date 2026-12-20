@@ -25,7 +25,7 @@ func abortWithOpenAiMessage(c *gin.Context, statusCode int, message string, code
 		c.JSON(statusCode, gin.H{
 			"error": gin.H{
 				"message": common.MessageWithRequestId(message, c.GetString(common.RequestIdKey)),
-				"type":    "new_api_error",
+				"type":    types.ClientErrorType(types.ErrorTypeNewAPIError),
 				"code":    codeStr,
 			},
 		})
@@ -48,7 +48,7 @@ func abortTokenAuthMessage(c *gin.Context, statusCode int, message string, code 
 		c.JSON(statusCode, gin.H{
 			"error": gin.H{
 				"message": common.MessageWithRequestId(message, c.GetString(common.RequestIdKey)),
-				"type":    "new_api_error",
+				"type":    types.ClientErrorType(types.ErrorTypeNewAPIError),
 				"code":    codeStr,
 			},
 		})
@@ -68,7 +68,7 @@ func invalidRequestStatus(err error) int {
 func abortWithMidjourneyMessage(c *gin.Context, statusCode int, code int, description string) {
 	c.JSON(statusCode, gin.H{
 		"description": common.PublicErrorText(description),
-		"type":        "new_api_error",
+		"type":        types.ClientErrorType(types.ErrorTypeNewAPIError),
 		"code":        code,
 	})
 	c.Abort()

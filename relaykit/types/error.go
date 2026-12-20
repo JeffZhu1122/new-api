@@ -35,6 +35,28 @@ const (
 	ErrorTypeUpstreamError   ErrorType = "upstream_error"
 )
 
+// clientErrorTypeName names ErrorTypeNewAPIError in error bodies sent to
+// clients; the host replaces it with SetClientErrorTypeName.
+var clientErrorTypeName = func() string { return string(ErrorTypeNewAPIError) }
+
+// SetClientErrorTypeName lets the host rename ErrorTypeNewAPIError in error
+// bodies sent to clients. name must return a non-empty type name; nil restores
+// new_api_error. GetErrorType and internal checks keep new_api_error.
+func SetClientErrorTypeName(name func() string) {
+	if name == nil {
+		name = func() string { return string(ErrorTypeNewAPIError) }
+	}
+	clientErrorTypeName = name
+}
+
+// ClientErrorType returns the type name of t in an error body sent to a client.
+func ClientErrorType(t ErrorType) string {
+	if t == ErrorTypeNewAPIError {
+		return clientErrorTypeName()
+	}
+	return string(t)
+}
+
 type ErrorCode string
 
 const (
@@ -241,7 +263,7 @@ func (e *NewAPIError) ToOpenAIError(upstreamURLs ...string) OpenAIError {
 	default:
 		result = OpenAIError{
 			Message: e.Error(),
-			Type:    string(e.errorType),
+			Type:    ClientErrorType(e.errorType),
 			Param:   "",
 			Code:    e.errorCode,
 		}
@@ -261,7 +283,7 @@ func (e *NewAPIError) ToOpenAIError(upstreamURLs ...string) OpenAIError {
 		result.Code = ErrorCodeBadResponseStatusCode
 	}
 	if result.Message == "" {
-		result.Message = string(e.errorType)
+		result.Message = ClientErrorType(e.errorType)
 	}
 	return result
 }
@@ -287,7 +309,7 @@ func (e *NewAPIError) ToClaudeError(upstreamURLs ...string) ClaudeError {
 	default:
 		result = ClaudeError{
 			Message: e.Error(),
-			Type:    string(e.errorType),
+			Type:    ClientErrorType(e.errorType),
 		}
 	}
 	result.Message = e.publicMessage(result.Message, upstreamURLs)
@@ -295,7 +317,7 @@ func (e *NewAPIError) ToClaudeError(upstreamURLs ...string) ClaudeError {
 		result.Type = string(ErrorTypeUpstreamError)
 	}
 	if result.Message == "" {
-		result.Message = string(e.errorType)
+		result.Message = ClientErrorType(e.errorType)
 	}
 	return result
 }

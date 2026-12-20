@@ -65,6 +65,7 @@
 48. [任务插件：MAGI-2（DMC）](#48-任务插件magi-2dmc)
 49. [渠道：响应中的模型名](#49-渠道响应中的模型名)
 50. [首页样式、默认界面语言与关闭中文](#50-首页样式默认界面语言与关闭中文)
+51. [API 报错的错误类型名](#51-api-报错的错误类型名)
 
 ---
 
@@ -117,6 +118,7 @@
 | 48 | 任务插件：MAGI-2（DMC） | 与本文档同一提交 | 不绑定渠道就不生效 | 任务插件渠道（类型 61）的 `task_plugin_key` | 新增内置任务插件 `miga`：原生路由 `POST /miga/v2/generations`、`GET /miga/v2/generations/:task_id`，按请求时长计费 |
 | 49 | 渠道：响应中的模型名 | 与本文档同一提交 | 不设置即保持上游返回的名字（渠道级，默认不设置） | 渠道 `setting.response_model_rewrite` | 文本生成响应（Chat、Completions、Responses、Claude、Gemini，流式与非流式）发给客户端之前，把其中的模型名换成客户端请求的名字或模型映射后的名字；使用日志仍记上游返回的名字 |
 | 50 | 首页样式、默认界面语言与关闭中文 | 与本文档同一提交 | 默认经典首页、跟随浏览器语言、中文开启 | 选项 `interface.home_page_style`、`interface.default_language`、`interface.chinese_disabled`；环境变量 `DISABLE_CHINESE` | 系统设置 →「站点与品牌」→「界面」；`/api/status` 新增 4 个字段；新增「现代」内置首页；语言切换、个人设置与登录后的语言按站点规则选择 |
+| 51 | API 报错的错误类型名 | 与本文档同一提交 | 不设置即保持 `new_api_error` | 选项 `api_error.type_name` | 系统设置 →「站点与品牌」→「API 报错」；网关自己生成、返回给 API 调用方的报错里，`type` 从 `new_api_error` 换成设置的名字 |
 
 所有功能均**默认保持上游行为**：开关默认关闭、数值默认 0、JSON 默认为空，因此把 fork 部署到现有环境不会改变任何既有请求的处理结果（第 12 节"新建默认禁用"是唯一的例外，它只影响新建和复制操作；第 17 节实时统计默认开启，但只计数，不改变请求的处理结果；它改变了使用日志页 RPM / TPM 的口径，见该节"兼容性"；第 22 节品牌主题层对默认预设直接生效，但只改变前端外观，不改变任何功能、接口与数据）。
 
@@ -3400,3 +3402,70 @@ Jev 是 TypeSafe 的决策模型（System One），不生成文字：给它一�
   - MySQL / PostgreSQL（没有表结构和查询变化）；
   - 窄屏下的首页（只看了桌面宽度）；
   - 真实部署的 `DISABLE_CHINESE`（这条由单元测试和组件测试覆盖）。
+
+## 51. API 报错的错误类型名
+
+网关自己生成的报错（密钥无效、额度不足、没有可用渠道、请求体解析失败等）返回给 API 调用方时，`type` 固定是 `new_api_error`，调用方能从中看出后端是哪个项目。这一节让管理员换掉这个名字。
+
+### 行为
+
+- 系统设置 →「站点与品牌」→「API 报错」（`/system-settings/site/api-errors`）→「错误类型名」，存为选项 `api_error.type_name`。
+  - 留空（默认）：仍是 `new_api_error`，与原来相同。
+  - 填了名字：网关自己生成的报错里，`type` 换成这个名字，保存后立即生效，重启后保持。
+  - 取值必须以字母开头，只能包含字母、数字、`_`、`-`，最多 64 个字符。页面和后端各校验一次；后端对其他值返回「The error type name must start with a letter …」。
+  - 数据库里被手工写入的非法值会被忽略，仍按 `new_api_error` 输出。
+- 改名的范围：
+  - 所有经 `ToOpenAIError` / `ToClaudeError` 输出的网关报错，即 OpenAI、Claude、Gemini 等各格式的 relay 报错。
+  - `type` 为空消息时用作消息的兜底文字，也一并改名。
+  - 中间件直接写出的报错：令牌鉴权失败、请求体错误、Midjourney 格式的报错。
+  - 未实现的接口、`/v1/dashboard/billing` 查询失败、任务插件协议与图片协议的报错，以及 `service.ClaudeErrorWrapper`。
+- 不变的部分：
+  - 上游返回的报错保留上游自己的 `type`（例如 `invalid_request_error`、`upstream_error`）。
+  - 内部判断仍用 `new_api_error`：`GetErrorType()`、请求策略里「网关自身错误」的判断、性能指标的本地错误统计、参数覆盖规则里的 `last_error_type`。
+  - 错误日志 `other.error_type` 仍记 `new_api_error`，新旧日志口径一致，日志页不显示这个字段。
+
+### 实现
+
+- `relaykit/types/error.go`：
+  - `SetClientErrorTypeName` 由宿主注册名字来源，`ClientErrorType(t)` 只把 `ErrorTypeNewAPIError` 换成该名字；
+  - `ToOpenAIError` / `ToClaudeError` 的默认分支和空消息兜底改用 `ClientErrorType`；
+  - 没有注册时返回 `new_api_error`，relaykit 仍可独立构建。
+- `setting/system_setting/api_error.go`：
+  - `ApiErrorSettings` 注册为配置 `api_error`，在 `init` 里注册名字来源；
+  - `ValidateApiErrorOption` 由 `model/option.go` 的 `validateOptionValue` 调用。
+- 宿主写死 `"new_api_error"` 的地方改为 `types.ClientErrorType(types.ErrorTypeNewAPIError)`：
+  - `middleware/utils.go`（3 处）；
+  - `controller/relay.go`（2 处）、`controller/billing.go`、`controller/plugin_protocol.go`、`controller/plugin_protocol_image.go`；
+  - `service/error.go`；
+  - `middleware/task_plugin.go` 只改了注释。
+- 前端：
+  - `system-settings/general/api-error-section.tsx`：Zod 校验与后端相同，保存时去掉首尾空格；
+  - `site/section-registry.tsx` 注册，`types.ts` 和 `site/index.tsx` 加字段与默认值；
+  - 七个语言文件各 4 个 key，用脚本写入后跑 `sync-i18n.mjs`，`footer.newapi` 的转义保持不变。
+- 没有表结构变化：选项存在已有的 `options` 表里。
+
+### 已知限制
+
+- `pluginkit/v1.md` 与 `v1.schema.json` 仍写 `new_api_error`。插件鉴权报错的兜底 `type` 实际也跟随这个设置，没设置时两者一致。
+- 只改 `type` 字段。报错消息正文、响应头和 `/api/status` 里的系统名不受影响，系统名由「系统信息」管理。
+- 不改上游 `type` 恰好也是 `new_api_error` 的报错，例如另一个 New API 作为上游时返回的报错。
+
+### 测试
+
+- `setting/system_setting/api_error_test.go`：
+  - 取值校验表：开头字符、空格、点号、中文、长度 64 与 65；
+  - 经配置管理器写入名字后，网关报错的 OpenAI 与 Claude 格式 `type`、空消息兜底都换成新名字，`GetErrorType()` 仍是 `new_api_error`，上游报错的 `type` 不变；
+  - 手工写入的非法值回落为 `new_api_error`。
+- `web/src/features/system-settings/general/__tests__/api-error-settings.test.tsx`（3 项）：
+  - 保存时去掉首尾空格；
+  - 非法名字显示规则、`aria-invalid` 且不保存；
+  - 清空后保存空值。
+- 已运行：
+  - Go：`gofmt -l` 无输出；`go build ./...`；relaykit 里 `GOWORK=off go build ./...`、`go vet`、`go test ./...`；`go vet` 与 `go test`（setting、middleware、controller、service、model、relay、pkg、router）。
+  - 前端：`tsgo -b`；改动文件的 `oxlint` 与 `oxfmt`；Vitest 跑了 system-settings 和 i18n 两个目录（32 个文件、324 项全部通过）；`rsbuild build`。
+- 本地端到端（2026-12-20，SQLite 新库）。测试机磁盘占用超过阈值时，所有请求都返回 `system_disk_overloaded`，所以先关掉了测试站的 `performance_setting.monitor_enabled`。
+  - 没设置时，6 类报错的 `type` 都是 `new_api_error`：Chat 无效密钥、没有渠道、Claude Messages 没有渠道、请求体不是 JSON、`/v1/files`、Midjourney 无效密钥。
+  - 通过接口设置 `xxx_api_error` 后，这 6 类都变成 `xxx_api_error`。非法名字 `my api.error`、`_x` 被拒绝。
+  - 在设置页：输入非法名字显示中文校验提示；保存 `shimmer_error` 后立即生效；清空保存后恢复 `new_api_error`，选项值为空。
+  - 设置 `xxx_api_error` 后重启服务，名字仍然生效。
+- 没有覆盖：MySQL / PostgreSQL（没有表结构和查询变化）；真实上游的报错（单元测试覆盖了上游 `type` 不变）；WebSocket（Realtime、Responses）的报错，它们同样走 `ToOpenAIError`。

@@ -16,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { ApiErrorSection } from '../general/api-error-section'
 import { InterfaceSection } from '../general/interface-section'
 import { SystemInfoSection } from '../general/system-info-section'
 import {
@@ -66,6 +67,13 @@ const SITE_SECTIONS = [
           chinese_disabled: settings['interface.chinese_disabled'],
         }}
       />
+    ),
+  },
+  {
+    id: 'api-errors',
+    titleKey: 'API errors',
+    build: (settings: SiteSettings) => (
+      <ApiErrorSection defaultValue={settings['api_error.type_name'] ?? ''} />
     ),
   },
   {
