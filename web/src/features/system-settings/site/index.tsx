@@ -38,6 +38,9 @@ const defaultSiteSettings: SiteSettings = {
   'legal.privacy_policy': '',
   HeaderNavModules: '',
   SidebarModulesAdmin: '',
+  'interface.home_page_style': 'classic',
+  'interface.default_language': '',
+  'interface.chinese_disabled': false,
 }
 
 export function SiteSettings() {

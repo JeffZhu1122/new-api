@@ -64,6 +64,7 @@
 47. [使用日志：按请求处理记录与插件规则筛选](#47-使用日志按请求处理记录与插件规则筛选)
 48. [任务插件：MAGI-2（DMC）](#48-任务插件magi-2dmc)
 49. [渠道：响应中的模型名](#49-渠道响应中的模型名)
+50. [首页样式、默认界面语言与关闭中文](#50-首页样式默认界面语言与关闭中文)
 
 ---
 
@@ -115,6 +116,7 @@
 | 47 | 使用日志：按请求处理记录与插件规则筛选 | 与本文档同一提交 | 不选即不过滤 | 无（读已有的 `logs.other`） | 使用日志列表、统计与导出接口的筛选参数；日志页「展开」里的「请求处理」下拉框和管理员的「请求处理规则」输入框 |
 | 48 | 任务插件：MAGI-2（DMC） | 与本文档同一提交 | 不绑定渠道就不生效 | 任务插件渠道（类型 61）的 `task_plugin_key` | 新增内置任务插件 `miga`：原生路由 `POST /miga/v2/generations`、`GET /miga/v2/generations/:task_id`，按请求时长计费 |
 | 49 | 渠道：响应中的模型名 | 与本文档同一提交 | 不设置即保持上游返回的名字（渠道级，默认不设置） | 渠道 `setting.response_model_rewrite` | 文本生成响应（Chat、Completions、Responses、Claude、Gemini，流式与非流式）发给客户端之前，把其中的模型名换成客户端请求的名字或模型映射后的名字；使用日志仍记上游返回的名字 |
+| 50 | 首页样式、默认界面语言与关闭中文 | 与本文档同一提交 | 默认经典首页、跟随浏览器语言、中文开启 | 选项 `interface.home_page_style`、`interface.default_language`、`interface.chinese_disabled`；环境变量 `DISABLE_CHINESE` | 系统设置 →「站点与品牌」→「界面」；`/api/status` 新增 4 个字段；新增「现代」内置首页；语言切换、个人设置与登录后的语言按站点规则选择 |
 
 所有功能均**默认保持上游行为**：开关默认关闭、数值默认 0、JSON 默认为空，因此把 fork 部署到现有环境不会改变任何既有请求的处理结果（第 12 节"新建默认禁用"是唯一的例外，它只影响新建和复制操作；第 17 节实时统计默认开启，但只计数，不改变请求的处理结果；它改变了使用日志页 RPM / TPM 的口径，见该节"兼容性"；第 22 节品牌主题层对默认预设直接生效，但只改变前端外观，不改变任何功能、接口与数据）。
 
@@ -3333,3 +3335,68 @@ Jev 是 TypeSafe 的决策模型（System One），不生成文字：给它一�
   - 同时开空输出报错：有输出的流 200，模型是请求名；空流返回 500 `empty_response`。
   - 13 条消费日志的 `response_model` 都是 `upstream-real`，不一致标记为 1；服务端日志没有 `superfluous response.WriteHeader`。
 - 没有覆盖：真实上游；浏览器里的渠道编辑页（组件测试覆盖了下拉框的显示与保存）；MySQL / PostgreSQL（没有表结构和查询变化）。
+
+## 50. 首页样式、默认界面语言与关闭中文
+
+上游的内置首页只有一种；界面语言只看访客自己选的和浏览器语言，管理员没法指定默认语言，也没法不提供中文（`DEFAULT_LANGUAGE` 只管服务器日志和后端消息）。这一节加了三个站点级选项和一个环境变量。
+
+### 行为
+
+- 系统设置 →「站点与品牌」→「界面」（`/system-settings/site/interface`）：
+  - 「首页样式」`interface.home_page_style`：`classic`（经典，默认，即上游首页）或 `modern`（现代）。「系统信息」里填了首页内容时，仍以首页内容为准。
+  - 「默认界面语言」`interface.default_language`：空（跟随浏览器语言，默认）或 `en`、`zhCN`、`zhTW`、`fr`、`ru`、`ja`、`vi` 之一。用的是前端的语言代码，和用户设置里保存的一致。
+  - 「关闭中文」`interface.chinese_disabled`：去掉简体中文和繁体中文。打开时若默认语言是中文，表单把它改回「跟随浏览器语言」。
+- 环境变量 `DISABLE_CHINESE=true` 强制关闭中文，设置页的开关显示为已关闭且不可操作（`.env.example`、`docker-compose.yml` 有说明）。
+- 后端只校验取值，其他值返回 `Unsupported interface language: …` / `Unsupported home page style: …`。数据库里留有本版不认识的首页样式时按经典处理。
+- `/api/status` 新增 `interface_default_language`、`chinese_disabled`（选项或环境变量）、`chinese_disabled_by_env`、`home_page_style`。保存这三个选项后前端刷新 status，不用重新加载页面。
+- 界面语言按顺序取：访客在本浏览器自己选的 → 登录用户在个人设置里保存的 → 管理员的默认语言 → 之前检测到的语言（没设默认语言时与原来相同）→ 浏览器语言 → 英文。关闭中文时每一步都跳过中文。
+  - `localStorage` 新键 `i18nextLngSource` 记录当前语言的来源：`user`（自己选的）、`default`（套用了默认语言）、无（检测到的）。管理员清空默认语言后，套用过默认语言的访客回到浏览器语言；自己选过的不受影响。
+  - 根组件的 `useInterfaceLanguagePolicy` 在规则或登录用户保存的语言变化时重新选择；语言切换菜单、个人设置的语言下拉框和登录后套用保存的语言都走 `chooseInterfaceLanguage`，不提供的语言不会被选中，菜单里也不显示。
+- 「现代」首页：配色取自 shimmertech.net：
+  - 白底、暖灰面板 `#f2f1ec`、墨色 `#111`，黑底大写按钮；
+  - 红、橙、琥珀、黄绿、薄荷、蓝六种点缀色，用作小方块和步骤色条；
+  - 深色模式用同一组暖色调，放在近黑底上。
+  - 在这个页面上，公共头部的主色和「登录」按钮也换成墨色，其他页面不变。
+  - 内容依次是：模型接入的线条图和统计数字、模型系列列表、平台能力（深色面板）、快速开始（四步和带色标的 curl 示例，地址取 `server_address`，没有时用当前域名）、常见问题、结尾行动区和原有页脚。
+
+### 实现
+
+- 后端：
+  - `setting/system_setting/interface.go`：`InterfaceSettings` 注册为配置 `interface`，提供 `IsChineseDisabled`、`EffectiveHomePageStyle` 和 `ValidateInterfaceOption`。
+  - `common/constants.go` / `init.go`：读取 `ChineseDisabledByEnv`。
+  - `model/option.go` `validateOptionValue` 调用校验，`controller/misc.go` 的 `GetStatus` 输出新字段。
+- 前端：
+  - `i18n/languages.ts`：纯函数 `resolveInterfaceLanguage`、`getInterfaceLanguageOptions`、`isInterfaceLanguageAllowed`。
+  - `i18n/interface-language.ts`：读写来源键，以及 `chooseInterfaceLanguage`、`applyInterfaceLanguagePolicy` 和两个 hook。
+  - `system-config-store` 与 `status-query`：新增 `defaultLanguage`、`chineseDisabled` 两个字段。
+  - `language-switcher.tsx`、`language-preferences-card.tsx`、`use-auth-redirect.ts`、`routes/__root.tsx`：接入上面的规则。
+  - 设置页：`system-settings/general/interface-section.tsx`，在 `site/section-registry.tsx` 注册；`use-update-option.ts` 的 status 刷新列表里加了这三个键。
+  - 首页：`features/home/components/modern/*`、`constants.ts` 的 `MODERN_*` 数据，`features/home/index.tsx` 按 `home_page_style` 选择页面。
+  - 七个语言文件各新增 56 个 key，用脚本写入后再跑 `sync-i18n.mjs`。`sync-i18n.mjs` 顺带把 `360` / `1000` / `10000` 三个数字键移到了最前面。`footer.newapi` 的转义保持不变。
+- 没有表结构变化：三个选项存在已有的 `options` 表里。
+
+### 已知限制
+
+- 只管网页界面。发给 AI 客户端的报错、邮件和通知仍按 `DEFAULT_LANGUAGE` 和用户保存的语言，关闭中文不影响它们。
+- 第一次访问、还没拿到 status 的访客，可能先看到浏览器语言，status 返回后才切到规则选出的语言；之后的访问直接用缓存里的语言。
+- 「现代」首页的统计数字沿用经典首页的固定文案；模型系列列表也是固定的，不读本站实际上架的模型。
+
+### 测试
+
+- `setting/system_setting/interface_test.go`：取值校验表、经配置管理器写入三个字段、环境变量强制关闭、未知首页样式回落为经典。
+- 前端（Vitest）：
+  - `i18n/languages.test.ts` 新增 10 项：检测语言保留、默认语言套用、自己选的优先、保存的语言优先于默认、清空默认后回到浏览器语言、关闭中文时跳过中文（默认语言、浏览器语言、回落英文），以及选项列表。
+  - `features/home/__tests__/home-style.test.tsx`（4 项）：没设样式显示经典首页；`modern` 显示新首页；未登录时按钮指向 `/sign-up` 与 `/pricing`；示例请求使用 `server_address`。
+  - `components/__tests__/language-switcher.test.tsx`（3 项）：中文开启时两种中文都在；关闭后菜单只剩五种语言；选择语言后记为 `user`。
+  - `system-settings/general/__tests__/interface-settings.test.tsx`（2 项）：关闭中文时把中文默认语言一并改回空并保存两个键；`DISABLE_CHINESE` 时开关显示关闭且不可操作。
+- 已运行：
+  - Go：`gofmt -l` 无输出，`go build ./...`，`go test ./setting/system_setting/`。
+  - 前端：`tsgo -b`；改动文件的 `oxlint` 与 `oxfmt`，剩下的报错都在本次没有改动的上游代码行；Vitest 跑了 i18n、home、components、system-settings、profile、auth 六个目录（57 个文件、562 项全部通过）；`rsbuild build`。
+- 本地端到端（2026-12-20，SQLite 新库）：
+  - 非法首页样式和 `zh-CN` 被拒绝；`/api/status` 输出新字段。
+  - 现代首页在浅色与深色模式下显示正常，头部「登录」按钮为墨色。
+  - 在设置页选英文为默认语言、关闭中文并保存：界面立即变成英文，语言菜单里没有中文。
+- 没有覆盖：
+  - MySQL / PostgreSQL（没有表结构和查询变化）；
+  - 窄屏下的首页（只看了桌面宽度）；
+  - 真实部署的 `DISABLE_CHINESE`（这条由单元测试和组件测试覆盖）。

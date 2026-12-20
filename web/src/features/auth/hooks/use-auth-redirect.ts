@@ -17,13 +17,13 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useNavigate } from '@tanstack/react-router'
-import i18n from 'i18next'
 import { useCallback, useEffect, useRef } from 'react'
 
 import {
   getSavedLanguage,
   sanitizeAuthRedirect,
 } from '@/features/auth/lib/auth-redirect'
+import { chooseInterfaceLanguage } from '@/i18n/interface-language'
 import { applyAuthBundle, isAuthBundle } from '@/lib/api'
 import { AuthOperationError } from '@/lib/secure-verification'
 import { useAuthStore, type AuthBundle } from '@/stores/auth-store'
@@ -59,8 +59,8 @@ export function useAuthRedirect() {
       }
       applyAuthBundle(bundle)
       const savedLang = getSavedLanguage(bundle.user)
-      if (savedLang && savedLang !== i18n.language) {
-        await i18n.changeLanguage(savedLang)
+      if (savedLang) {
+        await chooseInterfaceLanguage(savedLang)
       }
 
       const targetPath =

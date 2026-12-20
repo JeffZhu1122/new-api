@@ -35,6 +35,7 @@ import { GeneralError } from '@/features/errors/general-error'
 import { NotFoundError } from '@/features/errors/not-found-error'
 import { getSetupStatus } from '@/features/setup/api'
 import { useSystemConfig } from '@/hooks/use-system-config'
+import { useInterfaceLanguagePolicy } from '@/i18n/interface-language'
 import {
   bootstrapAuthentication,
   clearAuthenticatedClientState,
@@ -50,6 +51,7 @@ function RootComponent() {
 
   // Load system configuration (logo, system name, etc.) from backend
   useSystemConfig({ autoLoad: true })
+  useInterfaceLanguagePolicy()
 
   useEffect(() => {
     const aff = new URLSearchParams(window.location.search).get('aff')?.trim()

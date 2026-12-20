@@ -44,6 +44,10 @@ export interface SystemConfig {
   footerHtml?: string
   demoSiteEnabled?: boolean
   displayTokenStatEnabled?: boolean
+  /** Interface language for visitors who have not picked one; empty follows the browser. */
+  defaultLanguage?: string
+  /** Simplified and Traditional Chinese are not offered. */
+  chineseDisabled?: boolean
   currency: CurrencyConfig
 }
 

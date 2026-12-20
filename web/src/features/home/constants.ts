@@ -145,3 +145,112 @@ export function getDefaultFeatures(t: TFunction) {
     description: t(feature.description),
   }))
 }
+
+// Modern home page ---------------------------------------------------------
+
+/** Accent colours of the modern home page, applied as small squares and bars. */
+export const MODERN_ACCENTS = [
+  'bg-[#d9534f]',
+  'bg-[#ea8a00]',
+  'bg-[#f0b62a]',
+  'bg-[#8fcf1f]',
+  'bg-[#7dcf9c]',
+  'bg-[#1c97c1]',
+] as const
+
+/** The same accents as SVG stroke and fill colours, in the same order. */
+export const MODERN_ACCENT_HEX = [
+  '#d9534f',
+  '#ea8a00',
+  '#f0b62a',
+  '#8fcf1f',
+  '#7dcf9c',
+  '#1c97c1',
+] as const
+
+export const MODERN_MODEL_FAMILIES = [
+  { name: 'GPT', vendor: 'OpenAI' },
+  { name: 'Claude', vendor: 'Anthropic' },
+  { name: 'Gemini', vendor: 'Google' },
+  { name: 'DeepSeek', vendor: 'DeepSeek' },
+  { name: 'Qwen', vendor: 'Alibaba Cloud' },
+  { name: 'Kimi', vendor: 'Moonshot AI' },
+  { name: 'GLM', vendor: 'Z.ai' },
+  { name: 'Doubao', vendor: 'ByteDance' },
+] as const
+
+export const MODERN_CAPABILITIES = [
+  {
+    title: 'A single API key',
+    description:
+      'Call any model offered here with one key, in the OpenAI, Claude or Gemini request format.',
+  },
+  {
+    title: 'Routing and failover',
+    description:
+      'Requests spread across upstream channels by priority and weight; a failed call can retry on another channel.',
+  },
+  {
+    title: 'Usage you can audit',
+    description:
+      'Every request is logged with its model, tokens and cost, so spend is never a guess.',
+  },
+  {
+    title: 'Quotas and groups',
+    description:
+      'Give each key its own quota, expiry, model list and IP allowlist, and price by user group.',
+  },
+  {
+    title: 'Images, video and audio',
+    description:
+      'Asynchronous generation tasks run on the same keys and the same bill.',
+  },
+] as const
+
+export const MODERN_STEPS = [
+  {
+    title: 'Create an account',
+    description: 'Sign up, then add balance in the wallet.',
+  },
+  {
+    title: 'Create an API key',
+    description: 'Make a key in the console and set its group and limits.',
+  },
+  {
+    title: 'Change the base URL',
+    description:
+      'Point your SDK or client at this site and keep the rest of your code.',
+  },
+  {
+    title: 'Watch the usage',
+    description: 'Follow requests, tokens and spend in the usage logs.',
+  },
+] as const
+
+export const MODERN_FAQ = [
+  {
+    question: 'Which SDKs and clients work?',
+    answer:
+      'Any client that speaks the OpenAI, Claude or Gemini API. Set its base URL to this site and use a key created in the console.',
+  },
+  {
+    question: 'How is usage billed?',
+    answer:
+      'Each request is priced by its model and your group. Every charge appears in the usage log with its tokens and cost.',
+  },
+  {
+    question: 'What happens when an upstream fails?',
+    answer:
+      'Requests are routed across channels. Depending on the site settings, a failed call retries on another channel and a failing channel is disabled automatically.',
+  },
+  {
+    question: 'Can I limit what a key can do?',
+    answer:
+      'Yes. Each key can have its own quota, expiry, model list, IP allowlist and group.',
+  },
+  {
+    question: 'Where do I see the models and prices?',
+    answer:
+      'The pricing page lists every model this site offers with its current price.',
+  },
+] as const

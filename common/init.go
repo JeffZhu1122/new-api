@@ -49,6 +49,7 @@ func InitEnv() {
 
 	DefaultLanguage = os.Getenv("DEFAULT_LANGUAGE")
 	SetLogLanguage(DefaultLanguage)
+	ChineseDisabledByEnv = GetEnvOrDefaultBool("DISABLE_CHINESE", false)
 
 	if os.Getenv("SESSION_SECRET") != "" {
 		ss := os.Getenv("SESSION_SECRET")

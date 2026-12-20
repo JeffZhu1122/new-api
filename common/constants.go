@@ -40,6 +40,11 @@ var SessionCookieSecure = false
 // server log lines and of text for a reader who states no language: en, zh-CN
 // or zh-TW. English when empty.
 var DefaultLanguage string
+
+// ChineseDisabledByEnv is the DISABLE_CHINESE environment variable. When true
+// the web interface offers no Simplified or Traditional Chinese, whatever the
+// interface.chinese_disabled option says.
+var ChineseDisabledByEnv bool
 var SessionCookieTrustedURLs []string
 
 const (

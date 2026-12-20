@@ -100,3 +100,88 @@ export function toIntlLocale(value?: string | null): string | undefined {
     return undefined
   }
 }
+
+/** Site-wide language rules from `/api/status`, set by the administrator. */
+export type InterfaceLanguagePolicy = {
+  /** Language for visitors who have not picked one; empty follows the browser. */
+  defaultLanguage?: string
+  /** Removes Simplified and Traditional Chinese from the interface. */
+  chineseDisabled?: boolean
+}
+
+/** How the current language was set: picked by the visitor, applied from the admin default, or detected. */
+export type InterfaceLanguageSource = 'user' | 'default' | null
+
+const CHINESE_INTERFACE_LANGUAGES: ReadonlySet<string> = new Set([
+  'zhCN',
+  'zhTW',
+])
+
+export function isInterfaceLanguageAllowed(
+  code: string | null | undefined,
+  policy: InterfaceLanguagePolicy
+): boolean {
+  if (!code) return false
+  if (!INTERFACE_LANGUAGE_OPTIONS.some((lang) => lang.code === code)) {
+    return false
+  }
+  return !(policy.chineseDisabled && CHINESE_INTERFACE_LANGUAGES.has(code))
+}
+
+export function getInterfaceLanguageOptions(policy: InterfaceLanguagePolicy) {
+  return INTERFACE_LANGUAGE_OPTIONS.filter((lang) =>
+    isInterfaceLanguageAllowed(lang.code, policy)
+  )
+}
+
+/** Map a browser locale such as `fr-FR` or `zh-HK` onto an interface code, or null. */
+function matchBrowserLanguage(value: string): string | null {
+  const converted = convertDetectedLanguage(value)
+  if (INTERFACE_LANGUAGE_OPTIONS.some((lang) => lang.code === converted)) {
+    return converted
+  }
+  const base = converted.split('-')[0]?.toLowerCase()
+  return INTERFACE_LANGUAGE_OPTIONS.some((lang) => lang.code === base)
+    ? (base as string)
+    : null
+}
+
+/**
+ * Pick the interface language under the site's rules. In order: a language
+ * the visitor picked here, the signed-in user's saved language, the admin
+ * default, a language detected before (so sites that set no default keep
+ * today's behaviour), the browser's languages, then English. Chinese is
+ * skipped at every step while it is disabled.
+ */
+export function resolveInterfaceLanguage(input: {
+  current: string
+  source: InterfaceLanguageSource
+  savedLanguage?: string | null
+  browserLanguages: readonly string[]
+  policy: InterfaceLanguagePolicy
+}): { language: string; source: InterfaceLanguageSource } {
+  const allowed = (code: string | null | undefined) =>
+    isInterfaceLanguageAllowed(code, input.policy)
+
+  if (input.source === 'user' && allowed(input.current)) {
+    return { language: input.current, source: 'user' }
+  }
+  if (input.savedLanguage) {
+    const saved = normalizeInterfaceLanguage(input.savedLanguage)
+    if (allowed(saved)) return { language: saved, source: 'user' }
+  }
+  if (allowed(input.policy.defaultLanguage)) {
+    return {
+      language: input.policy.defaultLanguage as string,
+      source: 'default',
+    }
+  }
+  if (input.source === null && allowed(input.current)) {
+    return { language: input.current, source: null }
+  }
+  for (const browserLanguage of input.browserLanguages) {
+    const matched = matchBrowserLanguage(browserLanguage)
+    if (allowed(matched)) return { language: matched as string, source: null }
+  }
+  return { language: 'en', source: null }
+}

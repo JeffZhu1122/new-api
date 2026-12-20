@@ -199,6 +199,9 @@ export type SiteSettings = {
   'legal.privacy_policy': string
   HeaderNavModules: string
   SidebarModulesAdmin: string
+  'interface.home_page_style': string
+  'interface.default_language': string
+  'interface.chinese_disabled': boolean
 }
 
 export type AuthSettings = {

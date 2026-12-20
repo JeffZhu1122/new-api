@@ -49,6 +49,9 @@ const STATUS_RELATED_KEYS = new Set([
   'passkey.origins',
   'QuotaRemindEnabled',
   'QuotaRemindThreshold',
+  'interface.home_page_style',
+  'interface.default_language',
+  'interface.chinese_disabled',
 ])
 
 export function useUpdateOption() {

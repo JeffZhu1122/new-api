@@ -18,7 +18,11 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { describe, expect, test } from 'vitest'
 
-import { convertDetectedLanguage } from './languages'
+import {
+  convertDetectedLanguage,
+  getInterfaceLanguageOptions,
+  resolveInterfaceLanguage,
+} from './languages'
 
 describe('convertDetectedLanguage', () => {
   test('maps browser BCP-47 Chinese tags onto interface codes', () => {
@@ -45,5 +49,122 @@ describe('convertDetectedLanguage', () => {
     expect(convertDetectedLanguage('en')).toBe('en')
     expect(convertDetectedLanguage('fr-FR')).toBe('fr-FR')
     expect(convertDetectedLanguage('ja')).toBe('ja')
+  })
+})
+
+describe('resolveInterfaceLanguage', () => {
+  const noPolicy = {}
+
+  test('keeps a detected language when the site sets no default', () => {
+    expect(
+      resolveInterfaceLanguage({
+        current: 'ja',
+        source: null,
+        browserLanguages: ['fr-FR'],
+        policy: noPolicy,
+      })
+    ).toEqual({ language: 'ja', source: null })
+  })
+
+  test('applies the admin default to a visitor who picked nothing', () => {
+    expect(
+      resolveInterfaceLanguage({
+        current: 'zhCN',
+        source: null,
+        browserLanguages: ['zh-CN'],
+        policy: { defaultLanguage: 'en' },
+      })
+    ).toEqual({ language: 'en', source: 'default' })
+  })
+
+  test('keeps the visitor pick over the admin default', () => {
+    expect(
+      resolveInterfaceLanguage({
+        current: 'fr',
+        source: 'user',
+        savedLanguage: 'ja',
+        browserLanguages: [],
+        policy: { defaultLanguage: 'en' },
+      })
+    ).toEqual({ language: 'fr', source: 'user' })
+  })
+
+  test('uses the signed-in user saved language over the admin default', () => {
+    expect(
+      resolveInterfaceLanguage({
+        current: 'en',
+        source: 'default',
+        savedLanguage: 'zh-TW',
+        browserLanguages: [],
+        policy: { defaultLanguage: 'en' },
+      })
+    ).toEqual({ language: 'zhTW', source: 'user' })
+  })
+
+  test('returns to the browser language once a default it applied is cleared', () => {
+    expect(
+      resolveInterfaceLanguage({
+        current: 'en',
+        source: 'default',
+        browserLanguages: ['de-DE', 'ru-RU'],
+        policy: noPolicy,
+      })
+    ).toEqual({ language: 'ru', source: null })
+  })
+
+  test('moves Chinese visitors to the default language when Chinese is off', () => {
+    expect(
+      resolveInterfaceLanguage({
+        current: 'zhCN',
+        source: 'user',
+        savedLanguage: 'zhCN',
+        browserLanguages: ['zh-CN'],
+        policy: { chineseDisabled: true, defaultLanguage: 'ja' },
+      })
+    ).toEqual({ language: 'ja', source: 'default' })
+  })
+
+  test('skips Chinese browser languages and a Chinese default when Chinese is off', () => {
+    expect(
+      resolveInterfaceLanguage({
+        current: 'zhTW',
+        source: null,
+        browserLanguages: ['zh-HK', 'vi-VN'],
+        policy: { chineseDisabled: true, defaultLanguage: 'zhCN' },
+      })
+    ).toEqual({ language: 'vi', source: null })
+  })
+
+  test('falls back to English when nothing else is allowed', () => {
+    expect(
+      resolveInterfaceLanguage({
+        current: 'zhCN',
+        source: null,
+        browserLanguages: ['zh-CN', 'de'],
+        policy: { chineseDisabled: true },
+      })
+    ).toEqual({ language: 'en', source: null })
+  })
+})
+
+describe('getInterfaceLanguageOptions', () => {
+  test('lists every language while Chinese is on', () => {
+    expect(getInterfaceLanguageOptions({}).map((lang) => lang.code)).toEqual([
+      'zhCN',
+      'en',
+      'fr',
+      'ru',
+      'ja',
+      'vi',
+      'zhTW',
+    ])
+  })
+
+  test('drops Simplified and Traditional Chinese while Chinese is off', () => {
+    expect(
+      getInterfaceLanguageOptions({ chineseDisabled: true }).map(
+        (lang) => lang.code
+      )
+    ).toEqual(['en', 'fr', 'ru', 'ja', 'vi'])
   })
 })

@@ -99,6 +99,11 @@ export function mapStatusDataToConfig(
     displayTokenStatEnabled: data.display_token_stat_enabled as
       | boolean
       | undefined,
+    defaultLanguage:
+      typeof data.interface_default_language === 'string'
+        ? data.interface_default_language
+        : '',
+    chineseDisabled: data.chinese_disabled === true,
     currency,
   }
 }

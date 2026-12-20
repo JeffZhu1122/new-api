@@ -24,9 +24,10 @@ import { toast } from 'sonner'
 import { Combobox } from '@/components/ui/combobox'
 import { TitledCard } from '@/components/ui/titled-card'
 import {
-  INTERFACE_LANGUAGE_OPTIONS,
-  normalizeInterfaceLanguage,
-} from '@/i18n/languages'
+  chooseInterfaceLanguage,
+  useInterfaceLanguageOptions,
+} from '@/i18n/interface-language'
+import { normalizeInterfaceLanguage } from '@/i18n/languages'
 import { handleServerError } from '@/lib/handle-server-error'
 import { createServerError } from '@/lib/server-error-message'
 import { useAuthStore } from '@/stores/auth-store'
@@ -44,11 +45,17 @@ export function LanguagePreferencesCard(props: LanguagePreferencesCardProps) {
   const { t, i18n } = useTranslation()
   const { auth } = useAuthStore()
   const [saving, setSaving] = useState(false)
+  const languageOptions = useInterfaceLanguageOptions()
 
   const savedLanguage = useMemo(() => {
     const settings = parseUserSettings(props.profile?.setting)
-    return normalizeInterfaceLanguage(settings.language || i18n.language)
-  }, [props.profile?.setting, i18n.language])
+    const saved = normalizeInterfaceLanguage(settings.language || i18n.language)
+    // A saved language the site no longer offers (Chinese turned off) shows
+    // as the language actually in use.
+    return languageOptions.some((language) => language.code === saved)
+      ? saved
+      : normalizeInterfaceLanguage(i18n.language)
+  }, [props.profile?.setting, i18n.language, languageOptions])
 
   const [currentLanguage, setCurrentLanguage] = useState(savedLanguage)
 
@@ -62,9 +69,9 @@ export function LanguagePreferencesCard(props: LanguagePreferencesCardProps) {
     if (nextLanguage === currentLanguage) return
 
     const previousLanguage = currentLanguage
+    if (!(await chooseInterfaceLanguage(nextLanguage))) return
     setCurrentLanguage(nextLanguage)
     setSaving(true)
-    await i18n.changeLanguage(nextLanguage)
 
     try {
       const response = await updateUserLanguage(nextLanguage)
@@ -90,7 +97,7 @@ export function LanguagePreferencesCard(props: LanguagePreferencesCardProps) {
       toast.success(t('Language preference saved'))
     } catch (error) {
       setCurrentLanguage(previousLanguage)
-      await i18n.changeLanguage(previousLanguage)
+      await chooseInterfaceLanguage(previousLanguage)
       handleServerError(error, t('Failed to update settings'))
     } finally {
       setSaving(false)
@@ -116,7 +123,7 @@ export function LanguagePreferencesCard(props: LanguagePreferencesCardProps) {
         </div>
         <div className='flex items-center gap-2 sm:min-w-48'>
           <Combobox
-            options={INTERFACE_LANGUAGE_OPTIONS.map((language) => ({
+            options={languageOptions.map((language) => ({
               value: language.code,
               label: language.label,
             }))}

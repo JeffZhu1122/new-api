@@ -1,0 +1,79 @@
+package system_setting
+
+import (
+	"slices"
+
+	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/setting/config"
+)
+
+const (
+	InterfaceDefaultLanguageOptionKey = "interface.default_language"
+	InterfaceChineseDisabledOptionKey = "interface.chinese_disabled"
+	InterfaceHomePageStyleOptionKey   = "interface.home_page_style"
+
+	HomePageStyleClassic = "classic"
+	HomePageStyleModern  = "modern"
+)
+
+// InterfaceLanguages are the web interface languages, written the way the
+// frontend stores them (zhCN and zhTW rather than BCP 47 tags).
+var InterfaceLanguages = []string{"en", "zhCN", "zhTW", "fr", "ru", "ja", "vi"}
+
+// InterfaceSettings are site-wide choices for the web interface. They change
+// what the browser shows; backend messages still follow DEFAULT_LANGUAGE and
+// each reader's own language.
+type InterfaceSettings struct {
+	// DefaultLanguage is the interface language of a visitor who has not
+	// picked one. Empty follows the browser.
+	DefaultLanguage string `json:"default_language"`
+	// ChineseDisabled removes Simplified and Traditional Chinese from the
+	// interface. DISABLE_CHINESE forces it on.
+	ChineseDisabled bool `json:"chinese_disabled"`
+	// HomePageStyle picks the built-in home page shown when no custom home
+	// page content is set.
+	HomePageStyle string `json:"home_page_style"`
+}
+
+var interfaceSettings = InterfaceSettings{
+	HomePageStyle: HomePageStyleClassic,
+}
+
+func init() {
+	config.GlobalConfig.Register("interface", &interfaceSettings)
+}
+
+func GetInterfaceSettings() *InterfaceSettings {
+	return &interfaceSettings
+}
+
+// IsChineseDisabled reports whether the interface offers no Chinese, from the
+// option or from DISABLE_CHINESE.
+func IsChineseDisabled() bool {
+	return common.ChineseDisabledByEnv || interfaceSettings.ChineseDisabled
+}
+
+// EffectiveHomePageStyle returns the stored style, or classic for a value an
+// older or hand-edited database holds that this version does not know.
+func EffectiveHomePageStyle() string {
+	if interfaceSettings.HomePageStyle == HomePageStyleModern {
+		return HomePageStyleModern
+	}
+	return HomePageStyleClassic
+}
+
+func ValidateInterfaceOption(key string, value string) error {
+	switch key {
+	case InterfaceDefaultLanguageOptionKey:
+		if value == "" || slices.Contains(InterfaceLanguages, value) {
+			return nil
+		}
+		return common.NewMessage("Unsupported interface language: {{language}}", map[string]any{"language": value})
+	case InterfaceHomePageStyleOptionKey:
+		if value == HomePageStyleClassic || value == HomePageStyleModern {
+			return nil
+		}
+		return common.NewMessage("Unsupported home page style: {{style}}", map[string]any{"style": value})
+	}
+	return nil
+}

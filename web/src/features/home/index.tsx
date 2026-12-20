@@ -23,10 +23,18 @@ import { PublicLayout } from '@/components/layout'
 import { Footer } from '@/components/layout/components/footer'
 import { RichContent } from '@/components/rich-content'
 import { useTheme } from '@/context/theme-provider'
+import { useStatus } from '@/hooks/use-status'
 import { isLikelyHtml } from '@/lib/content-format'
 import { useAuthStore } from '@/stores/auth-store'
 
-import { CTA, Features, Hero, HowItWorks } from './components'
+import {
+  CTA,
+  Features,
+  Hero,
+  HowItWorks,
+  MODERN_THEME_CLASS,
+  ModernHome,
+} from './components'
 import { useHomePageContent } from './hooks'
 
 export function Home() {
@@ -36,6 +44,7 @@ export function Home() {
   const { auth } = useAuthStore()
   const isAuthenticated = !!auth.user
   const { content, isLoaded, isUrl } = useHomePageContent()
+  const { status } = useStatus()
 
   const syncIframePreferences = useCallback(() => {
     try {
@@ -117,6 +126,16 @@ export function Home() {
           />
         </div>
       </PublicLayout>
+    )
+  }
+
+  if (status?.home_page_style === 'modern') {
+    return (
+      <div className={MODERN_THEME_CLASS}>
+        <PublicLayout showMainContainer={false}>
+          <ModernHome isAuthenticated={isAuthenticated} />
+        </PublicLayout>
+      </div>
     )
   }
 

@@ -16,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { InterfaceSection } from '../general/interface-section'
 import { SystemInfoSection } from '../general/system-info-section'
 import {
   parseHeaderNavModules,
@@ -50,6 +51,19 @@ const SITE_SECTIONS = [
             user_agreement: settings['legal.user_agreement'],
             privacy_policy: settings['legal.privacy_policy'],
           },
+        }}
+      />
+    ),
+  },
+  {
+    id: 'interface',
+    titleKey: 'Interface',
+    build: (settings: SiteSettings) => (
+      <InterfaceSection
+        defaultValues={{
+          home_page_style: settings['interface.home_page_style'],
+          default_language: settings['interface.default_language'],
+          chinese_disabled: settings['interface.chinese_disabled'],
         }}
       />
     ),
