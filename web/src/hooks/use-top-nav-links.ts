@@ -62,8 +62,8 @@ export function useTopNavLinks(): TopNavLink[] {
 
   const links: TopNavLink[] = []
 
-  // Home
-  if (modules?.home !== false) {
+  // Home, unless the site has no home page
+  if (modules?.home !== false && status?.home_page_disabled !== true) {
     links.push({ title: t('Home'), href: '/' })
   }
 

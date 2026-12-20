@@ -8378,6 +8378,8 @@
     "The built-in home page; the modern style also restyles the sign-in and sign-up pages. Home Page Content under System Information replaces the home page when set.": "內建首頁的樣式；選擇「現代」時，登入、註冊等頁面也使用同一風格。在「系統資訊」中填寫了首頁內容時，首頁以首頁內容為準。",
     "The pricing page lists every model this site offers with its current price.": "定價頁列出了本站提供的所有模型及目前價格。",
     "Turn off Chinese": "關閉中文",
+    "Turn off the home page": "關閉首頁",
+    "The site opens on the sign-in page, and signed-in users go to the console. Model Square, Rankings and About keep their own switches under Header navigation.": "網站直接打開登入頁，已登入的使用者進入控制台。模型廣場、排行榜和關於頁仍由「頂部導航」裡各自的開關控制。",
     "Turned off by the DISABLE_CHINESE environment variable. Remove it to manage Chinese here.": "已被環境變數 DISABLE_CHINESE 關閉。移除該變數後才能在這裡設定。",
     "Unsupported home page style: {{style}}": "不支援的首頁樣式：{{style}}",
     "Unsupported interface language: {{language}}": "不支援的介面語言：{{language}}",

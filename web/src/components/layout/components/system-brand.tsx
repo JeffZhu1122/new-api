@@ -42,7 +42,9 @@ type SystemBrandProps = {
 /**
  * System brand component
  * Displays current system logo + name.
- * - inline: compact pill in the top app bar; clicking navigates to home (/)
+ * - inline: compact pill in the top app bar; clicking navigates to home (/),
+ *   or to the console when the site has no home page
+ *   (`interface.home_page_disabled`)
  * - sidebar: stacked card in the sidebar header (display only)
  */
 export function SystemBrand(props: SystemBrandProps) {
@@ -56,10 +58,11 @@ export function SystemBrand(props: SystemBrandProps) {
     status?.version || props.defaultVersion || t('Unknown version')
 
   if (variant === 'inline') {
+    const homePageOff = status?.home_page_disabled === true
     return (
       <Link
-        to='/'
-        aria-label={t('Go to home')}
+        to={homePageOff ? '/dashboard' : '/'}
+        aria-label={homePageOff ? t('Back to Dashboard') : t('Go to home')}
         className={cn(
           'text-foreground inline-flex h-7 min-w-0 items-center gap-1.5 rounded-md px-1.5 text-sm font-medium transition-colors outline-none select-none',
           'hover:bg-accent focus-visible:ring-ring/40 focus-visible:ring-2'

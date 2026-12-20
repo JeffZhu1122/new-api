@@ -8,9 +8,10 @@ import (
 )
 
 const (
-	InterfaceDefaultLanguageOptionKey = "interface.default_language"
-	InterfaceChineseDisabledOptionKey = "interface.chinese_disabled"
-	InterfaceHomePageStyleOptionKey   = "interface.home_page_style"
+	InterfaceDefaultLanguageOptionKey  = "interface.default_language"
+	InterfaceChineseDisabledOptionKey  = "interface.chinese_disabled"
+	InterfaceHomePageStyleOptionKey    = "interface.home_page_style"
+	InterfaceHomePageDisabledOptionKey = "interface.home_page_disabled"
 
 	HomePageStyleClassic = "classic"
 	HomePageStyleModern  = "modern"
@@ -33,6 +34,10 @@ type InterfaceSettings struct {
 	// HomePageStyle picks the built-in home page shown when no custom home
 	// page content is set.
 	HomePageStyle string `json:"home_page_style"`
+	// HomePageDisabled leaves the site without a home page: the web
+	// interface sends "/" to sign-in, which sends a signed-in user on to the
+	// console. Other public pages keep their own header navigation switches.
+	HomePageDisabled bool `json:"home_page_disabled"`
 }
 
 var interfaceSettings = InterfaceSettings{

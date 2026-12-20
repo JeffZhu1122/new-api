@@ -65,6 +65,7 @@ const SITE_SECTIONS = [
           home_page_style: settings['interface.home_page_style'],
           default_language: settings['interface.default_language'],
           chinese_disabled: settings['interface.chinese_disabled'],
+          home_page_disabled: settings['interface.home_page_disabled'],
         }}
       />
     ),

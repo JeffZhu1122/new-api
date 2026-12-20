@@ -8378,6 +8378,8 @@
     "The built-in home page; the modern style also restyles the sign-in and sign-up pages. Home Page Content under System Information replaces the home page when set.": "Встроенная главная страница; современный стиль применяется и к страницам входа и регистрации. Если в «Информации о системе» задано содержимое главной страницы, на главной показывается оно.",
     "The pricing page lists every model this site offers with its current price.": "На странице цен перечислены все модели этого сайта с текущими ценами.",
     "Turn off Chinese": "Отключить китайский",
+    "Turn off the home page": "Отключить главную страницу",
+    "The site opens on the sign-in page, and signed-in users go to the console. Model Square, Rankings and About keep their own switches under Header navigation.": "Сайт открывается на странице входа, а вошедшие пользователи попадают в консоль. Витрина моделей, Рейтинги и О проекте управляются своими переключателями в разделе «Навигация по заголовку».",
     "Turned off by the DISABLE_CHINESE environment variable. Remove it to manage Chinese here.": "Отключено переменной окружения DISABLE_CHINESE. Удалите её, чтобы управлять китайским здесь.",
     "Unsupported home page style: {{style}}": "Неподдерживаемый стиль главной страницы: {{style}}",
     "Unsupported interface language: {{language}}": "Неподдерживаемый язык интерфейса: {{language}}",

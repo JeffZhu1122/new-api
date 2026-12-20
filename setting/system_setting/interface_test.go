@@ -26,6 +26,7 @@ func TestValidateInterfaceOption(t *testing.T) {
 		{InterfaceHomePageStyleOptionKey, "", false},
 		{InterfaceHomePageStyleOptionKey, "retro", false},
 		{InterfaceChineseDisabledOptionKey, "true", true},
+		{InterfaceHomePageDisabledOptionKey, "true", true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.key+"="+tc.value, func(t *testing.T) {
@@ -54,14 +55,16 @@ func TestInterfaceOptionsApplyThroughConfigManager(t *testing.T) {
 	cfg := config.GlobalConfig.Get("interface")
 	require.NotNil(t, cfg)
 	require.NoError(t, config.UpdateConfigFromMap(cfg, map[string]string{
-		"default_language": "ja",
-		"chinese_disabled": "true",
-		"home_page_style":  HomePageStyleModern,
+		"default_language":   "ja",
+		"chinese_disabled":   "true",
+		"home_page_style":    HomePageStyleModern,
+		"home_page_disabled": "true",
 	}))
 
 	assert.Equal(t, "ja", GetInterfaceSettings().DefaultLanguage)
 	assert.True(t, IsChineseDisabled())
 	assert.Equal(t, HomePageStyleModern, EffectiveHomePageStyle())
+	assert.True(t, GetInterfaceSettings().HomePageDisabled)
 }
 
 func TestChineseDisabledByEnvOverridesOption(t *testing.T) {

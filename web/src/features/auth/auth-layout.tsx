@@ -43,6 +43,36 @@ export function AuthLayout({ children }: AuthLayoutProps) {
   // (src/styles/modern.css), drifting accent light behind the card, a prism
   // line on the card and a night brand panel orbited by open models.
   const modern = status?.home_page_style === 'modern'
+  // With the home page off, "/" leads back here, so the site name is not a
+  // link.
+  const homePageOff = status?.home_page_disabled === true
+  const brandClassName = cn(
+    'absolute start-4 top-4 z-20 flex items-center gap-2.5 sm:start-8 sm:top-8',
+    // From lg it sits on the night brand panel.
+    modern && 'lg:text-(--home-night-ink)'
+  )
+  const brand = (
+    <>
+      <div className='relative size-8'>
+        {loading ? (
+          <Skeleton className='absolute inset-0 rounded-lg' />
+        ) : (
+          <img
+            src={logo}
+            alt={t('Logo')}
+            className='size-8 rounded-lg object-contain'
+          />
+        )}
+      </div>
+      {loading ? (
+        <Skeleton className='h-6 w-24' />
+      ) : (
+        <h1 className='font-display text-xl font-semibold tracking-tight'>
+          {systemName}
+        </h1>
+      )}
+    </>
+  )
 
   // DOM order is home link -> form card -> brand panel (aria-hidden
   // decoration with no controls), so the form comes first in reading and
@@ -64,33 +94,19 @@ export function AuthLayout({ children }: AuthLayoutProps) {
         className='lg:start-1/2 lg:[mask-image:linear-gradient(to_right,transparent,#000_80px)] lg:[--mesh-p1:82%_26%] lg:[--mesh-s1:46%_44%] lg:[&>.brand-mesh]:opacity-100'
       />
       {modern && <ModernAurora variant='auth' className='lg:start-1/2' />}
-      <Link
-        to='/'
-        className={cn(
-          'absolute start-4 top-4 z-20 flex items-center gap-2.5 transition-opacity hover:opacity-80 sm:start-8 sm:top-8',
-          // From lg it sits on the night brand panel.
-          modern && 'lg:text-(--home-night-ink)'
-        )}
-      >
-        <div className='relative size-8'>
-          {loading ? (
-            <Skeleton className='absolute inset-0 rounded-lg' />
-          ) : (
-            <img
-              src={logo}
-              alt={t('Logo')}
-              className='size-8 rounded-lg object-contain'
-            />
-          )}
+      {homePageOff ? (
+        <div data-slot='auth-brand' className={brandClassName}>
+          {brand}
         </div>
-        {loading ? (
-          <Skeleton className='h-6 w-24' />
-        ) : (
-          <h1 className='font-display text-xl font-semibold tracking-tight'>
-            {systemName}
-          </h1>
-        )}
-      </Link>
+      ) : (
+        <Link
+          to='/'
+          data-slot='auth-brand'
+          className={cn(brandClassName, 'transition-opacity hover:opacity-80')}
+        >
+          {brand}
+        </Link>
+      )}
       <div className='relative flex items-center justify-center px-4 pt-20 pb-10 sm:px-8 lg:col-start-2 lg:row-start-1 lg:py-12'>
         <div
           data-slot='auth-card'

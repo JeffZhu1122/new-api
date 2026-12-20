@@ -57,6 +57,7 @@ const FOLLOW_BROWSER = 'auto'
 
 type InterfaceFormValues = {
   interface: {
+    home_page_disabled: boolean
     home_page_style: string
     default_language: string
     chinese_disabled: boolean
@@ -65,6 +66,7 @@ type InterfaceFormValues = {
 
 type InterfaceSectionProps = {
   defaultValues: {
+    home_page_disabled: boolean
     home_page_style: string
     default_language: string
     chinese_disabled: boolean
@@ -81,6 +83,7 @@ export function InterfaceSection(props: InterfaceSectionProps) {
     useSettingsForm<InterfaceFormValues>({
       defaultValues: {
         interface: {
+          home_page_disabled: props.defaultValues.home_page_disabled,
           home_page_style:
             props.defaultValues.home_page_style === 'modern'
               ? 'modern'
@@ -147,6 +150,22 @@ export function InterfaceSection(props: InterfaceSectionProps) {
             />
             <FormDirtyIndicator isDirty={isDirty} />
             <SettingsFormGrid>
+              <FormField
+                control={form.control}
+                name='interface.home_page_disabled'
+                render={({ field }) => (
+                  <SettingsSwitchField
+                    controlId='interface-home-page-disabled'
+                    label={t('Turn off the home page')}
+                    description={t(
+                      'The site opens on the sign-in page, and signed-in users go to the console. Model Square, Rankings and About keep their own switches under Header navigation.'
+                    )}
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                  />
+                )}
+              />
+
               <FormField
                 control={form.control}
                 name='interface.home_page_style'

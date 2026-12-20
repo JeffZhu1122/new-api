@@ -8378,6 +8378,8 @@
     "The built-in home page; the modern style also restyles the sign-in and sign-up pages. Home Page Content under System Information replaces the home page when set.": "Trang chủ có sẵn; kiểu hiện đại cũng áp dụng cho các trang đăng nhập và đăng ký. Khi đã đặt Nội dung trang chủ trong Thông tin hệ thống, nội dung đó sẽ thay thế trang chủ.",
     "The pricing page lists every model this site offers with its current price.": "Trang giá liệt kê mọi mô hình của trang này cùng giá hiện tại.",
     "Turn off Chinese": "Tắt tiếng Trung",
+    "Turn off the home page": "Tắt trang chủ",
+    "The site opens on the sign-in page, and signed-in users go to the console. Model Square, Rankings and About keep their own switches under Header navigation.": "Trang web mở ở trang đăng nhập, người dùng đã đăng nhập sẽ vào bảng điều khiển. Quảng trường mô hình, Bảng xếp hạng và Giới thiệu vẫn có công tắc riêng trong Điều hướng đầu trang.",
     "Turned off by the DISABLE_CHINESE environment variable. Remove it to manage Chinese here.": "Đã tắt bởi biến môi trường DISABLE_CHINESE. Hãy xóa biến này để quản lý tiếng Trung tại đây.",
     "Unsupported home page style: {{style}}": "Kiểu trang chủ không được hỗ trợ: {{style}}",
     "Unsupported interface language: {{language}}": "Ngôn ngữ giao diện không được hỗ trợ: {{language}}",

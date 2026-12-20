@@ -35,6 +35,7 @@ import { SettingsPageProvider } from '../../components/settings-page-context'
 import { InterfaceSection } from '../interface-section'
 
 type Defaults = {
+  home_page_disabled: boolean
   home_page_style: string
   default_language: string
   chinese_disabled: boolean
@@ -87,6 +88,7 @@ afterEach(() => {
 test('turning Chinese off clears a Chinese default language and saves both', async () => {
   const user = userEvent.setup()
   const toggle = await renderSection({
+    home_page_disabled: false,
     home_page_style: 'classic',
     default_language: 'zhCN',
     chinese_disabled: false,
@@ -115,6 +117,7 @@ test('turning Chinese off clears a Chinese default language and saves both', asy
 test('DISABLE_CHINESE shows Chinese as off and locks the switch', async () => {
   const toggle = await renderSection(
     {
+      home_page_disabled: false,
       home_page_style: 'classic',
       default_language: '',
       chinese_disabled: false,
@@ -127,4 +130,27 @@ test('DISABLE_CHINESE shows Chinese as off and locks the switch', async () => {
   expect(
     screen.getByText(/Turned off by the DISABLE_CHINESE environment variable/)
   ).toBeInTheDocument()
+})
+
+test('turning the home page off saves only that option', async () => {
+  const user = userEvent.setup()
+  await renderSection({
+    home_page_disabled: false,
+    home_page_style: 'modern',
+    default_language: '',
+    chinese_disabled: false,
+  })
+
+  const toggle = screen.getByRole('switch', { name: 'Turn off the home page' })
+  await user.click(toggle)
+  expect(toggle).toBeChecked()
+  await user.click(screen.getByRole('button', { name: 'Save Changes' }))
+
+  await waitFor(() =>
+    expect(api.put).toHaveBeenCalledWith('/api/option/', {
+      key: 'interface.home_page_disabled',
+      value: true,
+    })
+  )
+  expect(api.put).toHaveBeenCalledTimes(1)
 })

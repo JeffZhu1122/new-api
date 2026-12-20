@@ -8378,6 +8378,8 @@
     "The built-in home page; the modern style also restyles the sign-in and sign-up pages. Home Page Content under System Information replaces the home page when set.": "組み込みのホームページです。モダンを選ぶと、ログインや登録などのページも同じスタイルになります。システム情報でホームページの内容を設定すると、ホームページにはそちらが表示されます。",
     "The pricing page lists every model this site offers with its current price.": "料金ページに、このサイトのすべてのモデルと現在の価格が載っています。",
     "Turn off Chinese": "中国語をオフにする",
+    "Turn off the home page": "ホームページをオフにする",
+    "The site opens on the sign-in page, and signed-in users go to the console. Model Square, Rankings and About keep their own switches under Header navigation.": "サイトはサインインページから始まり、サインイン済みのユーザーはコンソールに移動します。モデル広場、ランキング、このサービスについては「ヘッダーナビゲーション」の各スイッチで管理します。",
     "Turned off by the DISABLE_CHINESE environment variable. Remove it to manage Chinese here.": "環境変数 DISABLE_CHINESE でオフになっています。ここで設定するには変数を削除してください。",
     "Unsupported home page style: {{style}}": "サポートされていないホームページのスタイル：{{style}}",
     "Unsupported interface language: {{language}}": "サポートされていない表示言語：{{language}}",

@@ -52,6 +52,7 @@ const STATUS_RELATED_KEYS = new Set([
   'interface.home_page_style',
   'interface.default_language',
   'interface.chinese_disabled',
+  'interface.home_page_disabled',
 ])
 
 export function useUpdateOption() {

@@ -3506,3 +3506,54 @@ Jev 是 TypeSafe 的决策模型（System One），不生成文字：给它一�
   - 在设置页：输入非法名字显示中文校验提示；保存 `shimmer_error` 后立即生效；清空保存后恢复 `new_api_error`，选项值为空。
   - 设置 `xxx_api_error` 后重启服务，名字仍然生效。
 - 没有覆盖：MySQL / PostgreSQL（没有表结构和查询变化）；真实上游的报错（单元测试覆盖了上游 `type` 不变）；WebSocket（Realtime、Responses）的报错，它们同样走 `ToOpenAIError`。
+
+## 52. 关闭首页
+
+上游的站点总有一个公开首页，「顶部导航」里的「主页」开关只能隐藏导航项，访问 `/` 仍然显示首页。这一节让管理员把首页整个关掉，网站从登录页开始。
+
+### 行为
+
+- 系统设置 →「站点与品牌」→「界面」→「关闭首页」，存为选项 `interface.home_page_disabled`（默认关，即保留首页，与原来相同）。打开后：
+  - 访问 `/` 跳到 `/sign-in`；已登录的用户再由登录页送进控制台（登录页本来就会这样做）。
+  - 查询串一起带过去，例如 `/?aff=X` 跳到 `/sign-in?aff=X`，邀请码照常记下。
+  - 公共页头（模型广场、排行榜、关于等页面）不再显示「主页」。
+  - 登录、注册等认证页面左上角的 logo 和站点名不再是链接（点了只会回到登录页）。
+  - 控制台页头的 logo 改为链接到控制台，读屏名称是「返回控制台」。
+  - 「首页样式」仍然生效：选「现代」时认证页面用现代风格。「系统信息」里的首页内容不再显示。
+- 模型广场、排行榜、关于页不受这个开关影响，仍由「顶部导航」里各自的开关（启用、需要登录）控制。
+- `/api/status` 新增 `home_page_disabled`。保存后前端刷新 status，不用重新加载页面。
+
+### 实现
+
+- 后端：`setting/system_setting/interface.go` 的 `InterfaceSettings` 加 `HomePageDisabled`（`home_page_disabled`），常量 `InterfaceHomePageDisabledOptionKey`；`controller/misc.go` 的 status 输出这个字段。走已有的 `interface` 配置，没有表结构变化。
+- 前端：
+  - `features/home/lib/home-page-off.ts`：`resolveHomePageRedirect` 用 `fetchQuery(statusQueryOptions)` 读 status，首页关闭时返回 `/sign-in` 加原查询串；读取失败时按本浏览器上次保存的 status 判断，没有就保留首页。
+  - `routes/index.tsx` 的 `beforeLoad` 调用它并 `redirect`（`replace`）。
+  - `hooks/use-top-nav-links.ts` 在首页关闭时去掉「主页」；`features/auth/auth-layout.tsx` 把品牌区换成不带链接的 `div`；`components/layout/components/system-brand.tsx` 的 inline 品牌链接改到 `/dashboard`，文案复用已有的 `Back to Dashboard`。
+  - `system-settings/general/interface-section.tsx` 加开关（`SettingsSwitchField`），`types.ts`、`site/index.tsx`、`site/section-registry.tsx`、`hooks/use-update-option.ts` 加字段、默认值和保存后刷新 status。
+  - 七个语言文件各 2 个 key，用脚本写入后跑 `sync-i18n.mjs`。
+
+### 已知限制
+
+- 跳转在前端完成：服务端对 `/` 仍返回前端页面，不做 302。
+- 错误页上的「返回主页」按钮仍指向 `/`，首页关闭时会经登录页回到登录页或控制台。
+- 公共页头的 logo 仍链接到 `/`，效果同上。
+
+### 测试
+
+- `setting/system_setting/interface_test.go`：取值校验表加一项；经配置管理器写入 `home_page_disabled=true` 后读到开启。
+- `web/src/features/home/__tests__/home-page-off.test.ts`（5 项）：首页开启时不跳转；关闭时跳到登录页；查询串带到登录页；status 读取失败时按保存的 status 跳转；读取失败且没有保存的 status 时保留首页。
+- `web/src/hooks/__tests__/use-top-nav-links.test.tsx`（2 项）：首页开启时第一项是「主页」；关闭时没有「主页」。
+- `web/src/features/auth/__tests__/auth-layout.test.tsx` 新增 1 项：首页关闭时显示 logo 和站点名，但不是链接。
+- `web/src/components/layout/components/__tests__/system-brand.test.tsx`（2 项）：首页开启时链接到 `/`；关闭时链接到 `/dashboard`，名称是「返回控制台」。
+- `web/src/features/system-settings/general/__tests__/interface-settings.test.tsx` 新增 1 项：打开「关闭首页」后保存，只提交这一个选项。
+- 已运行：
+  - Go：`gofmt -l` 无输出；`go build ./...`；`go vet` 与 `go test`（`./setting/...`、`./controller/`）。
+  - 前端：`tsgo -b`；改动文件的 `oxlint` 与 `oxfmt`；Vitest 跑了 home、auth、components、hooks、lib、system-settings、i18n（98 个文件、817 项全部通过）；`rsbuild build`。
+- 本地端到端（2026-12-21，SQLite 新库，内置 Chromium，1440 宽）：
+  - 通过接口打开后，`/api/status` 的 `home_page_disabled` 为 `true`。
+  - 未登录访问 `/?aff=TEST1`：跳到 `/sign-in?aff=TEST1`，`localStorage` 里记下了 `aff`，站点名不是链接。
+  - 模型广场页的公共页头没有「主页」。
+  - 在登录页登录后进入控制台；再访问 `/` 回到控制台；控制台页头 logo 指向 `/dashboard`，名称「返回控制台」，导航里没有「主页」。
+  - 在设置页看到开关为开启；关掉并保存后，`/api/status` 变为 `false`，访问 `/` 显示首页。
+- 没有覆盖：MySQL / PostgreSQL（没有表结构和查询变化）；手机宽度下的登录页（只改了品牌区是否为链接，样式不变）；Safari、Firefox。

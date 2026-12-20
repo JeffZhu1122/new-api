@@ -16,10 +16,20 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 
 import { Home } from '@/features/home'
+import { resolveHomePageRedirect } from '@/features/home/lib/home-page-off'
 
 export const Route = createFileRoute('/')({
+  beforeLoad: async ({ context, location }) => {
+    const target = await resolveHomePageRedirect(
+      context.queryClient,
+      location.searchStr
+    )
+    if (target) {
+      throw redirect({ href: target, replace: true })
+    }
+  },
   component: Home,
 })

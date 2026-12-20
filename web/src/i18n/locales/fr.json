@@ -8378,6 +8378,8 @@
     "The built-in home page; the modern style also restyles the sign-in and sign-up pages. Home Page Content under System Information replaces the home page when set.": "La page d'accueil intégrée ; le style moderne s'applique aussi aux pages de connexion et d'inscription. Le contenu de la page d'accueil défini dans Informations système remplace la page d'accueil.",
     "The pricing page lists every model this site offers with its current price.": "La page des tarifs liste chaque modèle proposé ici avec son prix actuel.",
     "Turn off Chinese": "Désactiver le chinois",
+    "Turn off the home page": "Désactiver la page d'accueil",
+    "The site opens on the sign-in page, and signed-in users go to the console. Model Square, Rankings and About keep their own switches under Header navigation.": "Le site s'ouvre sur la page de connexion, et les utilisateurs connectés vont à la console. Place des modèles, Classements et À propos gardent leurs propres interrupteurs sous Navigation d'en-tête.",
     "Turned off by the DISABLE_CHINESE environment variable. Remove it to manage Chinese here.": "Désactivé par la variable d'environnement DISABLE_CHINESE. Retirez-la pour gérer le chinois ici.",
     "Unsupported home page style: {{style}}": "Style de page d'accueil non pris en charge : {{style}}",
     "Unsupported interface language: {{language}}": "Langue d'interface non prise en charge : {{language}}",

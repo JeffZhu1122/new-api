@@ -126,6 +126,19 @@ describe('AuthLayout', () => {
     )
   })
 
+  it('shows the logo and system name without a link when the home page is off', async () => {
+    seedLoadedSystemConfig()
+    client.setQueryData(STATUS_QUERY_KEY, { home_page_disabled: true })
+    await renderAuthLayout()
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Aurora Gateway' })
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('link', { name: /Aurora Gateway/ })
+    ).not.toBeInTheDocument()
+  })
+
   it('shows skeletons instead of the logo and name while config loads', async () => {
     await renderAuthLayout()
 

@@ -8378,6 +8378,8 @@
     "The built-in home page; the modern style also restyles the sign-in and sign-up pages. Home Page Content under System Information replaces the home page when set.": "The built-in home page; the modern style also restyles the sign-in and sign-up pages. Home Page Content under System Information replaces the home page when set.",
     "The pricing page lists every model this site offers with its current price.": "The pricing page lists every model this site offers with its current price.",
     "Turn off Chinese": "Turn off Chinese",
+    "Turn off the home page": "Turn off the home page",
+    "The site opens on the sign-in page, and signed-in users go to the console. Model Square, Rankings and About keep their own switches under Header navigation.": "The site opens on the sign-in page, and signed-in users go to the console. Model Square, Rankings and About keep their own switches under Header navigation.",
     "Turned off by the DISABLE_CHINESE environment variable. Remove it to manage Chinese here.": "Turned off by the DISABLE_CHINESE environment variable. Remove it to manage Chinese here.",
     "Unsupported home page style: {{style}}": "Unsupported home page style: {{style}}",
     "Unsupported interface language: {{language}}": "Unsupported interface language: {{language}}",
