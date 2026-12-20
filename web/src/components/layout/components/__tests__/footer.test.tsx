@@ -58,6 +58,7 @@ async function renderFooter(
   footerProps: {
     showProjectAttribution?: boolean
     contentClassName?: string
+    align?: 'start' | 'center'
   } = {}
 ) {
   client.setQueryData(STATUS_QUERY_KEY, status)
@@ -159,6 +160,45 @@ describe('Footer', () => {
     const column = container.querySelector('footer > .max-w-\\[83rem\\]')
     expect(column).toContainElement(copyright)
     expect(column?.querySelector('img')).toHaveAttribute('alt', 'New API')
+  })
+
+  it('by default puts the brand on the left and the copyright row across', async () => {
+    await renderFooter()
+
+    const copyright = await screen.findByText(/^© \d{4} New API\./)
+    const row = copyright.closest('footer')?.querySelector('.border-t')
+    expect(row).toHaveClass('justify-between', 'sm:flex-row')
+    expect(copyright.parentElement).toHaveClass('sm:justify-start')
+  })
+
+  it('centred stacks the brand and the copyright on the centre line', async () => {
+    await renderFooter({}, { showProjectAttribution: false, align: 'center' })
+
+    const copyright = await screen.findByText(/^© \d{4} New API\./)
+    const row = copyright.closest('footer')?.querySelector('.border-t')
+    expect(row).toHaveClass('justify-center')
+    expect(row).not.toHaveClass('sm:flex-row')
+    expect(copyright.parentElement).not.toHaveClass('sm:justify-start')
+    const brand = screen
+      .getByRole('img', { name: 'New API' })
+      .closest('a')?.parentElement
+    expect(brand).toHaveClass('items-center')
+    expect(brand?.parentElement).toHaveClass('items-center', 'text-center')
+    expect(brand?.parentElement).not.toHaveClass('md:flex-row')
+  })
+
+  it('centred with custom footer HTML keeps the custom footer on the centre line', async () => {
+    useSystemConfigStore.getState().setConfig({
+      footerHtml: '<span>Shimmer footer</span>',
+    })
+    await renderFooter({}, { align: 'center' })
+
+    const html = (await screen.findByText('Shimmer footer')).closest(
+      '.custom-footer'
+    )
+    expect(html).toHaveClass('text-center')
+    expect(html).not.toHaveClass('sm:text-left')
+    expect(html?.parentElement).not.toHaveClass('sm:flex-row')
   })
 
   it('with legal pages disabled renders no legal links', async () => {

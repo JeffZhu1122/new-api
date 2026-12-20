@@ -3367,7 +3367,7 @@ Jev 是 TypeSafe 的决策模型（System One），不生成文字：给它一�
     - 往下滚动时各区块淡入，步骤色条随滚动展开（只在支持滚动驱动动画的浏览器里，其他浏览器直接显示）。
     - 系统设置了「减少动态效果」时，所有动画停止，内容直接显示。
     - 快速开始和结尾行动区的光斑只围在面板四周，离区块边缘前就淡出，不会在页脚上方留下一条被截断的色带。
-  - 页脚的内容宽度与上面各区块对齐（`max-w-[83rem]` 加左右内边距，内容恰好是 80rem）；顶部分隔线改成普通细线，去掉底部的蓝色光晕。
+  - 页脚居中：logo、站点名、简介和版权行都排在中线上；两条分隔线的宽度与上面各区块对齐（`max-w-[83rem]` 加左右内边距，内容恰好是 80rem）。顶部分隔线改成普通细线，去掉底部的蓝色光晕。
 - 选「现代」时，登录、注册、找回密码等认证页面（`AuthLayout`）也用同一套配色：
   - 页面背景和卡片后面是漂移的光斑，表单卡片是毛玻璃，顶部有同样的光谱线；按钮、输入框、链接用墨色。
   - 左侧品牌面板（宽屏才显示）是深色面板，用琥珀、红、蓝三色光晕，环绕网关的四个标签换成 Llama、Mistral、DeepSeek、Qwen（经典样式仍是 Chat、Claude、Gemini、Responses），渐变字也换成点缀色。
@@ -3397,7 +3397,7 @@ Jev 是 TypeSafe 的决策模型（System One），不生成文字：给它一�
     - `.modern-night.dark` 是其中的深色面板（选择器 0,3,0，压过 `brand.css` 默认深色岛屿的 0,2,1）。
     - 效果类：`.modern-aurora`（光斑）、`.modern-grid`、`.modern-prism`（光谱线）、`.modern-text-spectrum`、`.modern-rise`、`.modern-reveal`、`.modern-grow`，以及线条图用的 `.modern-flow`、`.modern-packet`、`.modern-ping`。动画都放在 `prefers-reduced-motion: no-preference` 里。
     - 毛玻璃面板复用 `brand-glass`，描边复用 `brand-hairline`。
-  - `Footer` 新增可选的 `contentClassName`（加在内容容器上，自定义页脚和默认页脚都生效），底部光晕加了 `data-slot='footer-glow'`；现代首页传 `className='modern-footer'`，`modern.css` 据此换掉分隔线、隐藏光晕。其他页面的页脚不变。
+  - `Footer` 新增两个可选参数，自定义页脚和默认页脚都生效：`contentClassName` 加在内容容器上；`align`（`'start'` 默认，`'center'` 居中）。居中时品牌列和版权行都纵向排在中线上，自定义页脚的 HTML 和署名也上下排列、文字居中。底部光晕加了 `data-slot='footer-glow'`；现代首页传 `className='modern-footer'`，`modern.css` 据此换掉分隔线、隐藏光晕。其他页面的页脚不变。
   - `components/modern-aurora.tsx`：光斑组件 `ModernAurora`，有 `hero`、`band`、`night`、`auth` 四种布局，首页和认证页共用。
   - 认证页：`features/auth/auth-layout.tsx` 读取 `home_page_style`，为 `modern` 时加 `modern-theme`、光斑、光谱线，品牌面板加 `modern-night dark`。`auth-brand-panel.tsx` 新增可选的 `orbitLabels`（默认仍是原来四个），没有改动认证逻辑。
   - 标题拆成两个 key（`Every major open model,`、`behind one API.`），「首页样式」的说明换成新 key，七个语言文件同步，用脚本写入后跑了 `sync-i18n.mjs`。
@@ -3423,7 +3423,7 @@ Jev 是 TypeSafe 的决策模型（System One），不生成文字：给它一�
     - 未登录时按钮指向 `/sign-up` 与 `/pricing`；
     - 示例请求使用 `server_address`。
   - `features/auth/__tests__/auth-layout.test.tsx` 新增 3 项：非现代样式不加现代主题、保留原来的四个协议标签；现代样式加上主题、深色品牌面板和对读屏隐藏的光斑；现代样式下环绕标签依次为 Llama、Mistral、DeepSeek、Qwen，不含 Claude、Gemini、GPT。
-  - `components/layout/components/__tests__/footer.test.tsx` 新增 3 项：关闭署名后默认页脚只剩站点版权行；带自定义页脚时只剩自定义内容；传入 `contentClassName` 时加在放 logo 和版权行的内容容器上。原有「默认页脚保留署名链接」的用例不变。
+  - `components/layout/components/__tests__/footer.test.tsx` 新增 6 项：关闭署名后默认页脚只剩站点版权行；带自定义页脚时只剩自定义内容；传入 `contentClassName` 时加在放 logo 和版权行的内容容器上；默认左对齐时品牌在左、版权行左右分布；`align='center'` 时品牌列和版权行都居中；居中的自定义页脚文字居中、上下排列。原有「默认页脚保留署名链接」的用例不变。
   - `components/__tests__/language-switcher.test.tsx`（3 项）：中文开启时两种中文都在；关闭后菜单只剩五种语言；选择语言后记为 `user`。
   - `system-settings/general/__tests__/interface-settings.test.tsx`（2 项）：关闭中文时把中文默认语言一并改回空并保存两个键；`DISABLE_CHINESE` 时开关显示关闭且不可操作。
 - 已运行：

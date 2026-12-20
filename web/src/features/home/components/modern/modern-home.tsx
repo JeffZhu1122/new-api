@@ -70,9 +70,10 @@ export function ModernHome(props: ModernHomeProps) {
         </div>
       </section>
 
-      {/* Content spans the same 80rem column as the sections above. */}
+      {/* Centred; the rules span the same 80rem column as the sections. */}
       <Footer
         showProjectAttribution={false}
+        align='center'
         className='modern-footer'
         contentClassName='max-w-[83rem] px-4 md:px-6'
       />

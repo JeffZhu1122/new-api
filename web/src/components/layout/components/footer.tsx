@@ -44,6 +44,11 @@ interface FooterProps {
   /** Extra classes for the inner content container (width, padding). */
   contentClassName?: string
   /**
+   * 'start' (default) puts the brand on the left and the copyright row
+   * across; 'center' stacks everything on the centre line.
+   */
+  align?: 'start' | 'center'
+  /**
    * Shows the upstream project attribution. Defaults to true; the modern home
    * page turns it off under the fork owner's commercial license.
    */
@@ -171,6 +176,7 @@ export function Footer(props: FooterProps) {
   const isDemoSiteMode = Boolean(demoSiteEnabled)
   const currentYear = new Date().getFullYear()
   const showProjectAttribution = props.showProjectAttribution ?? true
+  const centered = props.align === 'center'
 
   const fallbackColumns = useMemo<FooterColumnProps[]>(
     () => [
@@ -245,13 +251,27 @@ export function Footer(props: FooterProps) {
             props.contentClassName
           )}
         >
-          <div className='bg-muted/20 border-border/50 flex flex-col items-center justify-between gap-4 rounded-2xl border px-4 py-4 backdrop-blur-sm sm:flex-row sm:px-5'>
+          <div
+            className={cn(
+              'bg-muted/20 border-border/50 flex flex-col items-center justify-between gap-4 rounded-2xl border px-4 py-4 backdrop-blur-sm sm:px-5',
+              !centered && 'sm:flex-row'
+            )}
+          >
             <HtmlContent
               variant='embedded'
               content={footerHtml}
-              className='custom-footer text-muted-foreground min-w-0 text-center text-sm sm:text-left'
+              className={cn(
+                'custom-footer text-muted-foreground min-w-0 text-center text-sm',
+                !centered && 'sm:text-left'
+              )}
             />
-            <div className='border-border/60 text-muted-foreground/45 flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t pt-4 text-xs empty:hidden sm:w-auto sm:justify-end sm:border-t-0 sm:border-l sm:pt-0 sm:pl-5'>
+            <div
+              className={cn(
+                'border-border/60 text-muted-foreground/45 flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t pt-4 text-xs empty:hidden',
+                !centered &&
+                  'sm:w-auto sm:justify-end sm:border-t-0 sm:border-l sm:pt-0 sm:pl-5'
+              )}
+            >
               <LegalLinks />
               {showProjectAttribution && (
                 <ProjectAttribution currentYear={currentYear} inline />
@@ -277,9 +297,16 @@ export function Footer(props: FooterProps) {
           props.contentClassName
         )}
       >
-        <div className='flex flex-col justify-between gap-10 md:flex-row md:gap-16'>
+        <div
+          className={cn(
+            'flex flex-col justify-between gap-10',
+            centered ? 'items-center text-center' : 'md:flex-row md:gap-16'
+          )}
+        >
           {/* Brand column */}
-          <div className='shrink-0'>
+          <div
+            className={cn('shrink-0', centered && 'flex flex-col items-center')}
+          >
             <Link to='/' className='group flex items-center gap-2.5'>
               <img
                 src={displayLogo}
@@ -315,9 +342,20 @@ export function Footer(props: FooterProps) {
         </div>
 
         {/* Copyright + optional legal links inline on the left, project
-            attribution on the right; wraps on narrow screens. */}
-        <div className='border-hairline mt-12 flex flex-col items-center justify-between gap-x-3 gap-y-2 border-t pt-6 sm:flex-row'>
-          <div className='text-muted-foreground flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs sm:justify-start'>
+            attribution on the right; wraps on narrow screens. Centred, both
+            sit on the centre line. */}
+        <div
+          className={cn(
+            'border-hairline mt-12 flex flex-col items-center gap-x-3 gap-y-2 border-t pt-6',
+            centered ? 'justify-center' : 'justify-between sm:flex-row'
+          )}
+        >
+          <div
+            className={cn(
+              'text-muted-foreground flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs',
+              !centered && 'sm:justify-start'
+            )}
+          >
             <span>
               &copy; {currentYear} {displayName}.{' '}
               {props.copyright ?? t('footer.defaultCopyright')}
