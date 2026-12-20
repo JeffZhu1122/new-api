@@ -55,7 +55,10 @@ afterEach(() => {
 
 async function renderFooter(
   status: Record<string, unknown> = {},
-  footerProps: { showProjectAttribution?: boolean } = {}
+  footerProps: {
+    showProjectAttribution?: boolean
+    contentClassName?: string
+  } = {}
 ) {
   client.setQueryData(STATUS_QUERY_KEY, status)
   const router = createRouter({
@@ -144,6 +147,18 @@ describe('Footer', () => {
     expect(container.querySelector('footer')?.textContent).not.toContain(
       'Designed and developed'
     )
+  })
+
+  it('with a content class applies it to the column holding the brand and copyright', async () => {
+    const { container } = await renderFooter(
+      {},
+      { showProjectAttribution: false, contentClassName: 'max-w-[83rem]' }
+    )
+
+    const copyright = await screen.findByText(/^© \d{4} New API\./)
+    const column = container.querySelector('footer > .max-w-\\[83rem\\]')
+    expect(column).toContainElement(copyright)
+    expect(column?.querySelector('img')).toHaveAttribute('alt', 'New API')
   })
 
   it('with legal pages disabled renders no legal links', async () => {

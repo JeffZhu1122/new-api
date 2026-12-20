@@ -41,6 +41,8 @@ interface FooterProps {
   columns?: FooterColumnProps[]
   copyright?: string
   className?: string
+  /** Extra classes for the inner content container (width, padding). */
+  contentClassName?: string
   /**
    * Shows the upstream project attribution. Defaults to true; the modern home
    * page turns it off under the fork owner's commercial license.
@@ -237,7 +239,12 @@ export function Footer(props: FooterProps) {
           props.className
         )}
       >
-        <div className='mx-auto w-full max-w-6xl px-6 py-5'>
+        <div
+          className={cn(
+            'mx-auto w-full max-w-6xl px-6 py-5',
+            props.contentClassName
+          )}
+        >
           <div className='bg-muted/20 border-border/50 flex flex-col items-center justify-between gap-4 rounded-2xl border px-4 py-4 backdrop-blur-sm sm:flex-row sm:px-5'>
             <HtmlContent
               variant='embedded'
@@ -261,9 +268,15 @@ export function Footer(props: FooterProps) {
       <div aria-hidden='true' className='brand-rule' />
       <div
         aria-hidden='true'
+        data-slot='footer-glow'
         className='pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-40 bg-[radial-gradient(60%_100%_at_50%_100%,color-mix(in_oklch,var(--brand-c)_8%,transparent),transparent)]'
       />
-      <div className='mx-auto max-w-6xl px-6 py-12 md:py-16'>
+      <div
+        className={cn(
+          'mx-auto max-w-6xl px-6 py-12 md:py-16',
+          props.contentClassName
+        )}
+      >
         <div className='flex flex-col justify-between gap-10 md:flex-row md:gap-16'>
           {/* Brand column */}
           <div className='shrink-0'>

@@ -286,20 +286,15 @@ For commercial licensing, please contact support@quantumnous.com
     --t: 33s;
   }
 
-  /* band: lit corners behind a glass panel, faded at both ends */
+  /* band: light around a glass panel, faded out before every edge of the
+   * section so it never meets the next section or the footer */
   [data-modern-aurora='band'] {
-    --aurora-mask: linear-gradient(
-      to bottom,
-      transparent,
-      #000 22%,
-      #000 78%,
-      transparent
-    );
+    --aurora-mask: radial-gradient(closest-side, #000 45%, transparent);
   }
   [data-modern-aurora='band'] > span:nth-child(1) {
     --c: var(--home-accent-2);
-    --x: 8%;
-    --y: 72%;
+    --x: 14%;
+    --y: 50%;
     --d: 38vmax;
     --dx: 6vw;
     --dy: -5vh;
@@ -307,8 +302,8 @@ For commercial licensing, please contact support@quantumnous.com
   }
   [data-modern-aurora='band'] > span:nth-child(2) {
     --c: var(--home-accent-6);
-    --x: 92%;
-    --y: 34%;
+    --x: 86%;
+    --y: 42%;
     --d: 40vmax;
     --dx: -6vw;
     --dy: 6vh;
@@ -317,7 +312,7 @@ For commercial licensing, please contact support@quantumnous.com
   [data-modern-aurora='band'] > span:nth-child(3) {
     --c: var(--home-accent-5);
     --x: 52%;
-    --y: 96%;
+    --y: 70%;
     --d: 30vmax;
     --dx: 8vw;
     --dy: -4vh;
@@ -386,6 +381,14 @@ For commercial licensing, please contact support@quantumnous.com
     --dx: 5vw;
     --dy: 6vh;
     --t: 29s;
+  }
+
+  /* ── Footer on the modern page: a plain hairline on top, no haze ── */
+  .modern-footer > .brand-rule {
+    background: var(--home-line);
+  }
+  .modern-footer [data-slot='footer-glow'] {
+    display: none;
   }
 
   /* ── Masked blueprint grid; the host is a stacking context ── */
