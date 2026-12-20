@@ -17,63 +17,56 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { Link } from '@tanstack/react-router'
-import { ArrowRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { cn } from '@/lib/utils'
+import { getLobeIcon } from '@/lib/lobe-icon'
 
-import { MODERN_ACCENTS, MODERN_MODEL_FAMILIES } from '../../constants'
-import { Eyebrow } from './modern-ui'
+import { MODERN_MODEL_FAMILIES } from '../../constants'
+import { MODERN_COLUMN_CLASS } from './modern-theme'
+import { ArrowLink, SectionTitle } from './modern-ui'
 
+/** Open model families as logo cards on a warm grey panel. */
 export function ModelFamilies() {
   const { t } = useTranslation()
 
   return (
-    <section className='px-4 py-20 md:px-6 md:py-28'>
-      <div className='modern-reveal mx-auto grid max-w-7xl gap-10 lg:grid-cols-[1fr_1.6fr]'>
-        <div className='lg:pt-2'>
-          <Eyebrow accent={1}>{t('Models')}</Eyebrow>
-          <h2 className='mt-4 text-3xl font-semibold tracking-[-0.02em] text-pretty text-(--home-ink) md:text-4xl'>
-            {t('Open model families, one request format')}
-          </h2>
-          <p className='mt-4 max-w-md leading-relaxed text-pretty'>
-            {t(
-              'Switch between providers by changing the model name. The pricing page lists the models this site offers and their prices.'
-            )}
-          </p>
-          <Link
-            to='/pricing'
-            className='mt-6 inline-flex items-center gap-1.5 font-medium text-(--home-ink) underline underline-offset-4'
-          >
-            {t('See all models')}
-            <ArrowRight className='size-4' aria-hidden='true' />
-          </Link>
+    <section className='px-4 py-16 md:px-6 md:py-24'>
+      <div className={`modern-reveal ${MODERN_COLUMN_CLASS}`}>
+        <div className='flex flex-col gap-6 md:flex-row md:items-end md:justify-between'>
+          <SectionTitle
+            eyebrow={t('Models')}
+            title={t('Open model families, one request format')}
+            className='max-w-2xl'
+          />
+          <ArrowLink to='/pricing'>{t('See all models')}</ArrowLink>
         </div>
+        <p className='mt-5 max-w-xl leading-relaxed text-pretty'>
+          {t(
+            'Switch between providers by changing the model name. The pricing page lists the models this site offers and their prices.'
+          )}
+        </p>
 
-        <ul className='border-t border-(--home-line)'>
-          {MODERN_MODEL_FAMILIES.map((family, index) => (
-            <li key={family.name} className='border-b border-(--home-line)'>
+        <ul className='mt-10 grid grid-cols-2 gap-2 rounded-[28px] bg-(--home-panel) p-2 sm:gap-3 sm:p-3 md:grid-cols-4'>
+          {MODERN_MODEL_FAMILIES.map((family) => (
+            <li key={family.name}>
               <Link
                 to='/pricing'
-                className='group -mx-3 grid grid-cols-[auto_1fr_auto] items-center gap-4 rounded-lg px-3 py-4 transition-colors duration-300 hover:bg-(--home-panel) sm:grid-cols-[auto_1fr_1fr_auto]'
+                className='modern-lift flex h-full flex-col items-center justify-center gap-3 rounded-[20px] bg-(--home-paper) px-4 py-7 text-center md:py-9'
               >
                 <span
                   aria-hidden='true'
-                  className={cn(
-                    'size-5 transition-transform duration-500 ease-out group-hover:scale-75 group-hover:rotate-45',
-                    MODERN_ACCENTS[index % MODERN_ACCENTS.length]
-                  )}
-                />
-                <span className='text-lg font-semibold text-(--home-ink)'>
-                  {family.name}
+                  className='grid size-10 place-items-center'
+                >
+                  {getLobeIcon(family.icon, 36)}
                 </span>
-                <span className='hidden text-sm text-(--home-muted) sm:block'>
-                  {family.vendor}
-                </span>
-                <ArrowRight
-                  className='size-4 text-(--home-ink) transition-transform group-hover:translate-x-1'
-                  aria-hidden='true'
-                />
+                <div>
+                  <h3 className='font-medium text-(--home-ink)'>
+                    {family.name}
+                  </h3>
+                  <p className='mt-0.5 text-sm text-(--home-muted)'>
+                    {family.vendor}
+                  </p>
+                </div>
               </Link>
             </li>
           ))}

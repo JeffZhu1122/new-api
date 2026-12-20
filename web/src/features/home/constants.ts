@@ -20,7 +20,7 @@ For commercial licensing, please contact support@quantumnous.com
  * Home page constants
  * All hardcoded data for home page sections
  */
-import { type TFunction } from 'i18next'
+import type { TFunction } from 'i18next'
 
 // Layout - Main base classes
 export const MAIN_BASE_CLASSES = 'bg-background text-foreground w-full'
@@ -148,39 +148,37 @@ export function getDefaultFeatures(t: TFunction) {
 
 // Modern home page ---------------------------------------------------------
 
-/** Accent colours of the modern home page, applied as small squares and bars. */
-export const MODERN_ACCENTS = [
-  'bg-[#d9534f]',
-  'bg-[#ea8a00]',
-  'bg-[#f0b62a]',
-  'bg-[#8fcf1f]',
-  'bg-[#7dcf9c]',
-  'bg-[#1c97c1]',
-] as const
-
-/** The same accents as SVG stroke and fill colours, in the same order. */
-export const MODERN_ACCENT_HEX = [
-  '#d9534f',
-  '#ea8a00',
-  '#f0b62a',
-  '#8fcf1f',
-  '#7dcf9c',
-  '#1c97c1',
+/**
+ * Stages of the hero diagram, numbered 1 to 4 above the drawing and listed
+ * under it.
+ */
+export const MODERN_STAGES = [
+  {
+    title: 'Open models',
+    description: 'Llama, Mistral, DeepSeek, Qwen and more',
+  },
+  { title: 'Gateway', description: 'Checks the key and picks a channel' },
+  {
+    title: 'Billing',
+    description: 'Counts the tokens and cost of each request',
+  },
+  { title: 'Your app', description: 'One OpenAI-compatible endpoint' },
 ] as const
 
 /**
  * Open model families only, no closed-source ones: open models from outside
- * mainland China first, then those from mainland China.
+ * mainland China first, then those from mainland China. `icon` names a
+ * @lobehub/icons logo (src/lib/lobe-icon.tsx).
  */
 export const MODERN_MODEL_FAMILIES = [
-  { name: 'Llama', vendor: 'Meta' },
-  { name: 'Mistral', vendor: 'Mistral AI' },
-  { name: 'Gemma', vendor: 'Google' },
-  { name: 'gpt-oss', vendor: 'OpenAI' },
-  { name: 'DeepSeek', vendor: 'DeepSeek' },
-  { name: 'Qwen', vendor: 'Alibaba Cloud' },
-  { name: 'Kimi', vendor: 'Moonshot AI' },
-  { name: 'GLM', vendor: 'Z.ai' },
+  { name: 'Llama', vendor: 'Meta', icon: 'Meta.Color' },
+  { name: 'Mistral', vendor: 'Mistral AI', icon: 'Mistral.Color' },
+  { name: 'Gemma', vendor: 'Google', icon: 'Gemma.Color' },
+  { name: 'gpt-oss', vendor: 'OpenAI', icon: 'OpenAI' },
+  { name: 'DeepSeek', vendor: 'DeepSeek', icon: 'DeepSeek.Color' },
+  { name: 'Qwen', vendor: 'Alibaba Cloud', icon: 'Qwen.Color' },
+  { name: 'Kimi', vendor: 'Moonshot AI', icon: 'Kimi' },
+  { name: 'GLM', vendor: 'Z.ai', icon: 'ZAI' },
 ] as const
 
 export const MODERN_CAPABILITIES = [

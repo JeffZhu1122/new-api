@@ -123,19 +123,21 @@ describe('home page style', () => {
     const list = within(heading.closest('section') as HTMLElement).getByRole(
       'list'
     )
+    // Each card: the family as a heading, its maker under it (the logo is
+    // decoration).
     expect(
       within(list)
-        .getAllByRole('listitem')
-        .map((item) => item.textContent)
+        .getAllByRole('heading', { level: 3 })
+        .map((name) => [name.textContent, name.nextElementSibling?.textContent])
     ).toEqual([
-      'LlamaMeta',
-      'MistralMistral AI',
-      'GemmaGoogle',
-      'gpt-ossOpenAI',
-      'DeepSeekDeepSeek',
-      'QwenAlibaba Cloud',
-      'KimiMoonshot AI',
-      'GLMZ.ai',
+      ['Llama', 'Meta'],
+      ['Mistral', 'Mistral AI'],
+      ['Gemma', 'Google'],
+      ['gpt-oss', 'OpenAI'],
+      ['DeepSeek', 'DeepSeek'],
+      ['Qwen', 'Alibaba Cloud'],
+      ['Kimi', 'Moonshot AI'],
+      ['GLM', 'Z.ai'],
     ])
     expect(container.textContent).not.toMatch(
       /\b(GPT|Claude|Gemini|Doubao|Anthropic|ByteDance)\b/
@@ -145,15 +147,18 @@ describe('home page style', () => {
   it('links the signed-out modern actions to sign-up and pricing', async () => {
     await renderHome({ home_page_style: 'modern' })
 
+    // Hero, platform section and closing card.
     const getStarted = await screen.findAllByRole('button', {
       name: 'Get Started',
     })
     expect(getStarted.map((el) => el.getAttribute('href'))).toEqual([
       '/sign-up',
       '/sign-up',
+      '/sign-up',
     ])
     const pricing = screen.getAllByRole('button', { name: 'View Pricing' })
     expect(pricing.map((el) => el.getAttribute('href'))).toEqual([
+      '/pricing',
       '/pricing',
       '/pricing',
     ])
@@ -165,15 +170,35 @@ describe('home page style', () => {
       server_address: 'https://api.example.com/',
     })
 
-    const quickStart = (
+    const platform = (
       await screen.findByRole('heading', {
-        name: 'From sign-up to the first request',
+        name: 'Everything between your app and the model',
       })
     ).closest('section') as HTMLElement
     expect(
-      within(quickStart).getByText(
+      within(platform).getByText(
         'curl https://api.example.com/v1/chat/completions \\'
       )
     ).toBeInTheDocument()
+  })
+
+  it('numbers the hero stages in the order the drawing shows them', async () => {
+    await renderHome({ home_page_style: 'modern' })
+
+    const hero = (
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Every major open model, behind one API.',
+      })
+    ).closest('section') as HTMLElement
+    const stages = within(hero)
+      .getAllByRole('listitem')
+      .map((stage) => stage.firstElementChild?.textContent)
+    expect(stages).toEqual([
+      '01Open models',
+      '02Gateway',
+      '03Billing',
+      '04Your app',
+    ])
   })
 })

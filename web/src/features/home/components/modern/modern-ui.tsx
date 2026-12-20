@@ -24,58 +24,98 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
-import { MODERN_ACCENTS } from '../../constants'
-import { INK_ACTION_CLASS, LINE_ACTION_CLASS } from './modern-theme'
+import {
+  ARROW_LINK_CLASS,
+  INK_PILL_CLASS,
+  LIGHT_PILL_CLASS,
+  SMOKE_PILL_CLASS,
+} from './modern-theme'
 
 type EyebrowProps = {
-  accent: number
   children: ReactNode
   className?: string
 }
 
-/** Small upper-case label with a coloured square, used above section titles. */
+/** Small upper-case label behind a square, used above titles. */
 export function Eyebrow(props: EyebrowProps) {
   return (
     <p
       className={cn(
-        'flex items-center gap-2 font-mono text-xs tracking-[0.14em] text-(--home-ink) uppercase',
+        'flex items-center gap-2.5 font-(family-name:--home-display) text-[12.5px] font-medium tracking-[0.08em] text-(--home-ink) uppercase',
         props.className
       )}
     >
-      <span
-        aria-hidden='true'
-        className={cn(
-          'size-2 shrink-0',
-          MODERN_ACCENTS[props.accent % MODERN_ACCENTS.length]
-        )}
-      />
+      <span aria-hidden='true' className='size-1.5 shrink-0 bg-current' />
       {props.children}
     </p>
   )
 }
 
-type ModernActionsProps = {
-  isAuthenticated: boolean
+type SectionTitleProps = {
+  eyebrow: string
+  title: string
+  className?: string
 }
 
-/** Primary and pricing actions shared by the hero and the closing panel. */
+/** Label and large title that open every section. */
+export function SectionTitle(props: SectionTitleProps) {
+  return (
+    <div className={props.className}>
+      <Eyebrow>{props.eyebrow}</Eyebrow>
+      <h2 className='modern-display mt-5 text-[clamp(2.25rem,4.4vw,3.5rem)] leading-[1.04] text-balance'>
+        {props.title}
+      </h2>
+    </div>
+  )
+}
+
+type ArrowLinkProps = {
+  to: string
+  children: ReactNode
+}
+
+/** Secondary action on paper: text with an arrow that nudges on hover. */
+export function ArrowLink(props: ArrowLinkProps) {
+  return (
+    <Link to={props.to} className={ARROW_LINK_CLASS}>
+      {props.children}
+      <ArrowRight
+        className='size-4 transition-transform duration-300 group-hover:translate-x-0.5'
+        aria-hidden='true'
+      />
+    </Link>
+  )
+}
+
+type ModernActionsProps = {
+  isAuthenticated: boolean
+  /** `night` on a dark card: white and smoked pills. */
+  tone: 'paper' | 'night'
+}
+
+/** Start (or console) and pricing actions shared by the page's cards. */
 export function ModernActions(props: ModernActionsProps) {
   const { t } = useTranslation()
+  const night = props.tone === 'night'
+  const start = props.isAuthenticated
+    ? { to: '/dashboard', label: t('Go to Dashboard') }
+    : { to: '/sign-up', label: t('Get Started') }
+
   return (
     <div className='flex flex-wrap items-center gap-3'>
-      {props.isAuthenticated ? (
-        <Button className={INK_ACTION_CLASS} render={<Link to='/dashboard' />}>
-          {t('Go to Dashboard')}
-          <ArrowRight className='size-4' aria-hidden='true' />
-        </Button>
-      ) : (
-        <Button className={INK_ACTION_CLASS} render={<Link to='/sign-up' />}>
-          {t('Get Started')}
-          <ArrowRight className='size-4' aria-hidden='true' />
-        </Button>
-      )}
-      <Button className={LINE_ACTION_CLASS} render={<Link to='/pricing' />}>
+      <Button
+        className={night ? LIGHT_PILL_CLASS : INK_PILL_CLASS}
+        render={<Link to={start.to} />}
+      >
+        {start.label}
+      </Button>
+      <Button
+        className={night ? SMOKE_PILL_CLASS : cn(ARROW_LINK_CLASS, 'h-11 px-3')}
+        variant={night ? 'default' : 'ghost'}
+        render={<Link to='/pricing' />}
+      >
         {t('View Pricing')}
+        {!night && <ArrowRight className='size-4' aria-hidden='true' />}
       </Button>
     </div>
   )

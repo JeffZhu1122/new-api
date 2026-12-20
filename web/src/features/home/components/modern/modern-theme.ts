@@ -19,22 +19,37 @@ For commercial licensing, please contact support@quantumnous.com
 import { cn } from '@/lib/utils'
 
 /**
- * Root class of the modern style: warm neutrals, black ink and six accents
- * (src/styles/modern.css). Wrapping the public layout, it also turns the
- * shared header's primary colour, call-to-action and glass to this palette
- * on this page only.
+ * Root class of the modern style: white paper, black ink, warm grey panels
+ * and near-black cards (src/styles/modern.css). Wrapping the public layout,
+ * it also turns the shared header's primary colour and call-to-action to
+ * this palette on this page only.
  */
 export const MODERN_THEME_CLASS = 'modern-theme'
 
-const ACTION_BASE =
-  'h-11 rounded-md px-5 font-mono text-xs font-semibold tracking-[0.12em] uppercase'
+const PILL_BASE =
+  'h-11 rounded-full px-5 text-[15px] font-medium shadow-none transition-[background-color,opacity] duration-300'
 
-export const INK_ACTION_CLASS = cn(
-  ACTION_BASE,
-  'bg-(--home-ink) text-(--home-paper) shadow-[0_10px_28px_-14px_var(--glow-color)] transition-[background-color,box-shadow] hover:bg-(--home-ink)/85 hover:shadow-[0_16px_40px_-14px_var(--glow-color)]'
+/** Ink pill: the main action on paper. */
+export const INK_PILL_CLASS = cn(
+  PILL_BASE,
+  'bg-(--home-ink) text-(--home-paper) hover:bg-(--home-ink)/85'
 )
 
-export const LINE_ACTION_CLASS = cn(
-  ACTION_BASE,
-  'border border-(--home-ink) bg-(--home-paper)/40 text-(--home-ink) backdrop-blur-sm hover:bg-(--home-ink)/5'
+/** White pill: the main action on a dark card. */
+export const LIGHT_PILL_CLASS = cn(
+  PILL_BASE,
+  'bg-white text-[#111111] hover:bg-white/85'
 )
+
+/** Smoked pill: the second action on a dark card. */
+export const SMOKE_PILL_CLASS = cn(
+  PILL_BASE,
+  'bg-white/12 text-white hover:bg-white/20'
+)
+
+/** Text link with a trailing arrow: the second action on paper. */
+export const ARROW_LINK_CLASS =
+  'group inline-flex items-center gap-1.5 text-[15px] font-medium text-(--home-ink) transition-opacity hover:opacity-70'
+
+/** The column every modern section lines up on. */
+export const MODERN_COLUMN_CLASS = 'mx-auto w-full max-w-7xl'

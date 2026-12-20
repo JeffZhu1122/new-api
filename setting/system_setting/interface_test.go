@@ -27,6 +27,13 @@ func TestValidateInterfaceOption(t *testing.T) {
 		{InterfaceHomePageStyleOptionKey, "retro", false},
 		{InterfaceChineseDisabledOptionKey, "true", true},
 		{InterfaceHomePageDisabledOptionKey, "true", true},
+		{InterfaceHomePageLinkOptionKey, "", true},
+		{InterfaceHomePageLinkOptionKey, "https://example.com", true},
+		{InterfaceHomePageLinkOptionKey, "http://example.com/start?ref=api", true},
+		{InterfaceHomePageLinkOptionKey, "example.com", false},
+		{InterfaceHomePageLinkOptionKey, "/pricing", false},
+		{InterfaceHomePageLinkOptionKey, "javascript:alert(1)", false},
+		{InterfaceHomePageLinkOptionKey, "https://", false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.key+"="+tc.value, func(t *testing.T) {
@@ -59,12 +66,14 @@ func TestInterfaceOptionsApplyThroughConfigManager(t *testing.T) {
 		"chinese_disabled":   "true",
 		"home_page_style":    HomePageStyleModern,
 		"home_page_disabled": "true",
+		"home_page_link":     "https://example.com",
 	}))
 
 	assert.Equal(t, "ja", GetInterfaceSettings().DefaultLanguage)
 	assert.True(t, IsChineseDisabled())
 	assert.Equal(t, HomePageStyleModern, EffectiveHomePageStyle())
 	assert.True(t, GetInterfaceSettings().HomePageDisabled)
+	assert.Equal(t, "https://example.com", GetInterfaceSettings().HomePageLink)
 }
 
 func TestChineseDisabledByEnvOverridesOption(t *testing.T) {

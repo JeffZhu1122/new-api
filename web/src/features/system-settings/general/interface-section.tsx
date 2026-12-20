@@ -16,7 +16,9 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslation } from 'react-i18next'
+import * as z from 'zod'
 
 import {
   Form,
@@ -25,7 +27,9 @@ import {
   FormField,
   FormItem,
   FormLabel,
+  FormMessage,
 } from '@/components/ui/form'
+import { Input } from '@/components/ui/input'
 import {
   Select,
   SelectContent,
@@ -55,18 +59,48 @@ import { useUpdateOption } from '../hooks/use-update-option'
 /** Select value for "no default language"; saved as an empty string. */
 const FOLLOW_BROWSER = 'auto'
 
-type InterfaceFormValues = {
-  interface: {
-    home_page_disabled: boolean
-    home_page_style: string
-    default_language: string
-    chinese_disabled: boolean
-  }
-}
+/**
+ * What "/" shows. Not an option of its own: `show` is the home page on,
+ * `sign_in` the home page off with no link, `link` off with a link
+ * (interface.home_page_disabled and interface.home_page_link).
+ */
+type HomePageMode = 'show' | 'sign_in' | 'link'
+
+const interfaceSchema = z.object({
+  interface: z
+    .object({
+      home_page_mode: z.enum(['show', 'sign_in', 'link']),
+      home_page_link: z.string().trim(),
+      home_page_style: z.string(),
+      default_language: z.string(),
+      chinese_disabled: z.boolean(),
+    })
+    .superRefine((value, ctx) => {
+      if (value.home_page_mode !== 'link') return
+      // The backend accepts the same: an absolute http(s) address.
+      let valid = false
+      try {
+        const url = new URL(value.home_page_link)
+        valid =
+          (url.protocol === 'http:' || url.protocol === 'https:') && !!url.host
+      } catch {
+        valid = false
+      }
+      if (valid) return
+      ctx.addIssue({
+        code: 'custom',
+        path: ['home_page_link'],
+        message: 'Enter a full address starting with http:// or https://',
+      })
+    }),
+})
+
+type InterfaceFormValues = z.infer<typeof interfaceSchema>
 
 type InterfaceSectionProps = {
   defaultValues: {
     home_page_disabled: boolean
+    home_page_link: string
     home_page_style: string
     default_language: string
     chinese_disabled: boolean
@@ -79,11 +113,19 @@ export function InterfaceSection(props: InterfaceSectionProps) {
   const updateOption = useUpdateOption()
   const chineseDisabledByEnv = status?.chinese_disabled_by_env === true
 
+  const savedLink = props.defaultValues.home_page_link
+  let savedMode: HomePageMode = 'show'
+  if (props.defaultValues.home_page_disabled) {
+    savedMode = savedLink ? 'link' : 'sign_in'
+  }
+
   const { form, handleSubmit, handleReset, isDirty, isSubmitting } =
     useSettingsForm<InterfaceFormValues>({
+      resolver: zodResolver(interfaceSchema),
       defaultValues: {
         interface: {
-          home_page_disabled: props.defaultValues.home_page_disabled,
+          home_page_mode: savedMode,
+          home_page_link: savedLink,
           home_page_style:
             props.defaultValues.home_page_style === 'modern'
               ? 'modern'
@@ -93,8 +135,32 @@ export function InterfaceSection(props: InterfaceSectionProps) {
           chinese_disabled: props.defaultValues.chinese_disabled,
         },
       },
-      onSubmit: async (_data, changedFields) => {
-        for (const [key, value] of Object.entries(changedFields)) {
+      onSubmit: async (data, changedFields) => {
+        const {
+          'interface.home_page_mode': modeChange,
+          'interface.home_page_link': linkChange,
+          ...otherFields
+        } = changedFields
+        if (modeChange !== undefined || linkChange !== undefined) {
+          // The link goes first, so "/" never leads to a half-saved choice
+          // that points at a link before it is stored.
+          const mode = data.interface.home_page_mode
+          const link = mode === 'link' ? data.interface.home_page_link : ''
+          if (link !== savedLink) {
+            await updateOption.mutateAsync({
+              key: 'interface.home_page_link',
+              value: link,
+            })
+          }
+          const disabled = mode !== 'show'
+          if (disabled !== props.defaultValues.home_page_disabled) {
+            await updateOption.mutateAsync({
+              key: 'interface.home_page_disabled',
+              value: disabled,
+            })
+          }
+        }
+        for (const [key, value] of Object.entries(otherFields)) {
           const saved =
             key === 'interface.default_language' && value === FOLLOW_BROWSER
               ? ''
@@ -115,6 +181,12 @@ export function InterfaceSection(props: InterfaceSectionProps) {
       value: language.code as string,
       label: language.label as string,
     })),
+  ]
+  const homePageMode = form.watch('interface.home_page_mode')
+  const homePageItems = [
+    { value: 'show', label: t('Show the home page') },
+    { value: 'sign_in', label: t('Open the sign-in page') },
+    { value: 'link', label: t('Go to a link') },
   ]
   const homeStyleItems = [
     { value: 'classic', label: t('Classic') },
@@ -152,19 +224,65 @@ export function InterfaceSection(props: InterfaceSectionProps) {
             <SettingsFormGrid>
               <FormField
                 control={form.control}
-                name='interface.home_page_disabled'
+                name='interface.home_page_mode'
                 render={({ field }) => (
-                  <SettingsSwitchField
-                    controlId='interface-home-page-disabled'
-                    label={t('Turn off the home page')}
-                    description={t(
-                      'The site opens on the sign-in page, and signed-in users go to the console. Model Square, Rankings and About keep their own switches under Header navigation.'
-                    )}
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                  />
+                  <FormItem>
+                    <FormLabel>{t('Home page')}</FormLabel>
+                    <Select
+                      items={homePageItems}
+                      value={field.value}
+                      onValueChange={field.onChange}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent alignItemWithTrigger={false}>
+                        <SelectGroup>
+                          {homePageItems.map((item) => (
+                            <SelectItem key={item.value} value={item.value}>
+                              {item.label}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                    <FormDescription>
+                      {t(
+                        'What the site address opens. Without the home page, signed-in users still reach the console from the sign-in page. Model Square, Rankings and About keep their own switches under Header navigation.'
+                      )}
+                    </FormDescription>
+                  </FormItem>
                 )}
               />
+
+              {homePageMode === 'link' && (
+                <FormField
+                  control={form.control}
+                  name='interface.home_page_link'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('Home page link')}</FormLabel>
+                      <FormControl>
+                        <Input
+                          {...field}
+                          inputMode='url'
+                          placeholder='https://example.com'
+                          autoComplete='off'
+                          spellCheck={false}
+                        />
+                      </FormControl>
+                      <FormDescription>
+                        {t(
+                          'Visitors to the site address go straight to this page, for example your company website. The sign-in page links its logo here too.'
+                        )}
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
 
               <FormField
                 control={form.control}

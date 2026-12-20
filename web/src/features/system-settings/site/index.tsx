@@ -42,6 +42,7 @@ const defaultSiteSettings: SiteSettings = {
   'interface.default_language': '',
   'interface.chinese_disabled': false,
   'interface.home_page_disabled': false,
+  'interface.home_page_link': '',
   'api_error.type_name': '',
 }
 

@@ -18,16 +18,18 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import type { QueryClient } from '@tanstack/react-query'
 
+import { getHomePageLink } from '@/lib/home-page-link'
 import { readCachedStatus, statusQueryOptions } from '@/lib/status-query'
 
 /**
  * Where "/" sends a visitor when the site has no home page
  * (`interface.home_page_disabled`), or null while the home page is on.
  *
- * The site then starts at sign-in, which sends a signed-in user on to the
- * console. The query string goes along, so a referral link such as `/?aff=X`
- * still records its code. A failed status read falls back to the last status
- * this browser saw.
+ * With a home page link set (`interface.home_page_link`) that is the link.
+ * Otherwise the site starts at sign-in, which sends a signed-in user on to
+ * the console; the query string goes along, so a referral link such as
+ * `/?aff=X` still records its code. A failed status read falls back to the
+ * last status this browser saw.
  */
 export async function resolveHomePageRedirect(
   queryClient: QueryClient,
@@ -37,5 +39,5 @@ export async function resolveHomePageRedirect(
     .fetchQuery(statusQueryOptions)
     .catch(() => readCachedStatus())
   if (status?.home_page_disabled !== true) return null
-  return `/sign-in${searchStr}`
+  return getHomePageLink(status) ?? `/sign-in${searchStr}`
 }

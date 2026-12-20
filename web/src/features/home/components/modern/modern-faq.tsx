@@ -26,31 +26,33 @@ import {
 } from '@/components/ui/accordion'
 
 import { MODERN_FAQ } from '../../constants'
-import { Eyebrow } from './modern-ui'
+import { MODERN_COLUMN_CLASS } from './modern-theme'
+import { SectionTitle } from './modern-ui'
 
+/** Questions as rounded grey panels that open in place. */
 export function ModernFaq() {
   const { t } = useTranslation()
 
   return (
-    <section className='px-4 pb-20 md:px-6 md:pb-28'>
-      <div className='modern-reveal mx-auto grid max-w-7xl gap-10 lg:grid-cols-[1fr_1.6fr]'>
-        <div>
-          <Eyebrow accent={5}>{t('FAQ')}</Eyebrow>
-          <h2 className='mt-4 text-3xl font-semibold tracking-[-0.02em] text-pretty text-(--home-ink) md:text-4xl'>
-            {t('Questions before you start')}
-          </h2>
-        </div>
-        <Accordion className='border-t border-(--home-line)'>
+    <section className='px-4 py-16 md:px-6 md:py-24'>
+      <div
+        className={`modern-reveal ${MODERN_COLUMN_CLASS} grid gap-10 lg:grid-cols-[1fr_1.15fr] lg:gap-16`}
+      >
+        <SectionTitle
+          eyebrow={t('FAQ')}
+          title={t('Questions before you start')}
+        />
+        <Accordion className='gap-2'>
           {MODERN_FAQ.map((item) => (
             <AccordionItem
               key={item.question}
               value={item.question}
-              className='border-b border-(--home-line)'
+              className='rounded-[20px] border-0 bg-(--home-panel) not-last:border-b-0'
             >
-              <AccordionTrigger className='py-5 text-base font-semibold text-(--home-ink) hover:no-underline'>
+              <AccordionTrigger className='px-6 py-5 text-[17px] font-medium text-(--home-ink) hover:no-underline'>
                 {t(item.question)}
               </AccordionTrigger>
-              <AccordionContent className='pb-5 leading-relaxed'>
+              <AccordionContent className='px-6 pb-6 text-[15px] leading-relaxed'>
                 {t(item.answer)}
               </AccordionContent>
             </AccordionItem>

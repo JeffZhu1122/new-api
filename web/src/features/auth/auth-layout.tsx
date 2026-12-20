@@ -17,19 +17,18 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { Link } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { BrandBackdrop } from '@/components/brand'
-import { ModernAurora } from '@/components/modern-aurora'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useStatus } from '@/hooks/use-status'
 import { useSystemConfig } from '@/hooks/use-system-config'
+import { getHomePageLink } from '@/lib/home-page-link'
 import { cn } from '@/lib/utils'
 
 import { AuthBrandPanel } from './components/auth-brand-panel'
-
-/** Open models orbiting the hub in the modern style, as on its home page. */
-const MODERN_ORBIT_LABELS = ['Llama', 'Mistral', 'DeepSeek', 'Qwen'] as const
+import { ModernAuthPanel } from './components/modern-auth-panel'
 
 type AuthLayoutProps = {
   children: React.ReactNode
@@ -39,16 +38,13 @@ export function AuthLayout({ children }: AuthLayoutProps) {
   const { t } = useTranslation()
   const { systemName, logo, loading } = useSystemConfig()
   const { status } = useStatus()
-  // The modern home page style restyles the auth screens too: its palette
-  // (src/styles/modern.css), drifting accent light behind the card, a prism
-  // line on the card and a night brand panel orbited by open models.
+  // The modern home page style restyles the auth screens too: white paper,
+  // the form without a card and the home page's near-black card as the brand
+  // panel (src/styles/modern.css).
   const modern = status?.home_page_style === 'modern'
-  // With the home page off, "/" leads back here, so the site name is not a
-  // link.
-  const homePageOff = status?.home_page_disabled === true
   const brandClassName = cn(
     'absolute start-4 top-4 z-20 flex items-center gap-2.5 sm:start-8 sm:top-8',
-    // From lg it sits on the night brand panel.
+    // From lg it sits on the dark brand panel.
     modern && 'lg:text-(--home-night-ink)'
   )
   const brand = (
@@ -74,6 +70,36 @@ export function AuthLayout({ children }: AuthLayoutProps) {
     </>
   )
 
+  // The site name leads home. With the home page off "/" leads back here,
+  // so it is plain text, unless an admin pointed "/" at a link of their own.
+  const homePageLink = getHomePageLink(status)
+  let brandLink: ReactNode = (
+    <Link
+      to='/'
+      data-slot='auth-brand'
+      className={cn(brandClassName, 'transition-opacity hover:opacity-80')}
+    >
+      {brand}
+    </Link>
+  )
+  if (homePageLink) {
+    brandLink = (
+      <a
+        href={homePageLink}
+        data-slot='auth-brand'
+        className={cn(brandClassName, 'transition-opacity hover:opacity-80')}
+      >
+        {brand}
+      </a>
+    )
+  } else if (status?.home_page_disabled === true) {
+    brandLink = (
+      <div data-slot='auth-brand' className={brandClassName}>
+        {brand}
+      </div>
+    )
+  }
+
   // DOM order is home link -> form card -> brand panel (aria-hidden
   // decoration with no controls), so the form comes first in reading and
   // focus order; the grid shows the panel on the left at lg+ and hides it
@@ -81,7 +107,8 @@ export function AuthLayout({ children }: AuthLayoutProps) {
   // From lg the page backdrop starts under the panel edge and fades in over
   // 80px (no seam in the margins around the panel), and its indigo peak sits
   // behind the card's top-right corner so the glass has colour to frost.
-  // The 480px card keeps the original 416px text measure at sm:p-8.
+  // The 480px card keeps the original 416px text measure at sm:p-8. The
+  // modern style drops the backdrop and the glass: the form sits on paper.
   return (
     <div
       className={cn(
@@ -89,45 +116,29 @@ export function AuthLayout({ children }: AuthLayoutProps) {
         modern && 'modern-theme text-foreground'
       )}
     >
-      <BrandBackdrop
-        variant='auth'
-        className='lg:start-1/2 lg:[mask-image:linear-gradient(to_right,transparent,#000_80px)] lg:[--mesh-p1:82%_26%] lg:[--mesh-s1:46%_44%] lg:[&>.brand-mesh]:opacity-100'
-      />
-      {modern && <ModernAurora variant='auth' className='lg:start-1/2' />}
-      {homePageOff ? (
-        <div data-slot='auth-brand' className={brandClassName}>
-          {brand}
-        </div>
-      ) : (
-        <Link
-          to='/'
-          data-slot='auth-brand'
-          className={cn(brandClassName, 'transition-opacity hover:opacity-80')}
-        >
-          {brand}
-        </Link>
+      {!modern && (
+        <BrandBackdrop
+          variant='auth'
+          className='lg:start-1/2 lg:[mask-image:linear-gradient(to_right,transparent,#000_80px)] lg:[--mesh-p1:82%_26%] lg:[--mesh-s1:46%_44%] lg:[&>.brand-mesh]:opacity-100'
+        />
       )}
+      {brandLink}
       <div className='relative flex items-center justify-center px-4 pt-20 pb-10 sm:px-8 lg:col-start-2 lg:row-start-1 lg:py-12'>
         <div
           data-slot='auth-card'
-          className='brand-glass brand-hairline relative flex w-full max-w-[480px] flex-col justify-center space-y-2 rounded-3xl p-4 py-6 sm:p-8 [:where(&_p)]:text-pretty'
-        >
-          {modern && (
-            <div
-              aria-hidden='true'
-              className='modern-prism absolute inset-x-10 top-0'
-            />
+          className={cn(
+            'relative flex w-full max-w-[480px] flex-col justify-center space-y-2 p-4 py-6 sm:p-8 [:where(&_p)]:text-pretty',
+            !modern && 'brand-glass brand-hairline rounded-3xl'
           )}
+        >
           {children}
         </div>
       </div>
-      <AuthBrandPanel
-        className={cn(
-          'hidden lg:col-start-1 lg:row-start-1 lg:flex',
-          modern && 'modern-night dark'
-        )}
-        orbitLabels={modern ? MODERN_ORBIT_LABELS : undefined}
-      />
+      {modern ? (
+        <ModernAuthPanel className='hidden lg:col-start-1 lg:row-start-1 lg:flex' />
+      ) : (
+        <AuthBrandPanel className='hidden lg:col-start-1 lg:row-start-1 lg:flex' />
+      )}
     </div>
   )
 }

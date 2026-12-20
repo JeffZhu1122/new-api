@@ -18,79 +18,74 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useTranslation } from 'react-i18next'
 
-import { ModernAurora } from '@/components/modern-aurora'
+import { ModernRoutingDiagram } from '@/components/modern-routing-diagram'
 import { useSystemConfig } from '@/hooks/use-system-config'
-import { cn } from '@/lib/utils'
 
-import { getDefaultStats, MODERN_ACCENTS } from '../../constants'
+import { MODERN_STAGES } from '../../constants'
 import { Eyebrow, ModernActions } from './modern-ui'
-import { RoutingDiagram } from './routing-diagram'
 
 type ModernHeroProps = {
   isAuthenticated: boolean
 }
 
+/**
+ * A near-black card just below the header, inset from the window edges:
+ * label, a very large headline, the pitch beside the actions, then the
+ * routing drawing with its numbered stages listed underneath.
+ */
 export function ModernHero(props: ModernHeroProps) {
   const { t } = useTranslation()
   const { systemName } = useSystemConfig()
-  const stats = getDefaultStats(t)
 
-  // Accent light drifts behind a frosted panel; the headline, copy and
-  // diagram rise in one after another and a prism line sits on the diagram.
   return (
-    <section className='relative isolate px-4 pt-20 md:px-6 md:pt-24'>
-      <ModernAurora variant='hero' />
-      <div className='brand-glass relative isolate mx-auto max-w-7xl overflow-hidden rounded-2xl px-6 pt-12 pb-6 md:px-12 md:pt-16'>
-        <div aria-hidden='true' className='modern-grid' />
-        <div className='grid gap-8 lg:grid-cols-[1.2fr_1fr] lg:items-end'>
+    <section className='px-2 pt-16 sm:px-4'>
+      <div className='modern-night modern-card-night dark relative isolate overflow-hidden'>
+        {/* From lg the text column is the page's 80rem column. */}
+        <div className='mx-auto max-w-[85rem] px-5 pt-10 sm:px-8 md:pt-14 lg:px-10'>
           <div className='modern-rise'>
-            <Eyebrow accent={0}>{t('AI API gateway')}</Eyebrow>
-            <h1 className='mt-5 text-[clamp(2.25rem,5vw,3.75rem)] leading-[1.08] font-semibold tracking-[-0.03em] text-pretty text-(--home-ink)'>
+            <Eyebrow className='text-(--home-night-ink)/80'>
+              {t('AI API gateway')}
+            </Eyebrow>
+            <h1 className='modern-display mt-6 text-[clamp(2.75rem,7.2vw,6rem)] leading-[0.98] text-balance'>
               {t('Every major open model,')}{' '}
-              <span className='modern-text-spectrum block pb-1'>
-                {t('behind one API.')}
-              </span>
+              <span className='block'>{t('behind one API.')}</span>
             </h1>
           </div>
-          <div className='modern-rise space-y-6 [--rise-delay:120ms]'>
-            <p className='text-base leading-relaxed text-pretty md:text-lg'>
+          <div className='modern-rise mt-8 flex flex-col gap-6 [--rise-delay:120ms] lg:flex-row lg:items-end lg:justify-between'>
+            <p className='max-w-xl text-base leading-relaxed text-pretty md:text-lg'>
               {t(
                 '{{name}} connects your apps to open models such as Llama, Mistral, DeepSeek and Qwen through one endpoint, with per-request billing and usage logs.',
                 { name: systemName }
               )}
             </p>
-            <ModernActions isAuthenticated={props.isAuthenticated} />
+            <ModernActions
+              isAuthenticated={props.isAuthenticated}
+              tone='night'
+            />
           </div>
-        </div>
 
-        <div className='modern-rise mt-12 [--rise-delay:240ms] md:mt-16'>
-          <RoutingDiagram systemName={systemName} />
-        </div>
-        <div aria-hidden='true' className='modern-prism mt-6' />
+          <div className='modern-rise mt-14 [--rise-delay:240ms] md:mt-20'>
+            <ModernRoutingDiagram systemName={systemName} />
+          </div>
 
-        <dl className='modern-rise mt-8 grid grid-cols-2 gap-3 [--rise-delay:360ms] md:grid-cols-4'>
-          {stats.map((stat, index) => (
-            <div
-              key={stat.description}
-              className='rounded-xl bg-(--home-paper)/55 px-4 py-4 ring-1 ring-(--home-line) backdrop-blur-sm md:px-5'
-            >
-              <dt className='flex items-center gap-2 text-sm text-(--home-muted)'>
-                <span
-                  aria-hidden='true'
-                  className={cn(
-                    'size-1.5 shrink-0',
-                    MODERN_ACCENTS[index % MODERN_ACCENTS.length]
-                  )}
-                />
-                {stat.description}
-              </dt>
-              <dd className='mt-1 text-3xl font-semibold tracking-tight text-(--home-ink)'>
-                {stat.value}
-                {stat.suffix}
-              </dd>
-            </div>
-          ))}
-        </dl>
+          <ol className='modern-rise mt-8 grid grid-cols-2 gap-x-6 gap-y-6 border-t border-(--home-line) pt-6 pb-10 [--rise-delay:360ms] md:grid-cols-4 md:pb-12'>
+            {MODERN_STAGES.map((stage, index) => (
+              <li key={stage.title}>
+                <p className='flex items-baseline gap-2'>
+                  <span className='font-mono text-xs text-(--home-muted)'>
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
+                  <span className='font-medium text-(--home-ink)'>
+                    {t(stage.title)}
+                  </span>
+                </p>
+                <p className='mt-1 text-sm leading-relaxed'>
+                  {t(stage.description)}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </div>
       </div>
     </section>
   )

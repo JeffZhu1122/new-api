@@ -61,6 +61,43 @@ describe('resolveHomePageRedirect', () => {
     )
   })
 
+  it('sends the visitor to the home page link when one is set', async () => {
+    client.setQueryData(STATUS_QUERY_KEY, {
+      home_page_disabled: true,
+      home_page_link: ' https://example.com/start ',
+    })
+
+    await expect(resolveHomePageRedirect(client, '?aff=AB12')).resolves.toBe(
+      'https://example.com/start'
+    )
+  })
+
+  it('keeps the home page while it is on, even with a link saved', async () => {
+    client.setQueryData(STATUS_QUERY_KEY, {
+      home_page_link: 'https://example.com',
+    })
+
+    await expect(resolveHomePageRedirect(client, '')).resolves.toBeNull()
+  })
+
+  it('falls back to sign-in for a link that is not an http address', async () => {
+    client.setQueryData(STATUS_QUERY_KEY, {
+      home_page_disabled: true,
+      home_page_link: 'javascript:alert(1)',
+    })
+
+    await expect(resolveHomePageRedirect(client, '')).resolves.toBe('/sign-in')
+  })
+
+  it("falls back to sign-in for a link to this site's own home page, which would loop", async () => {
+    client.setQueryData(STATUS_QUERY_KEY, {
+      home_page_disabled: true,
+      home_page_link: `${window.location.origin}/?ref=x`,
+    })
+
+    await expect(resolveHomePageRedirect(client, '')).resolves.toBe('/sign-in')
+  })
+
   it('with a failed status request follows the last status this browser saw', async () => {
     vi.spyOn(api, 'get').mockRejectedValue(new Error('offline'))
     window.localStorage.setItem(

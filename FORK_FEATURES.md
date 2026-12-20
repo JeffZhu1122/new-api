@@ -119,6 +119,7 @@
 | 49 | 渠道：响应中的模型名 | 与本文档同一提交 | 不设置即保持上游返回的名字（渠道级，默认不设置） | 渠道 `setting.response_model_rewrite` | 文本生成响应（Chat、Completions、Responses、Claude、Gemini，流式与非流式）发给客户端之前，把其中的模型名换成客户端请求的名字或模型映射后的名字；使用日志仍记上游返回的名字 |
 | 50 | 首页样式、默认界面语言与关闭中文 | 与本文档同一提交 | 默认经典首页、跟随浏览器语言、中文开启 | 选项 `interface.home_page_style`、`interface.default_language`、`interface.chinese_disabled`；环境变量 `DISABLE_CHINESE` | 系统设置 →「站点与品牌」→「界面」；`/api/status` 新增 4 个字段；新增「现代」内置首页；语言切换、个人设置与登录后的语言按站点规则选择 |
 | 51 | API 报错的错误类型名 | 与本文档同一提交 | 不设置即保持 `new_api_error` | 选项 `api_error.type_name` | 系统设置 →「站点与品牌」→「API 报错」；网关自己生成、返回给 API 调用方的报错里，`type` 从 `new_api_error` 换成设置的名字 |
+| 52 | 关闭首页或跳转到链接 | 与本文档同一提交 | 显示首页 | 选项 `interface.home_page_disabled`、`interface.home_page_link` | 系统设置 →「站点与品牌」→「界面」→「首页」：显示首页、打开登录页或跳转到链接；`/api/status` 新增 2 个字段 |
 
 所有功能均**默认保持上游行为**：开关默认关闭、数值默认 0、JSON 默认为空，因此把 fork 部署到现有环境不会改变任何既有请求的处理结果（第 12 节"新建默认禁用"是唯一的例外，它只影响新建和复制操作；第 17 节实时统计默认开启，但只计数，不改变请求的处理结果；它改变了使用日志页 RPM / TPM 的口径，见该节"兼容性"；第 22 节品牌主题层对默认预设直接生效，但只改变前端外观，不改变任何功能、接口与数据）。
 
@@ -3354,30 +3355,31 @@ Jev 是 TypeSafe 的决策模型（System One），不生成文字：给它一�
 - 界面语言按顺序取：访客在本浏览器自己选的 → 登录用户在个人设置里保存的 → 管理员的默认语言 → 之前检测到的语言（没设默认语言时与原来相同）→ 浏览器语言 → 英文。关闭中文时每一步都跳过中文。
   - `localStorage` 新键 `i18nextLngSource` 记录当前语言的来源：`user`（自己选的）、`default`（套用了默认语言）、无（检测到的）。管理员清空默认语言后，套用过默认语言的访客回到浏览器语言；自己选过的不受影响。
   - 根组件的 `useInterfaceLanguagePolicy` 在规则或登录用户保存的语言变化时重新选择；语言切换菜单、个人设置的语言下拉框和登录后套用保存的语言都走 `chooseInterfaceLanguage`，不提供的语言不会被选中，菜单里也不显示。
-- 「现代」首页：配色取自 shimmertech.net：
-  - 白底、暖灰面板 `#f2f1ec`、墨色 `#111`，黑底大写按钮；
-  - 红、橙、琥珀、黄绿、薄荷、蓝六种点缀色，用作小方块和步骤色条；
-  - 深色模式用同一组暖色调，放在近黑底上。
-  - 在这个页面上，公共头部的主色和「登录」按钮也换成墨色，其他页面不变。
-  - 动效与质感（参考 horizon-ai.ai 的氛围，配色不变）：
-    - 首屏背后是六种点缀色的弥散光斑，缓慢漂移；首屏、快速开始的代码框、结尾行动区是毛玻璃面板，透出后面的颜色。
-    - 标题第二行（「一个接口全部接入。」）是流动的点缀色渐变字；标题、介绍、线条图、统计数字依次淡入上浮。
-    - 线条图上有光点沿各条线流进网关、再流向「你的应用」，网关外框有脉冲，出口处的色块轮流跳动；线条图下方是一条带光晕的光谱线，有一道高光扫过。
-    - 统计数字是毛玻璃小卡片；模型系列行悬停时出现底色、色块转成菱形；平台能力面板是深色面板，带两团光晕和网格。
-    - 往下滚动时各区块淡入，步骤色条随滚动展开（只在支持滚动驱动动画的浏览器里，其他浏览器直接显示）。
-    - 系统设置了「减少动态效果」时，所有动画停止，内容直接显示。
-    - 快速开始和结尾行动区的光斑只围在面板四周，离区块边缘前就淡出，不会在页脚上方留下一条被截断的色带。
+- 「现代」首页：版式与配色仿 shimmertech.net（2026-12-21 重做，替换了原来的光斑与毛玻璃版本）：
+  - 白底、墨色 `#111111`、正文 `#4a4c48`、暖灰面板 `#f5f4f0` / `#eae8e1`。首屏和结尾行动区是圆角 28px 的近黑卡片，底部有一团柔和的白光。
+  - 按钮都是胶囊形：白底区块里是墨色胶囊加「查看定价 →」文字链接，深色卡片里是白色胶囊加半透明胶囊。
+  - 每个区块以「■ 大写小标签」开头，标题用大号 Geist 字体。Geist 是项目里已有的字体，没有新增字体包。
+  - 在这个页面上，公共头部的主色和「登录」按钮也换成墨色、去掉光晕，其他页面不变。
+  - 内容依次是：
+    - 首屏：大标题、介绍、两个按钮。下面是编号 1–4 的线条图：六个开源模型 → 网关 → 计费 → 你的应用，光点沿线流动。再下面是这四段的说明。原来的统计数字去掉了。
+    - 模型系列：暖灰面板上 8 张白卡片，每张有厂商 logo、模型名和厂商名，点击进入定价页。
+    - 平台：左边是能力列表和按钮。右边是深色的 curl 卡片，带色标和复制按钮，地址取 `server_address`，没有时用当前域名；宽屏时卡片随滚动停留。
+    - 快速开始：四张暖灰卡片，每张有编号、标题和说明。
+    - 常见问题：左边标题，右边暖灰圆角的折叠项。
+    - 结尾行动区（深色卡片，光在右下角），然后是站点名的超大字标和页脚。字标是暖灰色，宽度撑满内容区；中文字按两个字母宽计算。
+  - 动效：首屏依次淡入上浮，线条图光点流动、网关有脉冲，卡片悬停时微微上浮。往下滚动时区块淡入，只在支持滚动驱动动画的浏览器里。系统设置了「减少动态效果」时全部停止。原来的光斑、毛玻璃、光谱线和渐变字都去掉了。
+  - 深色模式：页面变成近黑，面板为深灰，文字反白。深色卡片不变。
   - 页脚只占一行：左边 logo 和站点名，右边版权行（开了用户协议、隐私政策时链接跟在版权后面），不显示「强大的 API 管理平台」简介；窄屏时上下两行、都居中。内容宽度与上面各区块对齐（`max-w-[83rem]` 加左右内边距，内容恰好是 80rem）。顶部分隔线改成普通细线，去掉底部的蓝色光晕。开了演示站点模式、要显示三栏链接时，仍用原来的多栏布局。
-- 选「现代」时，登录、注册、找回密码等认证页面（`AuthLayout`）也用同一套配色：
-  - 页面背景和卡片后面是漂移的光斑，表单卡片是毛玻璃，顶部有同样的光谱线；按钮、输入框、链接用墨色。
-  - 左侧品牌面板（宽屏才显示）是深色面板，用琥珀、红、蓝三色光晕，环绕网关的四个标签换成 Llama、Mistral、DeepSeek、Qwen（经典样式仍是 Chat、Claude、Gemini、Responses），渐变字也换成点缀色。
-  - 设置页「首页样式」的说明改为同时提到认证页面。
-  - 内容依次是：模型接入的线条图和统计数字、模型系列列表、平台能力（深色面板）、快速开始（四步和带色标的 curl 示例，地址取 `server_address`，没有时用当前域名）、常见问题、结尾行动区和原有页脚。
   - 页面上只出现开源模型，不出现闭源模型，排序是先国外、后中国大陆：
     - 线条图：Llama、Mistral、Gemma、gpt-oss、DeepSeek、Qwen。
     - 模型系列：Llama（Meta）、Mistral（Mistral AI）、Gemma（Google）、gpt-oss（OpenAI），然后是 DeepSeek、Qwen（Alibaba Cloud）、Kimi（Moonshot AI）、GLM（Z.ai）。
     - 文案不提闭源模型。介绍接口时只说兼容 OpenAI 格式的接口，指的是请求格式，不是模型。
   - 页脚不显示上游项目署名（「© 年份 New API. … Designed and developed by the project contributors.」及原项目链接）。fork 所有者称已取得 QuantumNous 的商业授权（2026-12-20）。实现是 `Footer` 新增 `showProjectAttribution`（默认 `true`），只有现代首页传 `false`。经典首页和其他页面照旧显示；填了自定义页脚时，只显示自定义内容和用户协议、隐私政策链接。
+- 选「现代」时，登录、注册、找回密码等认证页面（`AuthLayout`）也用这套样式：
+  - 表单直接放在白底上，没有毛玻璃卡片和页面背景。主按钮是墨色胶囊，去掉了渐变和光晕。
+  - 左侧品牌面板（宽屏才显示）换成首页同款的深色卡片：上方是同一张线条图，下方是小标签、大标题和介绍。整个面板对读屏隐藏，里面没有标题和可操作的元素。
+  - 经典样式的认证页面不变，品牌面板仍是环绕 Chat、Claude、Gemini、Responses 的图。
+  - 设置页「首页样式」的说明同时提到认证页面。
 
 ### 实现
 
@@ -3392,37 +3394,42 @@ Jev 是 TypeSafe 的决策模型（System One），不生成文字：给它一�
   - `language-switcher.tsx`、`language-preferences-card.tsx`、`use-auth-redirect.ts`、`routes/__root.tsx`：接入上面的规则。
   - 设置页：`system-settings/general/interface-section.tsx`，在 `site/section-registry.tsx` 注册；`use-update-option.ts` 的 status 刷新列表里加了这三个键。
   - 首页：`features/home/components/modern/*`、`constants.ts` 的 `MODERN_*` 数据，`features/home/index.tsx` 按 `home_page_style` 选择页面。
-  - 现代样式的配色与动效集中在 `src/styles/modern.css`（`index.css` 在 `brand.css` 之后引入）：
-    - `.modern-theme` 定义暖色调和六种点缀色，并把 shadcn 与 `brand.css` 的变量（背景、前景、主色、毛玻璃、光晕、渐变字等）映射到这套配色。`brand.css` 的派生变量在 body 上就算好了，所以这里把用到的派生变量都重新声明了一遍。
-    - `.modern-night.dark` 是其中的深色面板（选择器 0,3,0，压过 `brand.css` 默认深色岛屿的 0,2,1）。
-    - 效果类：`.modern-aurora`（光斑）、`.modern-grid`、`.modern-prism`（光谱线）、`.modern-text-spectrum`、`.modern-rise`、`.modern-reveal`、`.modern-grow`，以及线条图用的 `.modern-flow`、`.modern-packet`、`.modern-ping`。动画都放在 `prefers-reduced-motion: no-preference` 里。
-    - 毛玻璃面板复用 `brand-glass`，描边复用 `brand-hairline`。
+    - `modern-theme.ts`：三种胶囊按钮类（墨色、白色、半透明）和内容列宽度。
+    - `modern-ui.tsx`：`Eyebrow`（小标签）、`SectionTitle`、`ArrowLink`、`ModernActions`（「开始使用」和「查看定价」，分白底和深色两种）。
+    - `constants.ts`：去掉 `MODERN_ACCENTS`、`MODERN_ACCENT_HEX`；新增 `MODERN_STAGES`（首屏四段）；`MODERN_MODEL_FAMILIES` 加 `icon`，由 `getLobeIcon` 画 logo。
+  - 现代样式集中在 `src/styles/modern.css`（`index.css` 在 `brand.css` 之后引入）：
+    - `.modern-theme` 定义配色（纸白、暖灰面板、墨色、正文灰、近黑），并把 shadcn 与 `brand.css` 的变量（背景、前景、主色、毛玻璃、光晕等）映射到这套配色。`brand.css` 的派生变量在 body 上就算好了，所以这里把用到的派生变量都重新声明了一遍。
+    - `.modern-night.dark` 是深色卡片里的配色（选择器 0,3,0，压过 `brand.css` 默认深色岛屿的 0,2,1）。`.modern-card-night` 是卡片本身的圆角和底光，`data-light='corner'` 把光移到右下角。
+    - 其他类：`.modern-display`（大标题字体）、`.modern-wordmark`（超大字标，用容器查询按字数算字号）、`.modern-footer`，以及动效 `.modern-flow`、`.modern-packet`、`.modern-ping`、`.modern-rise`、`.modern-reveal`、`.modern-lift`。动画都放在 `prefers-reduced-motion: no-preference` 里。
+    - 认证页主按钮的胶囊圆角写在 layer 之外：共用的 `Button` 带 `rounded-*` 工具类，放在 components layer 里会被它压过。
   - `Footer` 新增两个可选参数，自定义页脚和默认页脚都生效：`contentClassName` 加在内容容器上；`layout`（`'columns'` 默认，即原来的多栏布局；`'row'` 一行布局）。`'row'` 只作用于默认页脚：品牌在左，版权、法律链接和署名（开着时）在右；演示站点模式要显示链接栏时退回多栏布局。自定义页脚 HTML 不受影响。logo 加站点名抽成了 `BrandLink`，两种布局共用。底部光晕加了 `data-slot='footer-glow'`；现代首页传 `className='modern-footer'`，`modern.css` 据此换掉分隔线、隐藏光晕。其他页面的页脚不变。
-  - `components/modern-aurora.tsx`：光斑组件 `ModernAurora`，有 `hero`、`band`、`night`、`auth` 四种布局，首页和认证页共用。
-  - 认证页：`features/auth/auth-layout.tsx` 读取 `home_page_style`，为 `modern` 时加 `modern-theme`、光斑、光谱线，品牌面板加 `modern-night dark`。`auth-brand-panel.tsx` 新增可选的 `orbitLabels`（默认仍是原来四个），没有改动认证逻辑。
+  - `components/modern-routing-diagram.tsx`：线条图 `ModernRoutingDiagram`，首页首屏和认证页品牌面板共用。原来的 `components/modern-aurora.tsx`（光斑）和 `features/home/components/modern/routing-diagram.tsx` 已删除。
+  - 认证页：`features/auth/auth-layout.tsx` 读取 `home_page_style`，为 `modern` 时加 `modern-theme`，不画页面背景，表单卡片不加毛玻璃，品牌面板换成 `features/auth/components/modern-auth-panel.tsx`。`auth-brand-panel.tsx` 恢复为上游原样（去掉了上一版加的 `orbitLabels`）。没有改动认证逻辑。
   - 标题拆成两个 key（`Every major open model,`、`behind one API.`），「首页样式」的说明换成新 key，七个语言文件同步，用脚本写入后跑了 `sync-i18n.mjs`。
-  - 七个语言文件各新增 56 个 key，用脚本写入后再跑 `sync-i18n.mjs`。`sync-i18n.mjs` 顺带把 `360` / `1000` / `10000` 三个数字键移到了最前面。`footer.newapi` 的转义保持不变。
+  - 七个语言文件各新增 56 个 key，用脚本写入后再跑 `sync-i18n.mjs`。`sync-i18n.mjs` 顺带把 `360` / `1000` / `10000` 三个数字键移到了最前面。`footer.newapi` 的转义保持不变。重做时又加了首屏四段说明的 6 个 key。
 - 没有表结构变化：三个选项存在已有的 `options` 表里。
 
 ### 已知限制
 
 - 只管网页界面。发给 AI 客户端的报错、邮件和通知仍按 `DEFAULT_LANGUAGE` 和用户保存的语言，关闭中文不影响它们。
 - 第一次访问、还没拿到 status 的访客，可能先看到浏览器语言，status 返回后才切到规则选出的语言；之后的访问直接用缓存里的语言。
-- 首屏和几个毛玻璃面板后面有漂移的光斑，模糊效果要逐帧重算，配置很低的设备上滚动可能不如经典首页顺滑；打开「减少动态效果」可以停掉动画。
-- 「现代」首页的统计数字沿用经典首页的固定文案；模型系列列表也是固定的，不读本站实际上架的模型。列表里有 Google 的 Gemma 和 OpenAI 的 gpt-oss，它们是开放权重模型，不是闭源模型。
+- 「现代」首页的模型系列列表是固定的，不读本站实际上架的模型。列表里有 Google 的 Gemma 和 OpenAI 的 gpt-oss，它们是开放权重模型，不是闭源模型。
+- 大标题用的是项目自带的 Geist，不是 shimmertech.net 的字体。Docker 构建用 `bun install --frozen-lockfile`，新增字体包要同时更新 `bun.lock`，本机没有 bun，所以没有加。
+- 手机宽度下，首屏线条图按比例缩小，图里的模型名字很小；下面的四段说明是正常字号。
 
 ### 测试
 
 - `setting/system_setting/interface_test.go`：取值校验表、经配置管理器写入三个字段、环境变量强制关闭、未知首页样式回落为经典。
 - 前端（Vitest）：
   - `i18n/languages.test.ts` 新增 10 项：检测语言保留、默认语言套用、自己选的优先、保存的语言优先于默认、清空默认后回到浏览器语言、关闭中文时跳过中文（默认语言、浏览器语言、回落英文），以及选项列表。
-  - `features/home/__tests__/home-style.test.tsx`（6 项）：
+  - `features/home/__tests__/home-style.test.tsx`（7 项）：
     - 没设样式显示经典首页；`modern` 显示新首页；
     - 现代首页页脚保留站点自己的版权行，没有上游署名链接；
-    - 模型系列只有 8 个开源模型，顺序为先国外、后中国大陆，整页不出现 GPT、Claude、Gemini、Doubao、Anthropic、ByteDance；
-    - 未登录时按钮指向 `/sign-up` 与 `/pricing`；
-    - 示例请求使用 `server_address`。
-  - `features/auth/__tests__/auth-layout.test.tsx` 新增 3 项：非现代样式不加现代主题、保留原来的四个协议标签；现代样式加上主题、深色品牌面板和对读屏隐藏的光斑；现代样式下环绕标签依次为 Llama、Mistral、DeepSeek、Qwen，不含 Claude、Gemini、GPT。
+    - 模型系列只有 8 个开源模型（逐张核对模型名和厂商名），顺序为先国外、后中国大陆，整页不出现 GPT、Claude、Gemini、Doubao、Anthropic、ByteDance；
+    - 未登录时三处按钮（首屏、平台、结尾）都指向 `/sign-up` 与 `/pricing`；
+    - 平台区块的示例请求使用 `server_address`；
+    - 首屏四段说明依次为 01 开源模型、02 网关、03 计费、04 你的应用。
+  - `features/auth/__tests__/auth-layout.test.tsx` 新增 3 项：非现代样式不加现代主题、保留原来的四个协议标签；现代样式加上主题、表单卡片没有毛玻璃、没有页面背景，品牌面板是深色卡片且对读屏隐藏；现代面板的线条图只有开源模型（Llama、Mistral、DeepSeek、Qwen 等），不含 Claude、Gemini、GPT，面板里没有标题。
   - `components/layout/components/__tests__/footer.test.tsx` 新增 7 项：关闭署名后默认页脚只剩站点版权行；带自定义页脚时只剩自定义内容；传入 `contentClassName` 时加在放 logo 和版权行的内容容器上；默认多栏布局时品牌在上、版权行在分隔线下左右分布；`layout='row'` 时品牌和版权在同一行、没有简介和分隔线；一行布局下法律链接和署名跟在版权后面；演示站点模式下一行布局退回多栏。原有「默认页脚保留署名链接」的用例不变。
   - `components/__tests__/language-switcher.test.tsx`（3 项）：中文开启时两种中文都在；关闭后菜单只剩五种语言；选择语言后记为 `user`。
   - `system-settings/general/__tests__/interface-settings.test.tsx`（2 项）：关闭中文时把中文默认语言一并改回空并保存两个键；`DISABLE_CHINESE` 时开关显示关闭且不可操作。
@@ -3430,6 +3437,7 @@ Jev 是 TypeSafe 的决策模型（System One），不生成文字：给它一�
   - Go：`gofmt -l` 无输出，`go build ./...`，`go test ./setting/system_setting/`。
   - 前端：`tsgo -b`；改动文件的 `oxlint` 与 `oxfmt`，剩下的报错都在本次没有改动的上游代码行；Vitest 跑了 i18n、home、components、system-settings、profile、auth 六个目录（57 个文件、562 项全部通过）；`rsbuild build`。
   - 动效与认证页这一轮：`tsgo -b`；改动文件 `oxlint` 无报错、`oxfmt --check` 不报改动的文件（全仓库还有 22 个上游文件格式不符，与本次无关）；Vitest 跑了 home、auth、components、system-settings、i18n（83 个文件、690 项全部通过）；`rsbuild build`。
+- ShimmerTech 风格重做这一轮（2026-12-21）：`tsgo -b`；改动文件 `oxlint` 无报错、`oxfmt --check` 通过；Vitest 跑了 home、auth、system-settings、components、hooks、lib、i18n、routes（98 个文件、826 项全部通过）；`rsbuild build`。本地端到端（SQLite 新库，内置 Chromium）：现代首页在 1440 宽浅色、深色、中文和 390 宽手机上逐段看过，手机上没有横向滚动；登录页在浅色和深色下看过，主按钮是胶囊形、没有渐变；超大字标宽度正好等于内容区。
 - 本地端到端（2026-12-20，SQLite 新库）：
   - 非法首页样式和 `zh-CN` 被拒绝；`/api/status` 输出新字段。
   - 现代首页在浅色与深色模式下显示正常，头部「登录」按钮为墨色。
@@ -3507,53 +3515,85 @@ Jev 是 TypeSafe 的决策模型（System One），不生成文字：给它一�
   - 设置 `xxx_api_error` 后重启服务，名字仍然生效。
 - 没有覆盖：MySQL / PostgreSQL（没有表结构和查询变化）；真实上游的报错（单元测试覆盖了上游 `type` 不变）；WebSocket（Realtime、Responses）的报错，它们同样走 `ToOpenAIError`。
 
-## 52. 关闭首页
+## 52. 关闭首页或跳转到链接
 
-上游的站点总有一个公开首页，「顶部导航」里的「主页」开关只能隐藏导航项，访问 `/` 仍然显示首页。这一节让管理员把首页整个关掉，网站从登录页开始。
+上游的站点总有一个公开首页，「顶部导航」里的「主页」开关只能隐藏导航项，访问 `/` 仍然显示首页。这一节让管理员把首页关掉，网站从登录页开始，或者把站点地址转到另一个网址（例如公司官网）。
 
 ### 行为
 
-- 系统设置 →「站点与品牌」→「界面」→「关闭首页」，存为选项 `interface.home_page_disabled`（默认关，即保留首页，与原来相同）。打开后：
-  - 访问 `/` 跳到 `/sign-in`；已登录的用户再由登录页送进控制台（登录页本来就会这样做）。
+- 系统设置 →「站点与品牌」→「界面」→「首页」，三个选项：
+  - 「显示首页」（默认，与原来相同）。
+  - 「打开登录页」：访问 `/` 跳到 `/sign-in`。
+  - 「跳转到链接」：下面出现「首页链接」输入框，访问 `/` 直接跳到这个网址。
+- 存储用两个选项：`interface.home_page_disabled`（布尔）和 `interface.home_page_link`（字符串）。首页关闭且链接有效时是「跳转到链接」，关闭但没有链接时是「打开登录页」。
+- 「打开登录页」：
+  - 已登录的用户再由登录页送进控制台（登录页本来就会这样做）。
   - 查询串一起带过去，例如 `/?aff=X` 跳到 `/sign-in?aff=X`，邀请码照常记下。
-  - 公共页头（模型广场、排行榜、关于等页面）不再显示「主页」。
   - 登录、注册等认证页面左上角的 logo 和站点名不再是链接（点了只会回到登录页）。
+- 「跳转到链接」：
+  - 链接必须是以 `http://` 或 `https://` 开头的完整网址。设置页和后端各校验一次：设置页提示「请输入以 http:// 或 https:// 开头的完整地址」，后端返回 `URL must start with http:// or https://`。
+  - 跳转用整页替换（`location.replace`），浏览器「后退」不会回到 `/`。查询串不带过去，链接保存成什么就跳到什么（去掉首尾空格）。
+  - 邀请链接是 `/sign-up?aff=…`，不经过 `/`，不受影响。
+  - 认证页面左上角的 logo 和站点名链接到这个网址。
+  - 链接指向本站自己的首页（同一域名的 `/`，带不带查询串）会造成循环，此时按「打开登录页」处理。链接不是 http(s) 网址时（数据库被手工写入）也按「打开登录页」处理。
+  - 从「跳转到链接」改回其他选项并保存时，链接一并清空。
+- 首页关闭时（两种模式都一样）：
+  - 公共页头（模型广场、排行榜、关于等页面）不再显示「主页」。
   - 控制台页头的 logo 改为链接到控制台，读屏名称是「返回控制台」。
   - 「首页样式」仍然生效：选「现代」时认证页面用现代风格。「系统信息」里的首页内容不再显示。
-- 模型广场、排行榜、关于页不受这个开关影响，仍由「顶部导航」里各自的开关（启用、需要登录）控制。
-- `/api/status` 新增 `home_page_disabled`。保存后前端刷新 status，不用重新加载页面。
+- 模型广场、排行榜、关于页不受这个设置影响，仍由「顶部导航」里各自的开关（启用、需要登录）控制。
+- `/api/status` 新增 `home_page_disabled`、`home_page_link`。保存后前端刷新 status，不用重新加载页面。
 
 ### 实现
 
-- 后端：`setting/system_setting/interface.go` 的 `InterfaceSettings` 加 `HomePageDisabled`（`home_page_disabled`），常量 `InterfaceHomePageDisabledOptionKey`；`controller/misc.go` 的 status 输出这个字段。走已有的 `interface` 配置，没有表结构变化。
+- 后端：
+  - `setting/system_setting/interface.go`：`InterfaceSettings` 加 `HomePageDisabled`（`home_page_disabled`）和 `HomePageLink`（`home_page_link`），常量 `InterfaceHomePageDisabledOptionKey`、`InterfaceHomePageLinkOptionKey`。
+  - `ValidateInterfaceOption` 对链接：空值可以；否则用 `url.Parse` 解析，必须是 http 或 https 且有主机名。提示文案复用已有的 `URL must start with http:// or https://`，七个语言里都有。
+  - `controller/misc.go` 的 status 输出这两个字段。
+  - 走已有的 `interface` 配置，没有表结构变化。
 - 前端：
-  - `features/home/lib/home-page-off.ts`：`resolveHomePageRedirect` 用 `fetchQuery(statusQueryOptions)` 读 status，首页关闭时返回 `/sign-in` 加原查询串；读取失败时按本浏览器上次保存的 status 判断，没有就保留首页。
-  - `routes/index.tsx` 的 `beforeLoad` 调用它并 `redirect`（`replace`）。
-  - `hooks/use-top-nav-links.ts` 在首页关闭时去掉「主页」；`features/auth/auth-layout.tsx` 把品牌区换成不带链接的 `div`；`components/layout/components/system-brand.tsx` 的 inline 品牌链接改到 `/dashboard`，文案复用已有的 `Back to Dashboard`。
-  - `system-settings/general/interface-section.tsx` 加开关（`SettingsSwitchField`），`types.ts`、`site/index.tsx`、`site/section-registry.tsx`、`hooks/use-update-option.ts` 加字段、默认值和保存后刷新 status。
-  - 七个语言文件各 2 个 key，用脚本写入后跑 `sync-i18n.mjs`。
+  - `lib/home-page-link.ts`：`getHomePageLink(status)` 在首页关闭时返回可用的链接，否则返回 `null`。它负责 http(s) 检查和本站首页的循环检查。
+  - `features/home/lib/home-page-off.ts`：`resolveHomePageRedirect` 用 `fetchQuery(statusQueryOptions)` 读 status。首页关闭时返回链接，没有链接时返回 `/sign-in` 加原查询串。读取失败时按本浏览器上次保存的 status 判断，没有就保留首页。
+  - `routes/index.tsx` 的 `beforeLoad` 调用它并 `redirect`（`replace`）。目标是完整网址时，TanStack Router 做整页跳转。
+  - `hooks/use-top-nav-links.ts` 在首页关闭时去掉「主页」。
+  - `features/auth/auth-layout.tsx` 的品牌区：有链接时是指向链接的 `<a>`，只关闭首页时是不带链接的 `div`，否则是到 `/` 的 `Link`。
+  - `components/layout/components/system-brand.tsx` 的 inline 品牌链接改到 `/dashboard`，文案复用已有的 `Back to Dashboard`。
+  - `system-settings/general/interface-section.tsx`：
+    - 表单里的 `home_page_mode`（`show` / `sign_in` / `link`）只在表单里，不存储，由两个选项推出来。
+    - Zod 在选「跳转到链接」时要求有效的 http(s) 网址。
+    - 保存时先写链接、再写开关。从「显示首页」改成「跳转到链接」时，中途不会短暂变成「打开登录页」。
+  - `types.ts`、`site/index.tsx`、`site/section-registry.tsx`、`hooks/use-update-option.ts` 加字段、默认值和保存后刷新 status。
+  - 七个语言文件：去掉了上一版「关闭首页」开关的 2 个 key，新增 7 个 key，用脚本写入后跑 `sync-i18n.mjs`。
 
 ### 已知限制
 
-- 跳转在前端完成：服务端对 `/` 仍返回前端页面，不做 302。
-- 错误页上的「返回主页」按钮仍指向 `/`，首页关闭时会经登录页回到登录页或控制台。
+- 跳转在前端完成：服务端对 `/` 仍返回前端页面，不做 302。「跳转到链接」时，访客先加载前端，读到 status 后再离开，比服务端跳转慢一点；不执行 JavaScript 的爬虫看到的是空的前端页面。
+- 错误页上的「返回主页」按钮仍指向 `/`，首页关闭时会经登录页回到登录页或控制台，或者跳到链接。
 - 公共页头的 logo 仍链接到 `/`，效果同上。
 
 ### 测试
 
-- `setting/system_setting/interface_test.go`：取值校验表加一项；经配置管理器写入 `home_page_disabled=true` 后读到开启。
-- `web/src/features/home/__tests__/home-page-off.test.ts`（5 项）：首页开启时不跳转；关闭时跳到登录页；查询串带到登录页；status 读取失败时按保存的 status 跳转；读取失败且没有保存的 status 时保留首页。
+- `setting/system_setting/interface_test.go`：
+  - 取值校验表加了开关和链接：空链接、https、带查询串的 http 可以；`example.com`、`/pricing`、`javascript:alert(1)`、`https://` 被拒绝。
+  - 经配置管理器写入 `home_page_disabled=true` 和 `home_page_link` 后读到这两个值。
+- `web/src/features/home/__tests__/home-page-off.test.ts`（9 项）：
+  - 首页开启时不跳转；关闭时跳到登录页；查询串带到登录页。
+  - 有链接时跳到链接（去掉首尾空格、不带查询串）；首页开启时即使存了链接也不跳转。
+  - `javascript:` 链接回落到登录页；指向本站 `/?ref=x` 的链接回落到登录页。
+  - status 读取失败时按保存的 status 跳转；读取失败且没有保存的 status 时保留首页。
 - `web/src/hooks/__tests__/use-top-nav-links.test.tsx`（2 项）：首页开启时第一项是「主页」；关闭时没有「主页」。
-- `web/src/features/auth/__tests__/auth-layout.test.tsx` 新增 1 项：首页关闭时显示 logo 和站点名，但不是链接。
+- `web/src/features/auth/__tests__/auth-layout.test.tsx` 新增 2 项：首页关闭时显示 logo 和站点名，但不是链接；设置了链接时，logo 和站点名链接到它。
 - `web/src/components/layout/components/__tests__/system-brand.test.tsx`（2 项）：首页开启时链接到 `/`；关闭时链接到 `/dashboard`，名称是「返回控制台」。
-- `web/src/features/system-settings/general/__tests__/interface-settings.test.tsx` 新增 1 项：打开「关闭首页」后保存，只提交这一个选项。
+- `web/src/features/system-settings/general/__tests__/interface-settings.test.tsx` 新增 4 项：
+  - 选「打开登录页」保存，只提交 `home_page_disabled=true`；
+  - 选「跳转到链接」并填写，先保存去掉空格的链接、再保存开关；
+  - 链接无效时显示提示、`aria-invalid`，不保存；
+  - 已有链接时改回「显示首页」，先清空链接、再关掉开关。
 - 已运行：
   - Go：`gofmt -l` 无输出；`go build ./...`；`go vet` 与 `go test`（`./setting/...`、`./controller/`）。
-  - 前端：`tsgo -b`；改动文件的 `oxlint` 与 `oxfmt`；Vitest 跑了 home、auth、components、hooks、lib、system-settings、i18n（98 个文件、817 项全部通过）；`rsbuild build`。
+  - 前端：`tsgo -b`；改动文件的 `oxlint` 与 `oxfmt`；Vitest 跑了 home、auth、system-settings、components、hooks、lib、i18n、routes（98 个文件、826 项全部通过）；`rsbuild build`。
 - 本地端到端（2026-12-21，SQLite 新库，内置 Chromium，1440 宽）：
-  - 通过接口打开后，`/api/status` 的 `home_page_disabled` 为 `true`。
-  - 未登录访问 `/?aff=TEST1`：跳到 `/sign-in?aff=TEST1`，`localStorage` 里记下了 `aff`，站点名不是链接。
-  - 模型广场页的公共页头没有「主页」。
-  - 在登录页登录后进入控制台；再访问 `/` 回到控制台；控制台页头 logo 指向 `/dashboard`，名称「返回控制台」，导航里没有「主页」。
-  - 在设置页看到开关为开启；关掉并保存后，`/api/status` 变为 `false`，访问 `/` 显示首页。
-- 没有覆盖：MySQL / PostgreSQL（没有表结构和查询变化）；手机宽度下的登录页（只改了品牌区是否为链接，样式不变）；Safari、Firefox。
+  - 只开关时：未登录访问 `/?aff=TEST1` 跳到 `/sign-in?aff=TEST1`，`localStorage` 里记下了 `aff`，站点名不是链接；模型广场页的公共页头没有「主页」；登录后进入控制台，再访问 `/` 回到控制台，控制台页头 logo 指向 `/dashboard`。
+  - 跳转到链接：通过接口写入 `example.com`、`javascript:alert(1)` 被拒绝。在设置页选「跳转到链接」，填 `example.com/start` 保存时显示提示、没有保存；填 `https://example.com/start` 保存成功，`/api/status` 两个字段都对；访问 `/?aff=TEST` 直接到了 `https://example.com/start`；未登录时登录页 logo 指向链接。
+  - 清空链接后（只关闭首页），未登录访问 `/?aff=TEST` 跳到 `/sign-in?aff=TEST`，logo 不是链接。
+- 没有覆盖：MySQL / PostgreSQL（没有表结构和查询变化）；Safari、Firefox。

@@ -36,6 +36,7 @@ import { InterfaceSection } from '../interface-section'
 
 type Defaults = {
   home_page_disabled: boolean
+  home_page_link: string
   home_page_style: string
   default_language: string
   chinese_disabled: boolean
@@ -89,6 +90,7 @@ test('turning Chinese off clears a Chinese default language and saves both', asy
   const user = userEvent.setup()
   const toggle = await renderSection({
     home_page_disabled: false,
+    home_page_link: '',
     home_page_style: 'classic',
     default_language: 'zhCN',
     chinese_disabled: false,
@@ -118,6 +120,7 @@ test('DISABLE_CHINESE shows Chinese as off and locks the switch', async () => {
   const toggle = await renderSection(
     {
       home_page_disabled: false,
+      home_page_link: '',
       home_page_style: 'classic',
       default_language: '',
       chinese_disabled: false,
@@ -132,18 +135,28 @@ test('DISABLE_CHINESE shows Chinese as off and locks the switch', async () => {
   ).toBeInTheDocument()
 })
 
-test('turning the home page off saves only that option', async () => {
+async function chooseHomePage(
+  user: ReturnType<typeof userEvent.setup>,
+  option: string
+) {
+  await user.click(screen.getByRole('combobox', { name: 'Home page' }))
+  await user.click(await screen.findByRole('option', { name: option }))
+}
+
+test('opening the sign-in page turns the home page off and saves only that option', async () => {
   const user = userEvent.setup()
   await renderSection({
     home_page_disabled: false,
+    home_page_link: '',
     home_page_style: 'modern',
     default_language: '',
     chinese_disabled: false,
   })
 
-  const toggle = screen.getByRole('switch', { name: 'Turn off the home page' })
-  await user.click(toggle)
-  expect(toggle).toBeChecked()
+  await chooseHomePage(user, 'Open the sign-in page')
+  expect(
+    screen.queryByRole('textbox', { name: 'Home page link' })
+  ).not.toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Save Changes' }))
 
   await waitFor(() =>
@@ -153,4 +166,78 @@ test('turning the home page off saves only that option', async () => {
     })
   )
   expect(api.put).toHaveBeenCalledTimes(1)
+})
+
+test('going to a link saves the link, then turns the home page off', async () => {
+  const user = userEvent.setup()
+  await renderSection({
+    home_page_disabled: false,
+    home_page_link: '',
+    home_page_style: 'modern',
+    default_language: '',
+    chinese_disabled: false,
+  })
+
+  await chooseHomePage(user, 'Go to a link')
+  await user.type(
+    screen.getByRole('textbox', { name: 'Home page link' }),
+    ' https://example.com/start '
+  )
+  await user.click(screen.getByRole('button', { name: 'Save Changes' }))
+
+  await waitFor(() => expect(api.put).toHaveBeenCalledTimes(2))
+  expect(vi.mocked(api.put).mock.calls).toEqual([
+    [
+      '/api/option/',
+      { key: 'interface.home_page_link', value: 'https://example.com/start' },
+    ],
+    ['/api/option/', { key: 'interface.home_page_disabled', value: true }],
+  ])
+})
+
+test('a link that is not an http address is refused before saving', async () => {
+  const user = userEvent.setup()
+  await renderSection({
+    home_page_disabled: false,
+    home_page_link: '',
+    home_page_style: 'modern',
+    default_language: '',
+    chinese_disabled: false,
+  })
+
+  await chooseHomePage(user, 'Go to a link')
+  const link = screen.getByRole('textbox', { name: 'Home page link' })
+  await user.type(link, 'example.com')
+  await user.click(screen.getByRole('button', { name: 'Save Changes' }))
+
+  expect(
+    await screen.findByText(
+      'Enter a full address starting with http:// or https://'
+    )
+  ).toBeInTheDocument()
+  expect(link).toHaveAttribute('aria-invalid', 'true')
+  expect(api.put).not.toHaveBeenCalled()
+})
+
+test('a saved link shows as going to a link, and showing the home page clears it', async () => {
+  const user = userEvent.setup()
+  await renderSection({
+    home_page_disabled: true,
+    home_page_link: 'https://example.com',
+    home_page_style: 'modern',
+    default_language: '',
+    chinese_disabled: false,
+  })
+
+  expect(screen.getByRole('textbox', { name: 'Home page link' })).toHaveValue(
+    'https://example.com'
+  )
+  await chooseHomePage(user, 'Show the home page')
+  await user.click(screen.getByRole('button', { name: 'Save Changes' }))
+
+  await waitFor(() => expect(api.put).toHaveBeenCalledTimes(2))
+  expect(vi.mocked(api.put).mock.calls).toEqual([
+    ['/api/option/', { key: 'interface.home_page_link', value: '' }],
+    ['/api/option/', { key: 'interface.home_page_disabled', value: false }],
+  ])
 })

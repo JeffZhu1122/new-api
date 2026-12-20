@@ -20,13 +20,18 @@ For commercial licensing, please contact support@quantumnous.com
  * Modern style: the "modern" value of interface.home_page_style.
  * Imported once from index.css AFTER brand.css.
  *
+ * White paper, black ink, warm grey panels and near-black rounded cards with
+ * a soft light at their foot; one display face set tight, pill buttons and
+ * small upper-case labels behind a square.
+ *
  *  .modern-theme              root of the modern home page, and of AuthLayout
- *                             when the style is on: warm neutrals, black ink
- *                             and six accents, mapped onto the shadcn and
- *                             brand tokens so shared components follow.
- *  .modern-night.dark         a dark panel inside it (home "Platform" panel,
- *                             auth brand panel). The `dark` class turns on the
- *                             dark variants; 0,3,0 beats brand.css B4 (0,2,1).
+ *                             when the style is on. Maps the palette onto the
+ *                             shadcn and brand tokens so shared components
+ *                             (header, buttons, inputs) follow.
+ *  .modern-night.dark         a dark card inside it (home hero, platform
+ *                             code, closing card; auth panel). The `dark`
+ *                             class turns on the dark variants; 0,3,0 beats
+ *                             brand.css B4 (0,2,1).
  *
  * brand.css resolves its var()-derived tokens on body, so the rules below
  * re-declare every derived token whose inputs change in these scopes.
@@ -35,58 +40,49 @@ For commercial licensing, please contact support@quantumnous.com
 /* ── Palette ──────────────────────────────────────────────────────────── */
 .modern-theme {
   --home-paper: #ffffff;
-  --home-panel: #f2f1ec;
+  --home-panel: #f5f4f0;
+  --home-panel-deep: #eae8e1;
   --home-ink: #111111;
-  --home-body: #3f3f3f;
-  --home-muted: #6f6a63;
-  --home-line: rgb(17 17 17 / 0.12);
-  --home-night: #111111;
-  --home-night-ink: #ede8de;
-  --home-night-muted: #a29d95;
-  --home-night-line: rgb(237 232 222 / 0.14);
+  --home-body: #4a4c48;
+  --home-muted: #74776f;
+  --home-line: rgb(17 17 17 / 0.1);
+  --home-night: #0f1011;
+  --home-night-ink: #ffffff;
+  --home-night-body: rgb(255 255 255 / 0.66);
+  --home-night-muted: rgb(255 255 255 / 0.5);
+  --home-night-line: rgb(255 255 255 / 0.12);
+  /* Colours of the tokens that run through the hero diagram. */
   --home-accent-1: #d9534f;
   --home-accent-2: #ea8a00;
   --home-accent-3: #f0b62a;
   --home-accent-4: #8fcf1f;
   --home-accent-5: #7dcf9c;
   --home-accent-6: #1c97c1;
-  /* Gradient text stops: darker accents, at least 4:1 on paper and panel. */
-  --home-text-1: #c43d39;
-  --home-text-2: #b86a00;
-  --home-text-3: #4f8a14;
-  --home-text-4: #13759a;
-  --aurora-alpha: 38%;
+  --home-display: 'Geist Variable', 'Geist', var(--font-ui-sans), sans-serif;
+  --home-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .dark .modern-theme {
-  --home-paper: #0a0a0a;
-  --home-panel: #161614;
-  --home-ink: #ede8de;
-  --home-body: #cdc8be;
-  --home-muted: #97928a;
-  --home-line: rgb(237 232 222 / 0.14);
-  --home-night: #1c1c1a;
-  --home-text-1: #ef6a64;
-  --home-text-2: #f2a227;
-  --home-text-3: #a3dc3c;
-  --home-text-4: #3cb6de;
-  --aurora-alpha: 22%;
+  --home-paper: #0b0b0c;
+  --home-panel: #161618;
+  --home-panel-deep: #1f1f22;
+  --home-ink: #f3f2ee;
+  --home-body: #c4c3bd;
+  --home-muted: #8f918a;
+  --home-line: rgb(255 255 255 / 0.1);
+  --home-night: #151618;
 }
 
-/* Inside a night panel the panel colours take the place of the page ones. */
+/* Inside a dark card the card colours take the place of the page ones. */
 .modern-theme .modern-night.dark {
   color-scheme: dark;
   --home-paper: var(--home-night);
-  --home-panel: color-mix(in oklch, var(--home-night) 88%, white);
+  --home-panel: rgb(255 255 255 / 0.07);
+  --home-panel-deep: rgb(255 255 255 / 0.12);
   --home-ink: var(--home-night-ink);
-  --home-body: var(--home-night-muted);
+  --home-body: var(--home-night-body);
   --home-muted: var(--home-night-muted);
   --home-line: var(--home-night-line);
-  --home-text-1: #ef6a64;
-  --home-text-2: #f2a227;
-  --home-text-3: #a3dc3c;
-  --home-text-4: #3cb6de;
-  --aurora-alpha: 30%;
 }
 
 /* ── Tokens derived from the palette (light, dark and night alike) ────── */
@@ -109,79 +105,45 @@ For commercial licensing, please contact support@quantumnous.com
   --accent-foreground: var(--home-ink);
   --border: var(--home-line);
   --input: color-mix(in oklch, var(--home-ink) 16%, transparent);
-  --ring: color-mix(in oklch, var(--home-accent-6) 70%, transparent);
+  --ring: color-mix(in oklch, var(--home-ink) 40%, transparent);
 
-  /* brand layer: amber, red and blue stops */
-  --brand-a: var(--home-accent-2);
-  --brand-b: var(--home-accent-1);
-  --brand-c: var(--home-accent-6);
+  /* brand layer: monochrome, flat, no glow */
+  --brand-a: var(--home-ink);
+  --brand-b: var(--home-ink);
+  --brand-c: var(--home-ink);
   --cta-from: var(--home-ink);
   --cta-to: var(--home-ink);
   --cta-foreground: var(--home-paper);
-  --glow-color: color-mix(in oklch, var(--home-accent-2) 40%, transparent);
-  --glow-cta:
-    0 0 0 1px color-mix(in oklch, var(--home-ink) 30%, transparent),
-    0 10px 28px -14px var(--glow-color);
-  --glow-cta-hover:
-    0 0 0 1px color-mix(in oklch, var(--home-ink) 45%, transparent),
-    0 16px 40px -14px var(--glow-color);
-  --text-aurora-1: var(--home-text-1);
-  --text-aurora-2: var(--home-text-2);
-  --text-aurora-3: var(--home-text-4);
-  --tick-from: var(--home-accent-6);
+  --glow-color: transparent;
+  --glow-cta: 0 0 #0000;
+  --glow-cta-hover: 0 0 #0000;
+  --text-aurora-1: var(--home-ink);
+  --text-aurora-2: var(--home-ink);
+  --text-aurora-3: var(--home-ink);
+  --tick-from: var(--home-ink);
 
-  --hairline: color-mix(in oklch, var(--home-ink) 8%, transparent);
-  --hairline-strong: color-mix(in oklch, var(--home-ink) 14%, transparent);
-  --hairline-accent: color-mix(in oklch, var(--home-accent-2) 50%, transparent);
+  --hairline: var(--home-line);
+  --hairline-strong: color-mix(in oklch, var(--home-ink) 16%, transparent);
+  --hairline-accent: var(--home-line);
   --grid-line: color-mix(in oklch, var(--home-ink) 6%, transparent);
-  --dot-color: color-mix(in oklch, var(--home-ink) 11%, transparent);
-  --ripple-color: color-mix(in oklch, var(--home-accent-2) 28%, transparent);
+  --dot-color: color-mix(in oklch, var(--home-ink) 10%, transparent);
+  --ripple-color: transparent;
 
-  --surface-sheen: color-mix(in oklch, var(--home-accent-2) 4%, transparent);
-  --glass-bg: color-mix(in oklch, var(--home-panel) 52%, transparent);
-  --glass-bg-strong: color-mix(in oklch, var(--home-paper) 84%, transparent);
-  --glass-bg-solid: var(--home-panel);
-  --glass-blur: 24px;
-  --glass-border: color-mix(in oklch, var(--home-ink) 9%, transparent);
-  --glass-highlight: rgb(255 255 255 / 0.75);
-  --glass-shadow:
-    0 1px 2px rgb(17 17 17 / 0.05), 0 24px 56px -28px rgb(64 44 12 / 0.28);
-  --card-elevation: 0 1px 2px rgb(17 17 17 / 0.05);
-  --panel-shadow: rgb(64 44 12 / 0.16);
+  --surface-sheen: transparent;
+  --glass-bg: color-mix(in oklch, var(--home-paper) 88%, transparent);
+  --glass-bg-strong: color-mix(in oklch, var(--home-paper) 88%, transparent);
+  --glass-bg-solid: var(--home-paper);
+  --glass-blur: 16px;
+  --glass-border: transparent;
+  --glass-highlight: transparent;
+  --glass-shadow: 0 0 #0000;
+  --card-elevation: 0 0 #0000;
+  --panel-shadow: rgb(17 17 17 / 0.08);
 
-  --mesh-1: color-mix(in oklch, var(--brand-a) 24%, transparent);
-  --mesh-2: color-mix(in oklch, var(--brand-b) 16%, transparent);
-  --mesh-3: color-mix(in oklch, var(--brand-c) 20%, transparent);
-  --mesh-dawn: color-mix(in oklch, var(--brand-a) 10%, transparent);
-
-  --home-spectrum: linear-gradient(
-    90deg,
-    transparent,
-    var(--home-accent-1) 10%,
-    var(--home-accent-2) 26%,
-    var(--home-accent-3) 42%,
-    var(--home-accent-4) 58%,
-    var(--home-accent-5) 74%,
-    var(--home-accent-6) 90%,
-    transparent
-  );
-}
-
-/* Dark structure: the dark page and every night panel. */
-.dark .modern-theme,
-.modern-theme .modern-night.dark {
-  --surface-sheen: rgb(255 255 255 / 0.03);
-  --glass-bg: color-mix(in oklch, var(--home-panel) 56%, transparent);
-  --glass-highlight: rgb(255 255 255 / 0.07);
-  --glass-border: rgb(255 255 255 / 0.09);
-  --glass-shadow: 0 28px 70px -28px rgb(0 0 0 / 0.7);
-  --card-elevation: 0 1px 2px rgb(0 0 0 / 0.3);
-  --panel-shadow: rgb(0 0 0 / 0.5);
-  --mesh-1: color-mix(in oklch, var(--brand-a) 30%, transparent);
-  --mesh-2: color-mix(in oklch, var(--brand-b) 22%, transparent);
-  --mesh-3: color-mix(in oklch, var(--brand-c) 28%, transparent);
-  --mesh-dawn: color-mix(in oklch, var(--brand-a) 14%, transparent);
-  --noise-opacity: 0.05;
+  --mesh-1: transparent;
+  --mesh-2: transparent;
+  --mesh-3: transparent;
+  --mesh-dawn: transparent;
 }
 
 /* ════════════════════════════════════════════════════════════════════════
@@ -193,194 +155,64 @@ For commercial licensing, please contact support@quantumnous.com
     color: var(--home-body);
   }
   .modern-theme .modern-night.dark {
+    color: var(--home-body);
+  }
+
+  /* Display face for headlines and labels, set tight. */
+  .modern-display {
+    font-family: var(--home-display);
+    font-weight: 500;
+    letter-spacing: -0.035em;
     color: var(--home-ink);
   }
 
-  /* ── Drifting aurora (<ModernAurora>): soft accent light behind glass ──
-   * Parent must be a stacking context (`relative isolate`). Radial
-   * falloff, no filter: blur(); the blobs move with transform only. */
-  .modern-aurora {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    overflow: hidden;
-    pointer-events: none;
-    contain: layout paint style;
-    -webkit-mask-image: var(
-      --aurora-mask,
-      linear-gradient(to bottom, #000 65%, transparent)
-    );
-    mask-image: var(
-      --aurora-mask,
-      linear-gradient(to bottom, #000 65%, transparent)
-    );
+  /* ── Near-black card with a soft light at its foot ── */
+  .modern-card-night {
+    border-radius: 28px;
+    background-color: var(--home-night);
+    background-image:
+      radial-gradient(
+        60% 34% at 50% 82%,
+        rgb(255 255 255 / 0.15) 0%,
+        rgb(255 255 255 / 0.05) 48%,
+        transparent 78%
+      ),
+      linear-gradient(#08090a, #131416);
   }
-  .modern-aurora > span {
-    position: absolute;
-    left: var(--x);
-    top: var(--y);
-    width: var(--d);
-    aspect-ratio: 1;
-    translate: -50% -50%;
-    border-radius: 9999px;
-    background: radial-gradient(
-      closest-side,
-      color-mix(in oklch, var(--c) var(--aurora-alpha), transparent),
-      transparent
-    );
+  /* The closing card: the light sits off the bottom-right corner. */
+  .modern-card-night[data-light='corner'] {
+    background-image:
+      radial-gradient(
+        60% 90% at 78% 110%,
+        rgb(255 255 255 / 0.13) 0%,
+        rgb(255 255 255 / 0.04) 46%,
+        transparent 74%
+      ),
+      linear-gradient(#0c0d0e, #141517);
   }
-
-  /* hero: the six accents in a loose arc across the top of the page */
-  [data-modern-aurora='hero'] > span:nth-child(1) {
-    --c: var(--home-accent-1);
-    --x: 4%;
-    --y: 26%;
-    --d: 46vmax;
-    --dx: 7vw;
-    --dy: 6vh;
-    --t: 26s;
-  }
-  [data-modern-aurora='hero'] > span:nth-child(2) {
-    --c: var(--home-accent-2);
-    --x: 24%;
-    --y: 8%;
-    --d: 40vmax;
-    --dx: -5vw;
-    --dy: 8vh;
-    --t: 31s;
-  }
-  [data-modern-aurora='hero'] > span:nth-child(3) {
-    --c: var(--home-accent-3);
-    --x: 44%;
-    --y: 34%;
-    --d: 36vmax;
-    --dx: 6vw;
-    --dy: -6vh;
-    --t: 23s;
-  }
-  [data-modern-aurora='hero'] > span:nth-child(4) {
-    --c: var(--home-accent-4);
-    --x: 62%;
-    --y: 6%;
-    --d: 38vmax;
-    --dx: -7vw;
-    --dy: 7vh;
-    --t: 29s;
-  }
-  [data-modern-aurora='hero'] > span:nth-child(5) {
-    --c: var(--home-accent-5);
-    --x: 80%;
-    --y: 32%;
-    --d: 40vmax;
-    --dx: 5vw;
-    --dy: -7vh;
-    --t: 25s;
-  }
-  [data-modern-aurora='hero'] > span:nth-child(6) {
-    --c: var(--home-accent-6);
-    --x: 98%;
-    --y: 10%;
-    --d: 46vmax;
-    --dx: -6vw;
-    --dy: 6vh;
-    --t: 33s;
+  /* On the dark page the cards are lifted a little and edged. */
+  .dark .modern-theme .modern-card-night {
+    background-image:
+      radial-gradient(
+        60% 34% at 50% 82%,
+        rgb(255 255 255 / 0.12) 0%,
+        rgb(255 255 255 / 0.04) 48%,
+        transparent 78%
+      ),
+      linear-gradient(#141517, #1b1c1f);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
   }
 
-  /* band: light around a glass panel, faded out before every edge of the
-   * section so it never meets the next section or the footer */
-  [data-modern-aurora='band'] {
-    --aurora-mask: radial-gradient(closest-side, #000 45%, transparent);
+  /* ── Shared header and auth controls: flat, no glow ── */
+  .modern-theme .brand-cta {
+    background-image: none;
+    box-shadow: none;
   }
-  [data-modern-aurora='band'] > span:nth-child(1) {
-    --c: var(--home-accent-2);
-    --x: 14%;
-    --y: 50%;
-    --d: 38vmax;
-    --dx: 6vw;
-    --dy: -5vh;
-    --t: 27s;
-  }
-  [data-modern-aurora='band'] > span:nth-child(2) {
-    --c: var(--home-accent-6);
-    --x: 86%;
-    --y: 42%;
-    --d: 40vmax;
-    --dx: -6vw;
-    --dy: 6vh;
-    --t: 31s;
-  }
-  [data-modern-aurora='band'] > span:nth-child(3) {
-    --c: var(--home-accent-5);
-    --x: 52%;
-    --y: 70%;
-    --d: 30vmax;
-    --dx: 8vw;
-    --dy: -4vh;
-    --t: 24s;
-  }
-
-  /* night: two glows inside a dark panel */
-  [data-modern-aurora='night'] {
-    --aurora-mask: none;
-  }
-  [data-modern-aurora='night'] > span:nth-child(1) {
-    --c: var(--home-accent-6);
-    --x: 96%;
-    --y: 4%;
-    --d: 44vmax;
-    --dx: -6vw;
-    --dy: 8vh;
-    --t: 28s;
-  }
-  [data-modern-aurora='night'] > span:nth-child(2) {
-    --c: var(--home-accent-2);
-    --x: 2%;
-    --y: 100%;
-    --d: 40vmax;
-    --dx: 7vw;
-    --dy: -6vh;
-    --t: 32s;
-  }
-
-  /* auth: light behind the auth card */
-  [data-modern-aurora='auth'] {
-    --aurora-mask: none;
-  }
-  [data-modern-aurora='auth'] > span:nth-child(1) {
-    --c: var(--home-accent-2);
-    --x: 78%;
-    --y: 14%;
-    --d: 42vmax;
-    --dx: -6vw;
-    --dy: 7vh;
-    --t: 27s;
-  }
-  [data-modern-aurora='auth'] > span:nth-child(2) {
-    --c: var(--home-accent-6);
-    --x: 96%;
-    --y: 88%;
-    --d: 44vmax;
-    --dx: -5vw;
-    --dy: -6vh;
-    --t: 31s;
-  }
-  [data-modern-aurora='auth'] > span:nth-child(3) {
-    --c: var(--home-accent-1);
-    --x: 26%;
-    --y: 96%;
-    --d: 34vmax;
-    --dx: 6vw;
-    --dy: -5vh;
-    --t: 24s;
-  }
-  [data-modern-aurora='auth'] > span:nth-child(4) {
-    --c: var(--home-accent-4);
-    --x: 30%;
-    --y: 6%;
-    --d: 28vmax;
-    --dx: 5vw;
-    --dy: 6vh;
-    --t: 29s;
+  .modern-theme
+    [data-slot='auth-card']
+    [data-slot='button'][data-variant='default'] {
+    background-image: none;
+    --tw-shadow: 0 0 #0000;
   }
 
   /* ── Footer on the modern page: a plain hairline on top, no haze ── */
@@ -391,106 +223,38 @@ For commercial licensing, please contact support@quantumnous.com
     display: none;
   }
 
-  /* ── Masked blueprint grid; the host is a stacking context ── */
-  .modern-grid {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background-image:
-      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-    background-size: 44px 44px;
-    background-position: -1px -1px;
-    -webkit-mask-image: radial-gradient(
-      ellipse 70% 60% at var(--grid-at, 85% 0%),
-      #000 10%,
-      transparent 75%
-    );
-    mask-image: radial-gradient(
-      ellipse 70% 60% at var(--grid-at, 85% 0%),
-      #000 10%,
-      transparent 75%
-    );
+  /* ── Site name set very large above the footer ──
+   * The size follows the column width and the name's length (--chars), so
+   * any name fills the row on one line. */
+  .modern-wordmark {
+    container-type: inline-size;
+  }
+  .modern-wordmark > span {
+    display: block;
+    font-family: var(--home-display);
+    font-weight: 500;
+    letter-spacing: -0.045em;
+    line-height: 0.82;
+    white-space: nowrap;
+    color: var(--home-panel-deep);
+    font-size: min(22rem, calc(100cqi / (var(--chars, 10) * 0.5)));
   }
 
-  /* ── Prism line: a 1px spectrum with a soft glow and a passing glint ── */
-  .modern-prism {
-    position: relative;
-    height: 1px;
-    pointer-events: none;
-    background-image: var(--home-spectrum);
-  }
-  .modern-prism::before {
-    content: '';
-    position: absolute;
-    inset: -10px 8%;
-    background-image: var(--home-spectrum);
-    filter: blur(14px);
-    opacity: 0.5;
-  }
-  .modern-prism::after {
-    content: '';
-    position: absolute;
-    top: -1px;
-    left: -20%;
-    width: 18%;
-    height: 3px;
-    border-radius: 9999px;
-    background: linear-gradient(
-      90deg,
-      transparent,
-      rgb(255 255 255 / 0.95),
-      transparent
-    );
-    opacity: 0;
-  }
-
-  /* ── Gradient text across the accents ── */
-  .modern-text-spectrum {
-    color: var(--home-text-2);
-    background-image: linear-gradient(
-      100deg,
-      var(--home-text-1),
-      var(--home-text-2) 25%,
-      var(--home-text-3) 50%,
-      var(--home-text-4) 75%,
-      var(--home-text-1)
-    );
-    background-size: 200% 100%;
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    -webkit-box-decoration-break: clone;
-    box-decoration-break: clone;
-  }
-
-  /* ── Routing diagram signals (shown only with motion) ── */
+  /* ── Hero diagram tokens (shown only with motion) ── */
   .modern-flow {
     opacity: 0;
   }
 
   /* ════════ Motion (everything gated) ════════ */
   @media (prefers-reduced-motion: no-preference) {
-    .modern-aurora > span {
-      animation: modern-float var(--t, 26s) ease-in-out infinite alternate;
-      will-change: transform;
-    }
-    .modern-prism::after {
-      animation: modern-glint 6s var(--ease-brand) 1.2s infinite;
-    }
-    .modern-text-spectrum {
-      animation: modern-text-pan 12s ease-in-out infinite alternate;
-    }
     .modern-rise {
-      animation: modern-rise 0.9s var(--ease-brand) both;
+      animation: modern-rise 0.9s var(--home-ease) both;
       animation-delay: var(--rise-delay, 0ms);
     }
     .modern-flow {
       opacity: 1;
-      stroke-dasharray: 12 108;
+      stroke-dasharray: 10 110;
       animation: modern-flow var(--flow-t, 3.2s) linear infinite;
-      filter: drop-shadow(0 0 3px currentColor);
     }
     .modern-packet {
       transform-box: fill-box;
@@ -502,80 +266,45 @@ For commercial licensing, please contact support@quantumnous.com
       transform-origin: center;
       animation: modern-ping 3s cubic-bezier(0, 0, 0.2, 1) infinite;
     }
+    .modern-lift {
+      transition:
+        transform 0.5s var(--home-ease),
+        box-shadow 0.5s var(--home-ease);
+    }
+    .modern-lift:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 18px 40px -28px rgb(17 17 17 / 0.45);
+    }
   }
-  /* Sections fade up and accent bars grow as they scroll into view, where
-   * scroll-driven animations exist; elsewhere they are simply shown. */
+  /* Sections fade up as they scroll into view, where scroll-driven
+   * animations exist; elsewhere they are simply shown. */
   @supports (animation-timeline: view()) {
     @media (prefers-reduced-motion: no-preference) {
       .modern-reveal {
         animation: modern-reveal linear both;
         animation-timeline: view();
-        animation-range: entry 0% entry 70%;
-      }
-      .modern-grow {
-        transform-origin: left center;
-        animation: modern-grow linear both;
-        animation-timeline: view();
-        animation-range: entry 0% cover 20%;
-      }
-      [dir='rtl'] .modern-grow {
-        transform-origin: right center;
+        animation-range: entry 0% entry 60%;
       }
     }
   }
 }
 
-@keyframes modern-float {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(var(--dx, 0), var(--dy, 0), 0) scale(1.14);
-  }
-  100% {
-    transform: translate3d(
-        calc(var(--dx, 0px) * -0.7),
-        calc(var(--dy, 0px) * 0.5),
-        0
-      )
-      scale(0.92);
-  }
+/* Pill buttons on the auth screens. Unlayered so it beats the rounded-*
+ * utility the shared Button carries; icon buttons keep their shape. */
+.modern-theme
+  [data-slot='auth-card']
+  [data-slot='button']:not([data-size^='icon']) {
+  border-radius: 9999px;
 }
-@keyframes modern-glint {
-  0% {
-    left: -20%;
-    opacity: 0;
-  }
-  10% {
-    opacity: 1;
-  }
-  60% {
-    opacity: 1;
-  }
-  70%,
-  100% {
-    left: 102%;
-    opacity: 0;
-  }
-}
-@keyframes modern-text-pan {
-  from {
-    background-position: 0% 50%;
-  }
-  to {
-    background-position: 100% 50%;
-  }
-}
+
 @keyframes modern-rise {
   from {
     opacity: 0;
-    transform: translateY(18px);
-    filter: blur(6px);
+    transform: translateY(16px);
   }
   to {
     opacity: 1;
     transform: none;
-    filter: none;
   }
 }
 @keyframes modern-flow {
@@ -593,36 +322,28 @@ For commercial licensing, please contact support@quantumnous.com
     opacity: 1;
   }
   50% {
-    transform: translateY(-5px);
-    opacity: 0.55;
+    transform: translateY(-4px);
+    opacity: 0.6;
   }
 }
 @keyframes modern-ping {
   0% {
     transform: scale(1);
-    opacity: 0.45;
+    opacity: 0.4;
   }
   80%,
   100% {
-    transform: scale(1.22, 1.5);
+    transform: scale(1.18, 1.4);
     opacity: 0;
   }
 }
 @keyframes modern-reveal {
   from {
     opacity: 0;
-    transform: translateY(28px);
+    transform: translateY(24px);
   }
   to {
     opacity: 1;
     transform: none;
-  }
-}
-@keyframes modern-grow {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
   }
 }

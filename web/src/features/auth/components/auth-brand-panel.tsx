@@ -23,21 +23,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useSystemConfig } from '@/hooks/use-system-config'
 import { cn } from '@/lib/utils'
 
-/** Orbit chips, clockwise from the top: the request formats the gateway speaks. */
-const DEFAULT_ORBIT_LABELS = ['Chat', 'Claude', 'Gemini', 'Responses'] as const
-
-/** Where each orbit chip sits on the ring, clockwise from the top. */
-const ORBIT_POSITIONS = [
-  'top-0 left-1/2',
-  'top-1/2 left-full',
-  'top-full left-1/2',
-  'top-1/2 left-0',
-] as const
-
 type AuthBrandPanelProps = {
   className?: string
-  /** Four orbit chip labels, clockwise from the top. */
-  orbitLabels?: readonly [string, string, string, string]
 }
 
 /**
@@ -84,17 +71,18 @@ export function AuthBrandPanel(props: AuthBrandPanelProps) {
           className='absolute top-1/2 left-1/2 size-[min(30vw,420px,100cqh-56px)] -translate-x-1/2 -translate-y-1/2 [@container(max-height:255px)]:hidden'
         >
           <div className='brand-orbit'>
-            {(props.orbitLabels ?? DEFAULT_ORBIT_LABELS).map((label, index) => (
-              <span
-                key={label}
-                className={cn(
-                  'brand-orbit-chip brand-chip font-mono text-[11px]',
-                  ORBIT_POSITIONS[index]
-                )}
-              >
-                {label}
-              </span>
-            ))}
+            <span className='brand-orbit-chip brand-chip top-0 left-1/2 font-mono text-[11px]'>
+              Chat
+            </span>
+            <span className='brand-orbit-chip brand-chip top-1/2 left-full font-mono text-[11px]'>
+              Claude
+            </span>
+            <span className='brand-orbit-chip brand-chip top-full left-1/2 font-mono text-[11px]'>
+              Gemini
+            </span>
+            <span className='brand-orbit-chip brand-chip top-1/2 left-0 font-mono text-[11px]'>
+              Responses
+            </span>
           </div>
           <div className='absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2'>
             <BrandGlow className='[--glow-inset:-70%]' />

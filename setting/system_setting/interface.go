@@ -1,6 +1,7 @@
 package system_setting
 
 import (
+	"net/url"
 	"slices"
 
 	"github.com/QuantumNous/new-api/common"
@@ -12,6 +13,7 @@ const (
 	InterfaceChineseDisabledOptionKey  = "interface.chinese_disabled"
 	InterfaceHomePageStyleOptionKey    = "interface.home_page_style"
 	InterfaceHomePageDisabledOptionKey = "interface.home_page_disabled"
+	InterfaceHomePageLinkOptionKey     = "interface.home_page_link"
 
 	HomePageStyleClassic = "classic"
 	HomePageStyleModern  = "modern"
@@ -35,9 +37,13 @@ type InterfaceSettings struct {
 	// page content is set.
 	HomePageStyle string `json:"home_page_style"`
 	// HomePageDisabled leaves the site without a home page: the web
-	// interface sends "/" to sign-in, which sends a signed-in user on to the
-	// console. Other public pages keep their own header navigation switches.
+	// interface sends "/" to HomePageLink when set, otherwise to sign-in,
+	// which sends a signed-in user on to the console. Other public pages keep
+	// their own header navigation switches.
 	HomePageDisabled bool `json:"home_page_disabled"`
+	// HomePageLink is an absolute http(s) address "/" leads to while the home
+	// page is off. Empty means sign-in.
+	HomePageLink string `json:"home_page_link"`
 }
 
 var interfaceSettings = InterfaceSettings{
@@ -79,6 +85,14 @@ func ValidateInterfaceOption(key string, value string) error {
 			return nil
 		}
 		return common.NewMessage("Unsupported home page style: {{style}}", map[string]any{"style": value})
+	case InterfaceHomePageLinkOptionKey:
+		if value == "" {
+			return nil
+		}
+		link, err := url.Parse(value)
+		if err != nil || (link.Scheme != "http" && link.Scheme != "https") || link.Host == "" {
+			return common.NewMessage("URL must start with http:// or https://")
+		}
 	}
 	return nil
 }

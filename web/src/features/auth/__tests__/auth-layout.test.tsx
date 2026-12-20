@@ -139,6 +139,18 @@ describe('AuthLayout', () => {
     ).not.toBeInTheDocument()
   })
 
+  it('links the logo and system name to the home page link when one is set', async () => {
+    seedLoadedSystemConfig()
+    client.setQueryData(STATUS_QUERY_KEY, {
+      home_page_disabled: true,
+      home_page_link: 'https://example.com/',
+    })
+    await renderAuthLayout()
+
+    const link = screen.getByRole('link', { name: /Aurora Gateway/ })
+    expect(link).toHaveAttribute('href', 'https://example.com/')
+  })
+
   it('shows skeletons instead of the logo and name while config loads', async () => {
     await renderAuthLayout()
 
@@ -204,7 +216,6 @@ describe('AuthLayout', () => {
     const { container } = await renderAuthLayout()
 
     expect(container.querySelector('.modern-theme')).toBeNull()
-    expect(container.querySelector('[data-modern-aurora]')).toBeNull()
     const orbit = getBrandPanel().querySelector(
       "[data-slot='auth-brand-orbit']"
     )
@@ -217,25 +228,31 @@ describe('AuthLayout', () => {
     const { container } = await renderAuthLayout()
 
     expect(container.firstElementChild).toHaveClass('modern-theme')
-    expect(getBrandPanel()).toHaveClass('modern-night', 'dark')
-    const aurora = container.querySelector('[data-modern-aurora]')
-    expect(aurora).toHaveAttribute('aria-hidden', 'true')
+    // The form sits on the page with no glass card or page backdrop; the
+    // panel is the home page's dark card.
+    expect(getAuthCard()).not.toHaveClass('brand-glass')
+    expect(getAuthCard()).toHaveClass('w-full', 'max-w-[480px]', 'sm:p-8')
+    expect(container.querySelector('[data-brand-backdrop]')).toBeNull()
+    expect(getBrandPanel()).toHaveClass(
+      'modern-night',
+      'dark',
+      'hidden',
+      'lg:flex'
+    )
+    expect(getBrandPanel()).toHaveAttribute('aria-hidden', 'true')
   })
 
-  it('orbits open models only in the modern style', async () => {
+  it('draws open models only in the modern panel', async () => {
     client.setQueryData(STATUS_QUERY_KEY, { home_page_style: 'modern' })
     await renderAuthLayout()
 
-    const orbit = getBrandPanel().querySelector(
-      "[data-slot='auth-brand-orbit']"
-    )
-    const chips = [...(orbit?.querySelectorAll('.brand-orbit-chip') ?? [])]
-    expect(chips.map((chip) => chip.textContent)).toEqual([
-      'Llama',
-      'Mistral',
-      'DeepSeek',
-      'Qwen',
-    ])
-    expect(orbit?.textContent).not.toMatch(/Claude|Gemini|GPT/)
+    const drawing = within(getBrandPanel()).getByRole('img', { hidden: true })
+    for (const model of ['Llama', 'Mistral', 'DeepSeek', 'Qwen']) {
+      expect(drawing).toHaveTextContent(model)
+    }
+    expect(drawing.textContent).not.toMatch(/Claude|Gemini|GPT/)
+    expect(
+      within(getBrandPanel()).queryAllByRole('heading', { hidden: true })
+    ).toHaveLength(0)
   })
 })

@@ -203,6 +203,7 @@ export type SiteSettings = {
   'interface.default_language': string
   'interface.chinese_disabled': boolean
   'interface.home_page_disabled': boolean
+  'interface.home_page_link': string
   'api_error.type_name': string
 }
 
