@@ -3539,7 +3539,7 @@ Jev 是 TypeSafe 的决策模型（System One），不生成文字：给它一�
   - 从「跳转到链接」改回其他选项并保存时，链接一并清空。
 - 首页关闭时（两种模式都一样）：
   - 公共页头（模型广场、排行榜、关于等页面）不再显示「主页」。
-  - 控制台页头的 logo 改为链接到控制台，读屏名称是「返回控制台」。
+  - 控制台页头左上角的 logo 跟站点地址去同一个地方：「跳转到链接」时是链接，「打开登录页」时是 `/sign-in`（已登录的用户会被登录页送回控制台）。读屏名称都是「返回主页」。公共页头和页脚的 logo 仍指向 `/`，由 `/` 再跳到链接或登录页。
   - 「首页样式」仍然生效：选「现代」时认证页面用现代风格。「系统信息」里的首页内容不再显示。
 - 模型广场、排行榜、关于页不受这个设置影响，仍由「顶部导航」里各自的开关（启用、需要登录）控制。
 - `/api/status` 新增 `home_page_disabled`、`home_page_link`。保存后前端刷新 status，不用重新加载页面。
@@ -3557,7 +3557,7 @@ Jev 是 TypeSafe 的决策模型（System One），不生成文字：给它一�
   - `routes/index.tsx` 的 `beforeLoad` 调用它并 `redirect`（`replace`）。目标是完整网址时，TanStack Router 做整页跳转。
   - `hooks/use-top-nav-links.ts` 在首页关闭时去掉「主页」。
   - `features/auth/auth-layout.tsx` 的品牌区：有链接时是指向链接的 `<a>`，只关闭首页时是不带链接的 `div`，否则是到 `/` 的 `Link`。
-  - `components/layout/components/system-brand.tsx` 的 inline 品牌链接改到 `/dashboard`，文案复用已有的 `Back to Dashboard`。
+  - `components/layout/components/system-brand.tsx` 的 inline 品牌链接：有链接时是指向链接的 `<a>`，只关闭首页时到 `/sign-in`，否则到 `/`。最初的版本在首页关闭时一律指向 `/dashboard`，跳转到链接时点 logo 没有反应（2026-12-21 修正）。
   - `system-settings/general/interface-section.tsx`：
     - 表单里的 `home_page_mode`（`show` / `sign_in` / `link`）只在表单里，不存储，由两个选项推出来。
     - Zod 在选「跳转到链接」时要求有效的 http(s) 网址。
@@ -3583,7 +3583,7 @@ Jev 是 TypeSafe 的决策模型（System One），不生成文字：给它一�
   - status 读取失败时按保存的 status 跳转；读取失败且没有保存的 status 时保留首页。
 - `web/src/hooks/__tests__/use-top-nav-links.test.tsx`（2 项）：首页开启时第一项是「主页」；关闭时没有「主页」。
 - `web/src/features/auth/__tests__/auth-layout.test.tsx` 新增 2 项：首页关闭时显示 logo 和站点名，但不是链接；设置了链接时，logo 和站点名链接到它。
-- `web/src/components/layout/components/__tests__/system-brand.test.tsx`（2 项）：首页开启时链接到 `/`；关闭时链接到 `/dashboard`，名称是「返回控制台」。
+- `web/src/components/layout/components/__tests__/system-brand.test.tsx`（4 项）：首页开启时链接到 `/`；关闭且没有链接时到 `/sign-in`；设置了链接时到链接；首页开启时即使存了链接也到 `/`。名称都是「返回主页」。
 - `web/src/features/system-settings/general/__tests__/interface-settings.test.tsx` 新增 4 项：
   - 选「打开登录页」保存，只提交 `home_page_disabled=true`；
   - 选「跳转到链接」并填写，先保存去掉空格的链接、再保存开关；
@@ -3596,4 +3596,5 @@ Jev 是 TypeSafe 的决策模型（System One），不生成文字：给它一�
   - 只开关时：未登录访问 `/?aff=TEST1` 跳到 `/sign-in?aff=TEST1`，`localStorage` 里记下了 `aff`，站点名不是链接；模型广场页的公共页头没有「主页」；登录后进入控制台，再访问 `/` 回到控制台，控制台页头 logo 指向 `/dashboard`。
   - 跳转到链接：通过接口写入 `example.com`、`javascript:alert(1)` 被拒绝。在设置页选「跳转到链接」，填 `example.com/start` 保存时显示提示、没有保存；填 `https://example.com/start` 保存成功，`/api/status` 两个字段都对；访问 `/?aff=TEST` 直接到了 `https://example.com/start`；未登录时登录页 logo 指向链接。
   - 清空链接后（只关闭首页），未登录访问 `/?aff=TEST` 跳到 `/sign-in?aff=TEST`，logo 不是链接。
+  - 控制台 logo（同日修正后）：跳转到链接时，控制台页头 logo 指向链接，点击到了链接；模型广场页的公共页头 logo 点击后经 `/` 也到了链接。只关闭首页时，控制台 logo 指向 `/sign-in`，已登录点击后回到控制台；退出后在模型广场点公共页头 logo 到了 `/sign-in`。
 - 没有覆盖：MySQL / PostgreSQL（没有表结构和查询变化）；Safari、Firefox。

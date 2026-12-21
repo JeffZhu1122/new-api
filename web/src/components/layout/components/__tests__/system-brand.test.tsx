@@ -70,14 +70,37 @@ describe('SystemBrand inline', () => {
     ).toHaveAttribute('href', '/')
   })
 
-  it('links to the console when the home page is off', async () => {
+  it('links to the sign-in page when the home page is off with no link', async () => {
     await renderInlineBrand({
       system_name: 'Aurora Gateway',
       home_page_disabled: true,
     })
 
     expect(
-      await screen.findByRole('link', { name: 'Back to Dashboard' })
-    ).toHaveAttribute('href', '/dashboard')
+      await screen.findByRole('link', { name: 'Go to home' })
+    ).toHaveAttribute('href', '/sign-in')
+  })
+
+  it('links to the home page link when one is set', async () => {
+    await renderInlineBrand({
+      system_name: 'Aurora Gateway',
+      home_page_disabled: true,
+      home_page_link: 'https://example.com/',
+    })
+
+    expect(
+      await screen.findByRole('link', { name: 'Go to home' })
+    ).toHaveAttribute('href', 'https://example.com/')
+  })
+
+  it('ignores a saved link while the home page is on', async () => {
+    await renderInlineBrand({
+      system_name: 'Aurora Gateway',
+      home_page_link: 'https://example.com/',
+    })
+
+    expect(
+      await screen.findByRole('link', { name: 'Go to home' })
+    ).toHaveAttribute('href', '/')
   })
 })

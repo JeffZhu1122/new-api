@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/sidebar'
 import { useStatus } from '@/hooks/use-status'
 import { useSystemConfig } from '@/hooks/use-system-config'
+import { getHomePageLink } from '@/lib/home-page-link'
 import { cn } from '@/lib/utils'
 
 type SystemBrandProps = {
@@ -42,9 +43,11 @@ type SystemBrandProps = {
 /**
  * System brand component
  * Displays current system logo + name.
- * - inline: compact pill in the top app bar; clicking navigates to home (/),
- *   or to the console when the site has no home page
- *   (`interface.home_page_disabled`)
+ * - inline: compact pill in the top app bar; clicking goes where the site
+ *   address goes: the home page (/), the home page link, or the sign-in page
+ *   when the home page is off with no link (`interface.home_page_disabled`,
+ *   `interface.home_page_link`). The sign-in page sends a signed-in user on
+ *   to the console.
  * - sidebar: stacked card in the sidebar header (display only)
  */
 export function SystemBrand(props: SystemBrandProps) {
@@ -58,16 +61,12 @@ export function SystemBrand(props: SystemBrandProps) {
     status?.version || props.defaultVersion || t('Unknown version')
 
   if (variant === 'inline') {
-    const homePageOff = status?.home_page_disabled === true
-    return (
-      <Link
-        to={homePageOff ? '/dashboard' : '/'}
-        aria-label={homePageOff ? t('Back to Dashboard') : t('Go to home')}
-        className={cn(
-          'text-foreground inline-flex h-7 min-w-0 items-center gap-1.5 rounded-md px-1.5 text-sm font-medium transition-colors outline-none select-none',
-          'hover:bg-accent focus-visible:ring-ring/40 focus-visible:ring-2'
-        )}
-      >
+    const className = cn(
+      'text-foreground inline-flex h-7 min-w-0 items-center gap-1.5 rounded-md px-1.5 text-sm font-medium transition-colors outline-none select-none',
+      'hover:bg-accent focus-visible:ring-ring/40 focus-visible:ring-2'
+    )
+    const brand = (
+      <>
         <div className='flex size-5 shrink-0 items-center justify-center overflow-hidden rounded-md'>
           <img
             src={logo}
@@ -76,6 +75,28 @@ export function SystemBrand(props: SystemBrandProps) {
           />
         </div>
         <span className='max-w-[12rem] truncate'>{name}</span>
+      </>
+    )
+
+    const homePageLink = getHomePageLink(status)
+    if (homePageLink) {
+      return (
+        <a
+          href={homePageLink}
+          aria-label={t('Go to home')}
+          className={className}
+        >
+          {brand}
+        </a>
+      )
+    }
+    return (
+      <Link
+        to={status?.home_page_disabled === true ? '/sign-in' : '/'}
+        aria-label={t('Go to home')}
+        className={className}
+      >
+        {brand}
       </Link>
     )
   }
