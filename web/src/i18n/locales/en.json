@@ -8382,7 +8382,7 @@
     "Sign up, then add balance in the wallet.": "Sign up, then add balance in the wallet.",
     "Start with one key": "Start with one key",
     "Switch between providers by changing the model name. The pricing page lists the models this site offers and their prices.": "Switch between providers by changing the model name. The pricing page lists the models this site offers and their prices.",
-    "The built-in home page; the modern style also restyles the sign-in and sign-up pages. Home Page Content under System Information replaces the home page when set.": "The built-in home page; the modern style also restyles the sign-in and sign-up pages. Home Page Content under System Information replaces the home page when set.",
+    "The built-in home page; the modern style also restyles the sign-in pages, the console and the other pages, except for users who picked a color preset. Home Page Content under System Information replaces the home page when set.": "The built-in home page; the modern style also restyles the sign-in pages, the console and the other pages, except for users who picked a color preset. Home Page Content under System Information replaces the home page when set.",
     "The pricing page lists every model this site offers with its current price.": "The pricing page lists every model this site offers with its current price.",
     "Turn off Chinese": "Turn off Chinese",
     "Turned off by the DISABLE_CHINESE environment variable. Remove it to manage Chinese here.": "Turned off by the DISABLE_CHINESE environment variable. Remove it to manage Chinese here.",

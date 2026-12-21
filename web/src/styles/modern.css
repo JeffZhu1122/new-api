@@ -347,3 +347,316 @@ For commercial licensing, please contact support@quantumnous.com
     transform: none;
   }
 }
+
+/* ════════════════════════════════════════════════════════════════════════
+ * Every other page: body[data-site-style='modern'].
+ *
+ * ThemeCustomizationProvider sets the mark when interface.home_page_style
+ * is modern and the user keeps the default color preset (a preset the user
+ * picked keeps its own look). It takes the place of the Aurora default in
+ * brand.css (B3/B4) on the console, the public pages, dialogs and popups:
+ * the home page's paper, ink and warm grey, a warm grey canvas behind the
+ * console's white panel, ink pills, flat cards, square-bullet labels, and no
+ * glow, glass, aurora or tinted washes.
+ *
+ * Cascade: body[…] (0,1,1) beats B3 (0); the light and dark palettes add
+ * html (0,2,2) so each beats B4's dark body (0,1,1) only in its own mode,
+ * and night islands (0,2,1) tie with B4's and win by coming later. --radius
+ * sits in :where() so the user's Radius choice (0,1,0) still wins.
+ * ════════════════════════════════════════════════════════════════════════ */
+
+:where(body[data-site-style='modern']) {
+  --radius: 0.875rem; /* lg 14 · xl 19.6 px, the home page's card corners */
+}
+
+/* ── No ambient effects, in both modes and on night islands ── */
+body[data-site-style='modern'],
+body[data-site-style='modern'] .dark {
+  --fx: 0;
+  --surface-sheen: transparent;
+  --glass-bg: var(--card);
+  --glass-bg-strong: var(--card);
+  --glass-bg-solid: var(--card);
+  --glass-highlight: transparent;
+  --glass-shadow: 0 0 #0000;
+  --card-elevation: 0 0 #0000;
+  --panel-shadow: transparent;
+  --glow-color: transparent;
+  --glow-cta: 0 0 #0000;
+  --glow-cta-hover: 0 0 #0000;
+  --mesh-1: transparent;
+  --mesh-2: transparent;
+  --mesh-3: transparent;
+  --mesh-dawn: transparent;
+  --ripple-color: transparent;
+  --console-canvas: none;
+  --panel-dawn-image: none;
+  --panel-rim: none;
+  --brand-a: var(--foreground);
+  --brand-b: var(--foreground);
+  --brand-c: var(--foreground);
+  --cta-from: var(--primary);
+  --cta-to: var(--primary);
+  --cta-foreground: var(--primary-foreground);
+  --text-aurora-1: var(--foreground);
+  --text-aurora-2: var(--foreground);
+  --text-aurora-3: var(--foreground);
+  --tick-from: var(--foreground);
+  --hairline: color-mix(in oklch, var(--foreground) 8%, transparent);
+  --hairline-strong: color-mix(in oklch, var(--foreground) 14%, transparent);
+  --hairline-accent: var(--hairline);
+}
+
+/* ── Light: white paper, ink, warm grey canvas ── */
+html:not(.dark) body[data-site-style='modern'] {
+  --background: #ffffff;
+  --foreground: #111111;
+  --card: #ffffff;
+  --card-foreground: #111111;
+  --popover: #ffffff;
+  --popover-foreground: #111111;
+  --primary: #111111;
+  --primary-foreground: #ffffff;
+  --primary-hover: #2f2f2f;
+  --secondary: #f5f4f0;
+  --secondary-foreground: #111111;
+  --muted: #f5f4f0;
+  --muted-foreground: #686a63; /* 5.5:1 on paper, 5:1 on the canvas */
+  --accent: #f0efea;
+  --accent-foreground: #111111;
+  --neutral: #a3a59e;
+  --neutral-foreground: #111111;
+  --border: #e7e6e1;
+  --input: #dcdad4;
+  --ring: #8a8b86;
+  /* Charts lead with ink, then the colours of the home page's tokens. */
+  --chart-1: #111111;
+  --chart-2: #1c97c1;
+  --chart-3: #ea8a00;
+  --chart-4: #6fb31a;
+  --chart-5: #d9534f;
+  --overview-accent-1: #111111;
+  --overview-accent-2: #4a4c48;
+  --overview-accent-3: #8a8c85;
+  --sidebar: #f5f4f0;
+  --sidebar-foreground: #2b2c29;
+  --sidebar-primary: #111111;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #111111;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #e7e6e1;
+  --sidebar-ring: #8a8b86;
+  --skeleton-base: #efeee9;
+  --skeleton-highlight: #f8f7f4;
+  --table-header: #f8f7f4;
+  --table-header-hover: #f2f1ec;
+}
+
+/* ── Dark: near-black canvas, ink turns to paper ── */
+html.dark body[data-site-style='modern'],
+body[data-site-style='modern'] .dark {
+  --background: #111113;
+  --foreground: #f3f2ee;
+  --card: #151517;
+  --card-foreground: #f3f2ee;
+  --popover: #1a1a1c;
+  --popover-foreground: #f3f2ee;
+  --primary: #f3f2ee;
+  --primary-foreground: #111111;
+  --primary-hover: #d8d7d2;
+  --secondary: #1f1f22;
+  --secondary-foreground: #f3f2ee;
+  --muted: #1c1c1f;
+  --muted-foreground: #9a9c95;
+  --accent: #232326;
+  --accent-foreground: #f3f2ee;
+  --neutral: #6f716b;
+  --neutral-foreground: #f3f2ee;
+  --border: rgb(255 255 255 / 0.09);
+  --input: rgb(255 255 255 / 0.14);
+  --ring: rgb(255 255 255 / 0.45);
+  --chart-1: #f3f2ee;
+  --chart-2: #3fb4dc;
+  --chart-3: #f29a1f;
+  --chart-4: #9fdc3a;
+  --chart-5: #e36b67;
+  --overview-accent-1: #f3f2ee;
+  --overview-accent-2: #c4c3bd;
+  --overview-accent-3: #8f918a;
+  --sidebar: #0b0b0c;
+  --sidebar-foreground: #d6d5d0;
+  --sidebar-primary: #f3f2ee;
+  --sidebar-primary-foreground: #111111;
+  --sidebar-accent: #f3f2ee;
+  --sidebar-accent-foreground: #111111;
+  --sidebar-border: rgb(255 255 255 / 0.08);
+  --sidebar-ring: rgb(255 255 255 / 0.45);
+  --skeleton-base: #1f1f22;
+  --skeleton-highlight: #29292d;
+  --table-header: #18181a;
+  --table-header-hover: #1e1e21;
+}
+
+@layer components {
+  /* Flat cards: no sheen, highlight or elevation; the ring stays. */
+  body[data-site-style='modern'] [data-slot='card'] {
+    background-image: none;
+    --tw-inset-shadow: 0 0 #0000;
+    --tw-shadow: 0 0 #0000;
+  }
+
+  /* Ink buttons without the gradient and coloured shadow. */
+  body[data-site-style='modern'] [data-slot='button'][data-variant='default'] {
+    background-image: none;
+    --tw-inset-shadow: 0 0 #0000;
+    --tw-shadow: 0 0 #0000;
+  }
+
+  /* Pills. The buttons' rounded-* utilities read --radius, so raising it
+   * here rounds them fully while a call site's rounded-none (button groups)
+   * still squares its joined edges. Sidebar items follow. */
+  body[data-site-style='modern']
+    :is(
+      [data-slot='button'],
+      [data-slot='sidebar-menu-button'],
+      [data-slot='sidebar-menu-sub-button']
+    ) {
+    --radius: 9999px;
+  }
+
+  /* Sidebar: the active item is a plain ink pill (colours above). */
+  body[data-site-style='modern']
+    :is(
+      [data-slot='sidebar-menu-button'],
+      [data-slot='sidebar-menu-sub-button']
+    )[data-active]:not([data-active='false']) {
+    background-image: none;
+    box-shadow: none;
+  }
+  /* Group labels read like the home page's labels: a square, then the
+   * name in small capitals. */
+  body[data-site-style='modern'] [data-slot='sidebar-group-label'] {
+    gap: 0.5rem;
+    font-family: var(--font-display);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  body[data-site-style='modern'] [data-slot='sidebar-group-label']::before {
+    content: '';
+    width: 5px;
+    height: 5px;
+    flex-shrink: 0;
+    background-color: currentColor;
+  }
+
+  /* Dialogs and sheets: no wash at the top. */
+  body[data-site-style='modern']
+    :is(
+      [data-slot='dialog-content'],
+      [data-slot='alert-dialog-content'],
+      [data-slot='sheet-content']
+    ) {
+    background-image: none;
+  }
+
+  /* Popups: solid paper, no frosted glass. */
+  body[data-site-style='modern']
+    :is(
+      [data-slot='popover-content'],
+      [data-slot='dropdown-menu-content'],
+      [data-slot='dropdown-menu-sub-content'],
+      [data-slot='select-content']
+    ):not(.dark) {
+    --popover: var(--popover-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Unlayered: these beat a utility on the same element or a brand.css rule
+ * that sits outside the layers. */
+
+/* Light sidebar: hover shows a deeper grey, since the canvas is the muted
+ * grey itself. */
+html:not(.dark) body[data-site-style='modern'] [data-slot='sidebar'] {
+  --muted: #eae8e1;
+}
+/* No aurora tick beside the active item. */
+body[data-site-style='modern'] [data-slot='sidebar-menu-item']::before {
+  content: none;
+}
+
+/* Page titles: a square before the name, as on the home page's labels. */
+body[data-site-style='modern'] [data-slot='section-page-title'] {
+  padding-inline-start: calc(0.5rem + 6px);
+}
+body[data-site-style='modern'] [data-slot='section-page-title']::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 0;
+  background: currentColor;
+}
+
+@media (min-width: 768px) {
+  /* The white content panel sits flat on the canvas, edged by a hairline. */
+  body[data-site-style='modern']
+    [data-slot='sidebar'][data-variant='inset']
+    ~ [data-slot='sidebar-inset'] {
+    box-shadow: 0 0 0 1px var(--hairline);
+  }
+}
+
+/* Overlays: neutral, not tinted. */
+body[data-site-style='modern']
+  :is(
+    [data-slot='dialog-overlay'],
+    [data-slot='alert-dialog-overlay'],
+    [data-slot='sheet-overlay']
+  ) {
+  background-color: rgb(17 17 17 / 0.24);
+}
+html.dark
+  body[data-site-style='modern']
+  :is(
+    [data-slot='dialog-overlay'],
+    [data-slot='alert-dialog-overlay'],
+    [data-slot='sheet-overlay']
+  ) {
+  background-color: rgb(0 0 0 / 0.6);
+}
+
+/* Card hover: the lift index.css gives, with a soft ink shadow instead of
+ * the aurora glow (same specificity as brand.css's rule, later). */
+@media (prefers-reduced-motion: no-preference) and (min-width: 641px) {
+  :root
+    body[data-site-style='modern']
+    [data-slot='card']:not([data-card-hover='false']):hover {
+    box-shadow:
+      var(--tw-inset-shadow, 0 0 #0000),
+      var(--tw-inset-ring-shadow, 0 0 #0000),
+      var(--tw-ring-offset-shadow, 0 0 #0000),
+      var(--tw-ring-shadow, 0 0 #0000),
+      0 14px 32px -24px rgb(17 17 17 / 0.4);
+  }
+  :root
+    body[data-site-style='modern']
+    [data-brand-page='pricing']
+    [data-slot='card']:not([data-card-hover='false']):hover {
+    box-shadow:
+      var(--tw-inset-shadow, 0 0 #0000),
+      var(--tw-inset-ring-shadow, 0 0 #0000),
+      var(--tw-ring-offset-shadow, 0 0 #0000),
+      var(--tw-ring-shadow, 0 0 #0000),
+      0 14px 32px -24px rgb(17 17 17 / 0.4);
+  }
+  :root.dark
+    body[data-site-style='modern']
+    [data-slot='card']:not([data-card-hover='false']):hover {
+    box-shadow:
+      var(--tw-inset-shadow, 0 0 #0000),
+      var(--tw-inset-ring-shadow, 0 0 #0000),
+      var(--tw-ring-offset-shadow, 0 0 #0000),
+      var(--tw-ring-shadow, 0 0 #0000),
+      0 14px 32px -20px rgb(0 0 0 / 0.7);
+  }
+}

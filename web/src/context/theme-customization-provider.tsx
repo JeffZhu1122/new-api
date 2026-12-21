@@ -57,9 +57,16 @@ function applyAttribute(name: string, value: string | null) {
   }
 }
 
+/**
+ * The site's own style, interface.home_page_style. `modern` restyles every
+ * page (src/styles/modern.css) while the user keeps the default preset.
+ */
+export type SiteStyle = 'classic' | 'modern'
+
 type ThemeCustomizationContextType = {
   defaults: ThemeCustomization
   customization: ThemeCustomization
+  siteStyle: SiteStyle
   setPreset: (preset: ThemePreset) => void
   setFont: (font: ThemeFont) => void
   setRadius: (radius: ThemeRadius) => void
@@ -75,6 +82,7 @@ type ThemeCustomizationContextType = {
 const FALLBACK_CONTEXT: ThemeCustomizationContextType = {
   defaults: DEFAULT_THEME_CUSTOMIZATION,
   customization: DEFAULT_THEME_CUSTOMIZATION,
+  siteStyle: 'classic',
   setPreset: () => {},
   setFont: () => {},
   setRadius: () => {},
@@ -88,7 +96,9 @@ const ThemeCustomizationContext =
 
 export function ThemeCustomizationProvider(props: {
   children: React.ReactNode
+  siteStyle?: SiteStyle
 }) {
+  const siteStyle = props.siteStyle ?? 'classic'
   const [preset, _setPreset] = useState<ThemePreset>(() =>
     readThemePreference<ThemePreset>(
       THEME_STORAGE_KEYS.preset,
@@ -133,6 +143,17 @@ export function ThemeCustomizationProvider(props: {
       preset === DEFAULT_THEME_CUSTOMIZATION.preset ? null : preset
     )
   }, [preset])
+
+  // The modern site style takes the place of the default preset only: a
+  // preset the user picked keeps its own colours.
+  useEffect(() => {
+    applyAttribute(
+      'data-site-style',
+      siteStyle === 'modern' && preset === DEFAULT_THEME_CUSTOMIZATION.preset
+        ? 'modern'
+        : null
+    )
+  }, [siteStyle, preset])
 
   // Resolve Auto into the preset font or the browser's sans-serif while
   // keeping an explicit Sans choice distinct from that browser fallback.
@@ -210,6 +231,7 @@ export function ThemeCustomizationProvider(props: {
     () => ({
       defaults: DEFAULT_THEME_CUSTOMIZATION,
       customization: { preset, font, radius, scale, contentLayout },
+      siteStyle,
       setPreset,
       setFont,
       setRadius,
@@ -218,6 +240,7 @@ export function ThemeCustomizationProvider(props: {
       resetCustomization,
     }),
     [
+      siteStyle,
       preset,
       font,
       radius,

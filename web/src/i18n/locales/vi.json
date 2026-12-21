@@ -8382,7 +8382,7 @@
     "Sign up, then add balance in the wallet.": "Đăng ký, sau đó nạp số dư trong ví.",
     "Start with one key": "Bắt đầu với một khóa",
     "Switch between providers by changing the model name. The pricing page lists the models this site offers and their prices.": "Chuyển giữa các nhà cung cấp chỉ bằng cách đổi tên mô hình. Trang giá liệt kê các mô hình của trang này và giá của chúng.",
-    "The built-in home page; the modern style also restyles the sign-in and sign-up pages. Home Page Content under System Information replaces the home page when set.": "Trang chủ có sẵn; kiểu hiện đại cũng áp dụng cho các trang đăng nhập và đăng ký. Khi đã đặt Nội dung trang chủ trong Thông tin hệ thống, nội dung đó sẽ thay thế trang chủ.",
+    "The built-in home page; the modern style also restyles the sign-in pages, the console and the other pages, except for users who picked a color preset. Home Page Content under System Information replaces the home page when set.": "Trang chủ có sẵn; kiểu hiện đại cũng áp dụng cho các trang đăng nhập, bảng điều khiển và các trang khác, trừ người dùng đã chọn cài đặt màu sẵn. Khi đã đặt Nội dung trang chủ trong Thông tin hệ thống, nội dung đó sẽ thay thế trang chủ.",
     "The pricing page lists every model this site offers with its current price.": "Trang giá liệt kê mọi mô hình của trang này cùng giá hiện tại.",
     "Turn off Chinese": "Tắt tiếng Trung",
     "Turned off by the DISABLE_CHINESE environment variable. Remove it to manage Chinese here.": "Đã tắt bởi biến môi trường DISABLE_CHINESE. Hãy xóa biến này để quản lý tiếng Trung tại đây.",

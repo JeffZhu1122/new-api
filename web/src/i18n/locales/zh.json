@@ -8382,7 +8382,7 @@
     "Sign up, then add balance in the wallet.": "注册账号，然后在钱包中充值。",
     "Start with one key": "从一个密钥开始",
     "Switch between providers by changing the model name. The pricing page lists the models this site offers and their prices.": "改一下模型名称就能在不同厂商之间切换。定价页列出了本站提供的模型及价格。",
-    "The built-in home page; the modern style also restyles the sign-in and sign-up pages. Home Page Content under System Information replaces the home page when set.": "内置首页的样式；选择「现代」时，登录、注册等页面也使用同一风格。在「系统信息」中填写了首页内容时，首页以首页内容为准。",
+    "The built-in home page; the modern style also restyles the sign-in pages, the console and the other pages, except for users who picked a color preset. Home Page Content under System Information replaces the home page when set.": "内置首页的样式；选择「现代」时，登录、注册页、控制台等其他页面也使用同一风格，用户自己选了颜色预设的除外。在「系统信息」中填写了首页内容时，首页以首页内容为准。",
     "The pricing page lists every model this site offers with its current price.": "定价页列出了本站提供的所有模型及当前价格。",
     "Turn off Chinese": "关闭中文",
     "Turned off by the DISABLE_CHINESE environment variable. Remove it to manage Chinese here.": "已被环境变量 DISABLE_CHINESE 关闭。去掉该变量后才能在这里设置。",

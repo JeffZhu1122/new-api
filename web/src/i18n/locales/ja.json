@@ -8382,7 +8382,7 @@
     "Sign up, then add balance in the wallet.": "登録して、ウォレットで残高をチャージします。",
     "Start with one key": "1つのキーから始めましょう",
     "Switch between providers by changing the model name. The pricing page lists the models this site offers and their prices.": "モデル名を変えるだけでプロバイダーを切り替えられます。料金ページにこのサイトのモデルと価格が載っています。",
-    "The built-in home page; the modern style also restyles the sign-in and sign-up pages. Home Page Content under System Information replaces the home page when set.": "組み込みのホームページです。モダンを選ぶと、ログインや登録などのページも同じスタイルになります。システム情報でホームページの内容を設定すると、ホームページにはそちらが表示されます。",
+    "The built-in home page; the modern style also restyles the sign-in pages, the console and the other pages, except for users who picked a color preset. Home Page Content under System Information replaces the home page when set.": "組み込みのホームページです。モダンを選ぶと、ログインや登録のページ、コンソールなどほかのページも同じスタイルになります（カラープリセットを選んだユーザーは除きます）。システム情報でホームページの内容を設定すると、ホームページにはそちらが表示されます。",
     "The pricing page lists every model this site offers with its current price.": "料金ページに、このサイトのすべてのモデルと現在の価格が載っています。",
     "Turn off Chinese": "中国語をオフにする",
     "Turned off by the DISABLE_CHINESE environment variable. Remove it to manage Chinese here.": "環境変数 DISABLE_CHINESE でオフになっています。ここで設定するには変数を削除してください。",

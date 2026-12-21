@@ -8382,7 +8382,7 @@
     "Sign up, then add balance in the wallet.": "Зарегистрируйтесь и пополните баланс в кошельке.",
     "Start with one key": "Начните с одного ключа",
     "Switch between providers by changing the model name. The pricing page lists the models this site offers and their prices.": "Переключайтесь между поставщиками, меняя имя модели. На странице цен перечислены модели этого сайта и их стоимость.",
-    "The built-in home page; the modern style also restyles the sign-in and sign-up pages. Home Page Content under System Information replaces the home page when set.": "Встроенная главная страница; современный стиль применяется и к страницам входа и регистрации. Если в «Информации о системе» задано содержимое главной страницы, на главной показывается оно.",
+    "The built-in home page; the modern style also restyles the sign-in pages, the console and the other pages, except for users who picked a color preset. Home Page Content under System Information replaces the home page when set.": "Встроенная главная страница; современный стиль применяется и к страницам входа, консоли и остальным страницам, кроме пользователей, выбравших цветовую предустановку. Если в «Информации о системе» задано содержимое главной страницы, на главной показывается оно.",
     "The pricing page lists every model this site offers with its current price.": "На странице цен перечислены все модели этого сайта с текущими ценами.",
     "Turn off Chinese": "Отключить китайский",
     "Turned off by the DISABLE_CHINESE environment variable. Remove it to manage Chinese here.": "Отключено переменной окружения DISABLE_CHINESE. Удалите её, чтобы управлять китайским здесь.",

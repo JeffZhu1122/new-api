@@ -117,7 +117,7 @@
 | 47 | 使用日志：按请求处理记录与插件规则筛选 | 与本文档同一提交 | 不选即不过滤 | 无（读已有的 `logs.other`） | 使用日志列表、统计与导出接口的筛选参数；日志页「展开」里的「请求处理」下拉框和管理员的「请求处理规则」输入框 |
 | 48 | 任务插件：MAGI-2（DMC） | 与本文档同一提交 | 不绑定渠道就不生效 | 任务插件渠道（类型 61）的 `task_plugin_key` | 新增内置任务插件 `miga`：原生路由 `POST /miga/v2/generations`、`GET /miga/v2/generations/:task_id`，按请求时长计费 |
 | 49 | 渠道：响应中的模型名 | 与本文档同一提交 | 不设置即保持上游返回的名字（渠道级，默认不设置） | 渠道 `setting.response_model_rewrite` | 文本生成响应（Chat、Completions、Responses、Claude、Gemini，流式与非流式）发给客户端之前，把其中的模型名换成客户端请求的名字或模型映射后的名字；使用日志仍记上游返回的名字 |
-| 50 | 首页样式、默认界面语言与关闭中文 | 与本文档同一提交 | 默认经典首页、跟随浏览器语言、中文开启 | 选项 `interface.home_page_style`、`interface.default_language`、`interface.chinese_disabled`；环境变量 `DISABLE_CHINESE` | 系统设置 →「站点与品牌」→「界面」；`/api/status` 新增 4 个字段；新增「现代」内置首页；语言切换、个人设置与登录后的语言按站点规则选择 |
+| 50 | 首页样式、默认界面语言与关闭中文 | 与本文档同一提交 | 默认经典首页、跟随浏览器语言、中文开启 | 选项 `interface.home_page_style`、`interface.default_language`、`interface.chinese_disabled`；环境变量 `DISABLE_CHINESE` | 系统设置 →「站点与品牌」→「界面」；`/api/status` 新增 4 个字段；新增「现代」内置首页，选「现代」时认证页、控制台和其他页面也换成同一风格；语言切换、个人设置与登录后的语言按站点规则选择 |
 | 51 | API 报错的错误类型名 | 与本文档同一提交 | 不设置即保持 `new_api_error` | 选项 `api_error.type_name` | 系统设置 →「站点与品牌」→「API 报错」；网关自己生成、返回给 API 调用方的报错里，`type` 从 `new_api_error` 换成设置的名字 |
 | 52 | 关闭首页或跳转到链接 | 与本文档同一提交 | 显示首页 | 选项 `interface.home_page_disabled`、`interface.home_page_link` | 系统设置 →「站点与品牌」→「界面」→「首页」：显示首页、打开登录页或跳转到链接；`/api/status` 新增 2 个字段 |
 
@@ -3359,7 +3359,7 @@ Jev 是 TypeSafe 的决策模型（System One），不生成文字：给它一�
   - 白底、墨色 `#111111`、正文 `#4a4c48`、暖灰面板 `#f5f4f0` / `#eae8e1`。首屏和结尾行动区是圆角 28px 的近黑卡片，底部有一团柔和的白光。
   - 按钮都是胶囊形：白底区块里是墨色胶囊加「查看定价 →」文字链接，深色卡片里是白色胶囊加半透明胶囊。
   - 每个区块以「■ 大写小标签」开头，标题用大号 Geist 字体。Geist 是项目里已有的字体，没有新增字体包。
-  - 在这个页面上，公共头部的主色和「登录」按钮也换成墨色、去掉光晕，其他页面不变。
+  - 在这个页面上，公共头部的主色和「登录」按钮也换成墨色、去掉光晕（其他页面见下面「控制台和其他页面」一条）。
   - 内容依次是：
     - 首屏：大标题、介绍、两个按钮。下面是编号 1–4 的线条图：六个开源模型 → 网关 → 计费 → 你的应用，光点沿线流动。再下面是这四段的说明。原来的统计数字去掉了。
     - 模型系列：暖灰面板上 8 张白卡片，每张有厂商 logo、模型名和厂商名，点击进入定价页。
@@ -3380,6 +3380,18 @@ Jev 是 TypeSafe 的决策模型（System One），不生成文字：给它一�
   - 左侧品牌面板（宽屏才显示）换成首页同款的深色卡片：上方是同一张线条图，下方是小标签、大标题和介绍。整个面板对读屏隐藏，里面没有标题和可操作的元素。
   - 经典样式的认证页面不变，品牌面板仍是环绕 Chat、Claude、Gemini、Responses 的图。
   - 设置页「首页样式」的说明同时提到认证页面。
+- 选「现代」时，控制台和模型广场、排行榜等其他页面也换成这套风格（2026-12-21）：
+  - 浅色：侧栏和顶栏所在的底是暖灰 `#f5f4f0`，内容区是白色大圆角面板，只有一圈细线、没有阴影。正文墨色，次要文字 `#686a63`（白底 5.5:1，暖灰底 5:1）。
+  - 侧栏：当前页是墨色胶囊、白字；悬停是更深一点的暖灰；分组名前加一个小方块、字距拉开，和首页的小标签一样；去掉了当前页左侧的发光竖条。
+  - 页面标题前的竖条换成小方块。
+  - 按钮都是胶囊形，图标按钮是圆形；主按钮墨色，去掉渐变和彩色阴影。按钮组里相接的边仍是直的。
+  - 卡片是白底细线，去掉顶部高光和阴影，圆角约 20px；悬停时仍微微上浮，阴影换成淡淡的墨色，不再是紫色光晕。
+  - 弹窗和侧边抽屉去掉顶部的彩色渐变；下拉菜单、弹出层是不透明的白底，不再是毛玻璃；遮罩是中性灰。
+  - 图表第一种颜色是墨色，其余取首页线条图的蓝、橙、绿、红；概览页的统计卡和余额面板用墨色和灰色；表头是很浅的暖灰。成功、警告、错误等状态色不变。
+  - 深色：底是 `#0b0b0c`，内容区 `#111113`，文字和主按钮反白，侧栏当前页是白色胶囊、黑字。
+  - 用户自己在「主题设置」里选了别的颜色预设时，继续用那个预设；选回「默认」就是现代风格。圆角、字体、密度设置照常生效。
+  - 首页和认证页原本就是这套样式，没有变化。经典样式的站点完全不受影响。
+  - 设置页「首页样式」的说明改为也提到控制台和其他页面。
 
 ### 实现
 
@@ -3405,6 +3417,14 @@ Jev 是 TypeSafe 的决策模型（System One），不生成文字：给它一�
   - `Footer` 新增两个可选参数，自定义页脚和默认页脚都生效：`contentClassName` 加在内容容器上；`layout`（`'columns'` 默认，即原来的多栏布局；`'row'` 一行布局）。`'row'` 只作用于默认页脚：品牌在左，版权、法律链接和署名（开着时）在右；演示站点模式要显示链接栏时退回多栏布局。自定义页脚 HTML 不受影响。logo 加站点名抽成了 `BrandLink`，两种布局共用。底部光晕加了 `data-slot='footer-glow'`；现代首页传 `className='modern-footer'`，`modern.css` 据此换掉分隔线、隐藏光晕。其他页面的页脚不变。
   - `components/modern-routing-diagram.tsx`：线条图 `ModernRoutingDiagram`，首页首屏和认证页品牌面板共用。原来的 `components/modern-aurora.tsx`（光斑）和 `features/home/components/modern/routing-diagram.tsx` 已删除。
   - 认证页：`features/auth/auth-layout.tsx` 读取 `home_page_style`，为 `modern` 时加 `modern-theme`，不画页面背景，表单卡片不加毛玻璃，品牌面板换成 `features/auth/components/modern-auth-panel.tsx`。`auth-brand-panel.tsx` 恢复为上游原样（去掉了上一版加的 `orbitLabels`）。没有改动认证逻辑。
+  - 控制台和其他页面：
+    - 根组件把 `home_page_style` 传给 `ThemeCustomizationProvider`（新参数 `siteStyle`）。站点是 `modern`、用户的颜色预设是「默认」时，provider 在 `<body>` 上加 `data-site-style="modern"`，选了别的预设就去掉；context 里也带上 `siteStyle`。
+    - `modern.css` 末尾「Every other page」一段按这个属性改写 `brand.css` 默认预设（B3/B4）的变量：浅色、深色两套配色，关掉光晕、毛玻璃、光斑和控制台背景光（`--fx: 0`、`--console-canvas: none` 等），再加卡片、主按钮、侧栏、分组名、页面标题、弹窗、弹出层、遮罩和卡片悬停的规则。
+    - 选择器优先级：`body[…]` 是 0,1,1，压过 B3（0）；浅色和深色配色各加 `html` 前缀（0,2,2），只在自己的模式里压过 B4 的深色 body（0,1,1）；`.dark` 岛屿与 B4 同为 0,2,1，靠顺序在后取胜。`--radius` 放在 `:where()` 里，用户的「圆角」设置（0,1,0）仍然优先。
+    - 胶囊按钮：`Button` 的 `rounded-*` 工具类读的是 `--radius`，所以在按钮和侧栏菜单项上把 `--radius` 设成 9999px；调用处写死的 `rounded-none`（按钮组相接的边）不受影响。
+    - 要压过同一元素上的工具类、或 `brand.css` 里 layer 外规则的几条（侧栏悬停色、去掉发光竖条、标题方块的内边距、内容面板阴影、遮罩、卡片悬停）写在 layer 外。
+    - `lib/theme-color.ts` 的 `useThemeColor` 也监听 `data-site-style`，status 晚到时图表颜色跟着更新。
+    - 「首页样式」的说明换成新 key，七个语言文件用脚本原位替换旧 key 后跑了 `sync-i18n.mjs`，每个文件只改一行。
   - 标题拆成两个 key（`Every major open model,`、`behind one API.`），「首页样式」的说明换成新 key，七个语言文件同步，用脚本写入后跑了 `sync-i18n.mjs`。
   - 七个语言文件各新增 56 个 key，用脚本写入后再跑 `sync-i18n.mjs`。`sync-i18n.mjs` 顺带把 `360` / `1000` / `10000` 三个数字键移到了最前面。`footer.newapi` 的转义保持不变。重做时又加了首屏四段说明的 6 个 key。
 - 没有表结构变化：三个选项存在已有的 `options` 表里。
@@ -3416,6 +3436,8 @@ Jev 是 TypeSafe 的决策模型（System One），不生成文字：给它一�
 - 「现代」首页的模型系列列表是固定的，不读本站实际上架的模型。列表里有 Google 的 Gemma 和 OpenAI 的 gpt-oss，它们是开放权重模型，不是闭源模型。
 - 大标题用的是项目自带的 Geist，不是 shimmertech.net 的字体。Docker 构建用 `bun install --frozen-lockfile`，新增字体包要同时更新 `bun.lock`，本机没有 bun，所以没有加。
 - 手机宽度下，首屏线条图按比例缩小，图里的模型名字很小；下面的四段说明是正常字号。
+- 控制台的现代风格跟着 status 走：本浏览器第一次打开、还没有缓存 status 时，会先显示原来的样式，status 返回后再切换；之后用缓存，一打开就是现代风格。
+- 「主题设置」里「默认」预设的色块仍是原来的蓝紫渐变，没有随站点风格变化。
 
 ### 测试
 
@@ -3433,11 +3455,16 @@ Jev 是 TypeSafe 的决策模型（System One），不生成文字：给它一�
   - `components/layout/components/__tests__/footer.test.tsx` 新增 7 项：关闭署名后默认页脚只剩站点版权行；带自定义页脚时只剩自定义内容；传入 `contentClassName` 时加在放 logo 和版权行的内容容器上；默认多栏布局时品牌在上、版权行在分隔线下左右分布；`layout='row'` 时品牌和版权在同一行、没有简介和分隔线；一行布局下法律链接和署名跟在版权后面；演示站点模式下一行布局退回多栏。原有「默认页脚保留署名链接」的用例不变。
   - `components/__tests__/language-switcher.test.tsx`（3 项）：中文开启时两种中文都在；关闭后菜单只剩五种语言；选择语言后记为 `user`。
   - `system-settings/general/__tests__/interface-settings.test.tsx`（2 项）：关闭中文时把中文默认语言一并改回空并保存两个键；`DISABLE_CHINESE` 时开关显示关闭且不可操作。
+  - `context/__tests__/site-style.test.tsx`（5 项）：现代样式加默认预设时 body 有标记；经典样式没有；保存了别的颜色预设时没有；切到别的预设再切回默认，标记跟着去掉再加上；站点样式改回经典时标记去掉。
+  - `lib/__tests__/theme-color.test.tsx` 新增 1 项：body 上的 `data-site-style` 变化时重新取颜色。
 - 已运行：
   - Go：`gofmt -l` 无输出，`go build ./...`，`go test ./setting/system_setting/`。
   - 前端：`tsgo -b`；改动文件的 `oxlint` 与 `oxfmt`，剩下的报错都在本次没有改动的上游代码行；Vitest 跑了 i18n、home、components、system-settings、profile、auth 六个目录（57 个文件、562 项全部通过）；`rsbuild build`。
   - 动效与认证页这一轮：`tsgo -b`；改动文件 `oxlint` 无报错、`oxfmt --check` 不报改动的文件（全仓库还有 22 个上游文件格式不符，与本次无关）；Vitest 跑了 home、auth、components、system-settings、i18n（83 个文件、690 项全部通过）；`rsbuild build`。
 - ShimmerTech 风格重做这一轮（2026-12-21）：`tsgo -b`；改动文件 `oxlint` 无报错、`oxfmt --check` 通过；Vitest 跑了 home、auth、system-settings、components、hooks、lib、i18n、routes（98 个文件、826 项全部通过）；`rsbuild build`。本地端到端（SQLite 新库，内置 Chromium）：现代首页在 1440 宽浅色、深色、中文和 390 宽手机上逐段看过，手机上没有横向滚动；登录页在浅色和深色下看过，主按钮是胶囊形、没有渐变；超大字标宽度正好等于内容区。
+- 控制台和其他页面这一轮（2026-12-21）：`tsgo -b`；改动文件 `oxlint`、`oxfmt --check` 通过；Vitest 全部 297 个文件、3403 项通过；`rsbuild build`，确认产物 CSS 里有这些规则。本地端到端（SQLite 新库，内置 Chromium，开发服务器）：
+  - 1440 宽浅色：概览、API 密钥（有数据的表格、创建抽屉、行菜单）、钱包、渠道、系统设置、游乐场、模型广场；深色：概览；375 宽手机：概览和导航抽屉。
+  - 本浏览器选了 Rose Garden 预设时 body 没有标记、主色是 Rose Garden；去掉后标记回来、主色是墨色。登录页与之前一样。
 - 本地端到端（2026-12-20，SQLite 新库）：
   - 非法首页样式和 `zh-CN` 被拒绝；`/api/status` 输出新字段。
   - 现代首页在浅色与深色模式下显示正常，头部「登录」按钮为墨色。

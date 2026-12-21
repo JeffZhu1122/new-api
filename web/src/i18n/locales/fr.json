@@ -8382,7 +8382,7 @@
     "Sign up, then add balance in the wallet.": "Inscrivez-vous, puis ajoutez du solde dans le portefeuille.",
     "Start with one key": "Commencez avec une clé",
     "Switch between providers by changing the model name. The pricing page lists the models this site offers and their prices.": "Changez de fournisseur en changeant le nom du modèle. La page des tarifs liste les modèles proposés ici et leurs prix.",
-    "The built-in home page; the modern style also restyles the sign-in and sign-up pages. Home Page Content under System Information replaces the home page when set.": "La page d'accueil intégrée ; le style moderne s'applique aussi aux pages de connexion et d'inscription. Le contenu de la page d'accueil défini dans Informations système remplace la page d'accueil.",
+    "The built-in home page; the modern style also restyles the sign-in pages, the console and the other pages, except for users who picked a color preset. Home Page Content under System Information replaces the home page when set.": "La page d'accueil intégrée ; le style moderne s'applique aussi aux pages de connexion, à la console et aux autres pages, sauf pour les utilisateurs qui ont choisi un préréglage de couleur. Le contenu de la page d'accueil défini dans Informations système remplace la page d'accueil.",
     "The pricing page lists every model this site offers with its current price.": "La page des tarifs liste chaque modèle proposé ici avec son prix actuel.",
     "Turn off Chinese": "Désactiver le chinois",
     "Turned off by the DISABLE_CHINESE environment variable. Remove it to manage Chinese here.": "Désactivé par la variable d'environnement DISABLE_CHINESE. Retirez-la pour gérer le chinois ici.",

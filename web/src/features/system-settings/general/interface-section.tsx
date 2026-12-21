@@ -312,7 +312,7 @@ export function InterfaceSection(props: InterfaceSectionProps) {
                     </Select>
                     <FormDescription>
                       {t(
-                        'The built-in home page; the modern style also restyles the sign-in and sign-up pages. Home Page Content under System Information replaces the home page when set.'
+                        'The built-in home page; the modern style also restyles the sign-in pages, the console and the other pages, except for users who picked a color preset. Home Page Content under System Information replaces the home page when set.'
                       )}
                     </FormDescription>
                   </FormItem>
