@@ -6,21 +6,27 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
+	"github.com/QuantumNous/new-api/i18n"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/pkg/billingexpr"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
+	"github.com/QuantumNous/new-api/setting/ratio_setting"
 	"github.com/QuantumNous/new-api/types"
 	"github.com/gin-gonic/gin"
+	"github.com/glebarez/sqlite"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
 )
 
 func TestGetChannelDefaultBaseURLsUsesBuiltInDefaults(t *testing.T) {
@@ -527,4 +533,107 @@ func TestTestAllChannelsRejectsExistingActiveTask(t *testing.T) {
 	require.Equal(t, http.StatusConflict, recorder.Code)
 	require.Contains(t, recorder.Body.String(), existing.TaskID)
 	require.Contains(t, recorder.Body.String(), "A channel test task is already running or queued")
+}
+
+// Outside its availability window a channel may refuse requests on purpose
+// (for example an account limited to night hours), so a failing health check
+// there says nothing about its health. Scheduled runs skip such a channel and
+// a manual "test all" still tests it but never disables it. Inside the window
+// a failing check disables the channel as before.
+func TestChannelTestTaskRespectsAvailabilitySchedule(t *testing.T) {
+	database, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
+	require.NoError(t, err)
+	sqlDB, err := database.DB()
+	require.NoError(t, err)
+	sqlDB.SetMaxOpenConns(1)
+	require.NoError(t, database.AutoMigrate(&model.Channel{}, &model.Ability{}, &model.ChannelExtend{}, &model.User{}, &model.Log{}))
+	previousDB, previousLogDB := model.DB, model.LOG_DB
+	previousCache, previousRedis := common.MemoryCacheEnabled, common.RedisEnabled
+	previousDisable, previousInterval := common.AutomaticDisableChannelEnabled, common.RequestInterval
+	model.DB, model.LOG_DB = database, database
+	common.MemoryCacheEnabled, common.RedisEnabled = false, false
+	common.AutomaticDisableChannelEnabled, common.RequestInterval = true, 0
+	t.Cleanup(func() {
+		model.DB, model.LOG_DB = previousDB, previousLogDB
+		common.MemoryCacheEnabled, common.RedisEnabled = previousCache, previousRedis
+		common.AutomaticDisableChannelEnabled, common.RequestInterval = previousDisable, previousInterval
+	})
+	require.NoError(t, database.Create(&model.User{Username: "root", Password: "unused-password", Role: common.RoleRootUser, Status: common.UserStatusEnabled, Group: "default"}).Error)
+	require.NoError(t, i18n.Init())
+	previousModelRatios := ratio_setting.ModelRatio2JSONString()
+	require.NoError(t, ratio_setting.UpdateModelRatioByJSONString(`{"gpt-4o-mini":1}`))
+	t.Cleanup(func() { require.NoError(t, ratio_setting.UpdateModelRatioByJSONString(previousModelRatios)) })
+
+	// The clock the schedule checks read; a test request can move it past a
+	// window's end.
+	var clockOffset atomic.Int64
+	previousNow := channelTestNow
+	channelTestNow = func() time.Time { return time.Now().Add(time.Duration(clockOffset.Load())) }
+	t.Cleanup(func() { channelTestNow = previousNow })
+
+	var mu sync.Mutex
+	hits := map[string]int{}
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		hits[r.Header.Get("Authorization")]++
+		mu.Unlock()
+		if r.Header.Get("Authorization") == "Bearer sk-closing" {
+			// Its window closes while this request is in flight.
+			clockOffset.Store(int64(90 * time.Minute))
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusUnauthorized)
+		_, _ = w.Write([]byte(`{"error":{"message":"invalid api key","type":"invalid_request_error","code":"invalid_api_key"}}`))
+	}))
+	t.Cleanup(upstream.Close)
+
+	now := time.Now().UTC()
+	clock := func(offset time.Duration) string { return now.Add(offset).Format("15:04") }
+	autoBan := 1
+	newChannel := func(key string, start, end time.Duration) *model.Channel {
+		channel := &model.Channel{Type: constant.ChannelTypeOpenAI, Name: key, Key: key, BaseURL: common.GetPointer(upstream.URL),
+			Models: "gpt-4o-mini", Group: "default", Status: common.ChannelStatusEnabled, AutoBan: &autoBan}
+		require.NoError(t, database.Create(channel).Error)
+		require.NoError(t, model.UpsertChannelExtend(database, channel.Id, dto.ChannelExtendSettings{Schedule: &dto.ChannelSchedule{
+			Timezone: "UTC", Windows: []dto.ChannelScheduleWindow{{Start: clock(start), End: clock(end)}},
+		}}))
+		return channel
+	}
+	inside := newChannel("sk-inside", -time.Hour, time.Hour)
+	outside := newChannel("sk-outside", 2*time.Hour, 3*time.Hour)
+	status := func(channel *model.Channel) int {
+		reloaded, err := model.GetChannelById(channel.Id, true)
+		require.NoError(t, err)
+		return reloaded.Status
+	}
+
+	// Scheduled run (no mode): the channel outside its window is not tested.
+	// Disabling runs in the background, so the run's summary is the
+	// synchronous record of what it decided.
+	summary, err := runChannelTestTask(context.Background(), "", false, nil)
+	require.NoError(t, err)
+	assert.Equal(t, channelTestSummary{Tested: 1, Failed: 1, Disabled: 1}, summary)
+	assert.Equal(t, 1, hits["Bearer sk-inside"])
+	assert.Zero(t, hits["Bearer sk-outside"])
+	require.Eventually(t, func() bool { return status(inside) == common.ChannelStatusAutoDisabled }, 5*time.Second, 20*time.Millisecond)
+
+	// Manual "test all": tested, but its failure does not disable it. The
+	// inside channel is already disabled, so nothing is disabled this run.
+	summary, err = runChannelTestTask(context.Background(), operation_setting.ChannelTestModeScheduledAll, false, nil)
+	require.NoError(t, err)
+	assert.Equal(t, channelTestSummary{Tested: 2, Failed: 2}, summary)
+	assert.Equal(t, 1, hits["Bearer sk-outside"])
+	assert.Equal(t, common.ChannelStatusEnabled, status(outside))
+
+	// A scheduled test that starts inside the window and fails after it
+	// closed does not disable the channel either: the failure may be the
+	// window's. Afterwards the clock is past every window here, so this
+	// newest channel, tested first, is the only one tested.
+	closing := newChannel("sk-closing", -time.Hour, time.Hour)
+	summary, err = runChannelTestTask(context.Background(), "", false, nil)
+	require.NoError(t, err)
+	assert.Equal(t, channelTestSummary{Tested: 1, Failed: 1}, summary)
+	assert.Equal(t, 1, hits["Bearer sk-closing"])
+	time.Sleep(200 * time.Millisecond) // disabling, if it were started, runs in the background
+	assert.Equal(t, common.ChannelStatusEnabled, status(closing))
 }

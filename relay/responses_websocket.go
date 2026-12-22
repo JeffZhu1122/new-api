@@ -657,6 +657,17 @@ func (s *responsesWSSession) restoreConnectionContext(c *gin.Context, model stri
 	if err != nil || channel == nil || channel.Status != common.ChannelStatusEnabled || !channel.GetSetting().ResponsesWebSocketEnabled {
 		return types.NewErrorWithStatusCode(errors.New("Responses WebSocket is disabled for this channel"), types.ErrorCode(appdto.FilterResponsesWebSocket), http.StatusForbidden, types.ErrOptionWithSkipRetry())
 	}
+	// Turns on a locked connection skip selection, so the locked channel's
+	// extend settings (availability schedule, image and video switches) are
+	// applied to each turn here.
+	extendSettings := appmodel.GetChannelExtendSettings(channel.Id)
+	if !extendSettings.AvailableAt(time.Now()) {
+		// Treated like a disabled channel: the 403 ends the connection after
+		// this turn, and the client's new connection selects a channel inside
+		// its window. The schedule is the operator's own and only goes to the log.
+		logger.LogWarn(c, common.LogText("locked channel %d is outside its availability schedule; closing the connection", channel.Id))
+		return types.NewErrorWithStatusCode(errors.New(i18n.T(c, i18n.MsgDistributorChannelDisabled)), types.ErrorCodeAccessDenied, http.StatusForbidden, types.ErrOptionWithSkipRetry())
+	}
 	keyEnabled := channel.Key == s.lockedKey
 	if channel.ChannelInfo.IsMultiKey {
 		keys := channel.GetKeys()
@@ -714,9 +725,6 @@ func (s *responsesWSSession) restoreConnectionContext(c *gin.Context, model stri
 	common.SetContextKey(c, appconstant.ContextKeyChannelParamOverride, channel.GetParamOverride())
 	common.SetContextKey(c, appconstant.ContextKeyChannelModelMapping, channel.GetModelMapping())
 	common.SetContextKey(c, appconstant.ContextKeyChannelStatusCodeMapping, channel.GetStatusCodeMapping())
-	// Turns on a locked connection skip selection, so the image and video
-	// switches of the locked channel are applied to each turn here.
-	extendSettings := appmodel.GetChannelExtendSettings(channel.Id)
 	if extendSettings.RejectImageInput || extendSettings.RejectVideoInput {
 		if media := service.DetectRequestMedia(c); extendSettings.RejectsMedia(media.Image, media.Video) {
 			// The caller sees the generic message; the switch is the operator's own setting.

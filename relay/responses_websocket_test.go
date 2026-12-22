@@ -887,3 +887,41 @@ func TestRestoreConnectionContextRejectsMediaOnLockedChannel(t *testing.T) {
 	assert.Nil(t, turn(`{"model":"ws-model","input":"hi again"}`))
 	assert.NotContains(t, logs.String(), "media input")
 }
+
+// A turn on a connection whose locked channel has left its availability
+// window fails with 403, which ends the connection (runRequest closes on 401
+// and 403), so the client reconnects and selection picks another channel.
+// The schedule itself only goes to the server log.
+func TestRestoreConnectionContextEndsConnectionOutsideSchedule(t *testing.T) {
+	require.NoError(t, i18n.Init())
+	database := setupRelayChannelDB(t)
+	require.NoError(t, database.AutoMigrate(&model.ChannelExtend{}))
+	channel := &model.Channel{Name: "websocket", Key: "sk-test", Status: common.ChannelStatusEnabled, Type: constant.ChannelTypeCodex}
+	channel.SetSetting(dto.ChannelSettings{ResponsesWebSocketEnabled: true})
+	require.NoError(t, database.Create(channel).Error)
+	logs := captureMediaLog(t)
+	session := &responsesWSSession{lockedChannelID: channel.Id, lockedModel: "ws-model", lockedKey: "sk-test",
+		lockedContext: map[constant.ContextKey]any{constant.ContextKeyChannelBaseUrl: channel.GetBaseURL(), constant.ContextKeyChannelHeaderOverride: channel.GetHeaderOverride()}}
+	now := time.Now().UTC()
+	setWindow := func(start, end time.Duration) {
+		require.NoError(t, model.UpsertChannelExtend(database, channel.Id, dto.ChannelExtendSettings{Schedule: &dto.ChannelSchedule{
+			Timezone: "UTC", Windows: []dto.ChannelScheduleWindow{{Start: now.Add(start).Format("15:04"), End: now.Add(end).Format("15:04")}},
+		}}))
+	}
+	turn := func() *types.NewAPIError {
+		c, _ := gin.CreateTestContext(httptest.NewRecorder())
+		c.Request = httptest.NewRequest(http.MethodPost, "/v1/responses", strings.NewReader(`{"model":"ws-model","input":"hi"}`))
+		service.GetChannelConstraints(c).AddPin(appdto.ChannelPin{ChannelId: channel.Id, Source: appdto.PinSourceToken, Rank: appdto.PinRankToken, RetryMode: appdto.PinRetrySingleAttempt})
+		return session.restoreConnectionContext(c, "ws-model")
+	}
+
+	setWindow(-time.Hour, time.Hour)
+	assert.Nil(t, turn())
+
+	setWindow(2*time.Hour, 3*time.Hour)
+	apiErr := turn()
+	require.NotNil(t, apiErr)
+	assert.Equal(t, http.StatusForbidden, apiErr.StatusCode)
+	assert.NotContains(t, strings.ToLower(apiErr.Error()), "schedule")
+	assert.Contains(t, logs.String(), fmt.Sprintf("locked channel %d is outside its availability schedule; closing the connection", channel.Id))
+}

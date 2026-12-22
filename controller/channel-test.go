@@ -1022,14 +1022,32 @@ type channelTestSummary struct {
 	Enabled   int `json:"enabled"`
 }
 
-func testChannelForHealthCheck(ctx context.Context, channel *model.Channel, testUserID int, allowDisable bool, disableThreshold int64) channelTestSummary {
+// channelTestNow is the clock health checks compare availability windows with.
+var channelTestNow = time.Now
+
+// testChannelForHealthCheck tests one channel for a health check run. Outside
+// its availability window a channel may refuse requests on purpose (for
+// example an account limited to certain hours), so the result says nothing
+// about its health then: scheduled runs skip it, and other runs test it
+// without disabling it. Neither does a test during which the window closes.
+func testChannelForHealthCheck(ctx context.Context, channel *model.Channel, testUserID int, allowDisable bool, scheduledRun bool, disableThreshold int64) channelTestSummary {
 	summary := channelTestSummary{}
+	if !channel.ExtendConfig.AvailableAt(channelTestNow()) {
+		if scheduledRun {
+			return summary
+		}
+		allowDisable = false
+	}
 	isChannelEnabled := channel.Status == common.ChannelStatusEnabled
 	tik := time.Now()
 	result := testChannel(ctx, channel, testUserID, "", "", shouldUseStreamForAutomaticChannelTest(channel), "")
 	milliseconds := time.Since(tik).Milliseconds()
 	if ctx.Err() != nil {
 		return summary
+	}
+	if !channel.ExtendConfig.AvailableAt(channelTestNow()) {
+		// The window closed while the test ran, so a failure may be the window's.
+		allowDisable = false
 	}
 
 	summary.Tested++
@@ -1169,7 +1187,7 @@ func runChannelTestWorkers(
 // performChannelTests runs channel health checks with the configured bounded
 // concurrency and honors cancellation when a system-task runner loses its
 // lease.
-func performChannelTests(ctx context.Context, channels []*model.Channel, testUserID int, allowDisable bool, concurrency int, report func(processed, total int)) channelTestSummary {
+func performChannelTests(ctx context.Context, channels []*model.Channel, testUserID int, allowDisable bool, scheduledRun bool, concurrency int, report func(processed, total int)) channelTestSummary {
 	if ctx == nil {
 		ctx = context.Background()
 	}
@@ -1182,7 +1200,7 @@ func performChannelTests(ctx context.Context, channels []*model.Channel, testUse
 		channels,
 		concurrency,
 		func(ctx context.Context, channel *model.Channel) channelTestSummary {
-			return testChannelForHealthCheck(ctx, channel, testUserID, allowDisable, disableThreshold)
+			return testChannelForHealthCheck(ctx, channel, testUserID, allowDisable, scheduledRun, disableThreshold)
 		},
 		report,
 	)
@@ -1193,7 +1211,8 @@ func performChannelTests(ctx context.Context, channels []*model.Channel, testUse
 // through here). It honors ctx cancellation so a runner that loses its lease
 // stops promptly. mode selects the channel set: an empty mode falls back to the
 // configured monitor ChannelTestMode (scheduled behavior), while a manual
-// trigger passes ChannelTestModeScheduledAll to test every channel. When notify
+// trigger passes ChannelTestModeScheduledAll to test every channel. Scheduled
+// runs skip channels outside their availability window. When notify
 // is set, the administrators who receive channel notices are notified on
 // completion. Cross-instance execution is guarded by the system task per-type
 // lock, so no process-local guard is needed.
@@ -1206,13 +1225,17 @@ func runChannelTestTask(ctx context.Context, mode string, notify bool, report fu
 	if err != nil {
 		return channelTestSummary{}, err
 	}
-	if strings.TrimSpace(mode) == "" {
+	scheduledRun := strings.TrimSpace(mode) == ""
+	if scheduledRun {
 		mode = operation_setting.GetMonitorSetting().ChannelTestMode
 	}
 	selected := selectChannelsForAutomaticTest(channels, mode)
+	// Availability schedules live in channel_extend, which the channel rows
+	// do not carry.
+	attachChannelExtendConfigs(selected)
 	allowDisable := mode != operation_setting.ChannelTestModePassiveRecovery
 	concurrency := operation_setting.GetMonitorSetting().ChannelTestConcurrency
-	summary := performChannelTests(ctx, selected, testUserID, allowDisable, concurrency, report)
+	summary := performChannelTests(ctx, selected, testUserID, allowDisable, scheduledRun, concurrency, report)
 	if notify && (ctx == nil || ctx.Err() == nil) {
 		service.NotifyChannelWatchers(dto.NotifyTypeChannelTest, func(lang string) (string, string) {
 			return i18n.Translate(lang, i18n.MsgChannelTestCompletedSubject), i18n.Translate(lang, i18n.MsgChannelTestCompletedContent)

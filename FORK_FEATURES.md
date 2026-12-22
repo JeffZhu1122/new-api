@@ -773,7 +773,9 @@ SQLite（glebarez/sqlite，GORM）通过模型测试验证，含二次 AutoMigra
 - 挂载点在 `service/channel_select.go` `SelectChannelForRequest` 开头：`HasAnyChannelSchedule()` 为真且本请求尚未挂载时附加过滤器，`At` 取 `ContextKeyRequestStartTime`（缺省 `time.Now()`），同一请求的所有重试复用同一时刻。HTTP distributor 与 Responses WebSocket 都经由该函数，两条路径同时生效（顺带补上了 §10 输入 token 边界未覆盖 WebSocket 的缺口，但仅限时段过滤）。
 - `HasAnyChannelSchedule()`（`model/channel_cache.go`）：内存模式由 `InitChannelCache` 维护 `anyChannelSchedule`；DB 模式按 `schedule <> ''` 计数并缓存一分钟，`InitChannelCache` 使其立即失效。无渠道配置时段时零开销。
 - 指定渠道（token pin）在时段外：视同渠道不可用，返回 403 `distributor.channel_disabled`，规则本身只进日志（`pinned channel N is outside its availability schedule`）。`origin_task` pin（任务轮询 / 取结果必须回到创建任务的渠道）**豁免**时段过滤。亲和渠道在时段外：放弃亲和走常规选择。候选全部时段外：503 通用"无可用渠道"，distributor 记 `no available channel with channel_schedule filter active`。
-- 渠道状态不变、不通知；健康检查与手动测试直接指定渠道不经选路，时段外仍会照常测试；时段过滤在候选集阶段剔除，不进入 RPM/TPM 循环，不消耗 RPM 槽位。
+- 渠道状态不变、不通知；时段过滤在候选集阶段剔除，不进入 RPM/TPM 循环，不消耗 RPM 槽位。
+- 健康检查（2026-12-22 修正）：渠道在时段外可能是故意拒绝请求（例如账号只在某些时段可用），这时的测试结果不代表渠道坏了。定时测试（`runChannelTestTask` 的 mode 为空）跳过时段外的渠道；手动「测试全部」照常测试，但不会因为失败或超时禁用它（测试成功时仍会照常自动启用）。每个渠道在开始测试前和收到结果后各判断一次：结果回来时窗口已经关闭的，同样不禁用，因为失败可能是时段造成的。单个渠道的手动测试本来就不禁用渠道。`runChannelTestTask` 用 `attachChannelExtendConfigs` 一次查询取回各渠道的时段。修正前，开了自动测试和自动禁用时，时段外拒绝请求的渠道会被禁用；没开自动启用的话，窗口到了也不会恢复。
+- Responses WebSocket 已锁定渠道的连接（2026-12-22 修正）：`restoreConnectionContext` 每一轮检查锁定渠道的时段。进行中的回答不打断；窗口结束后的下一轮返回 403（`access_denied`，消息与渠道被禁用时相同："This channel has been disabled"），随后网关以 1008 关闭连接，客户端重连时选路会换到时段内的渠道。时段本身只写日志：`locked channel %d is outside its availability schedule; closing the connection`。修正前，连接会一直使用原渠道。实测 Codex CLI 0.179.0（自定义 provider，`supports_websockets = true`）：收到 403 后记一条 `retrying response stream … http_status_code=403` 警告，约 1 秒内重新连接，发送完整对话（不带 `previous_response_id`），在另一个渠道上把任务做完，退出码 0。
 
 ### 前端
 
@@ -788,6 +790,15 @@ SQLite（glebarez/sqlite，GORM）通过模型测试验证，含二次 AutoMigra
 ### 测试
 
 `relaykit/dto/channel_extend_settings_test.go`（Validate 新增 11 例、IsZero、`TestChannelScheduleContains` 覆盖边界含 / 不含、周末、跨午夜归属、多窗口、时区换算、时区加载失败）、`model/channel_extend_test.go` `TestUpsertChannelExtendPersistsSchedule`、新文件 `model/channel_schedule_filter_test.go`（内存缓存 / DB 双模式窗口过滤、跨午夜次日凌晨、无合格渠道、`HasAnyChannelSchedule` 及 DB 模式 TTL 失效）、`service/channel_select_exclude_test.go`（时段外渠道被剔除、时段内两渠道都参与、同一请求过滤器只挂一次、token pin 时段外 403、origin_task pin 豁免、时段内 pin 正常）、前端 `lib/__tests__/channel-schedule.test.ts`（时段判定、校验、payload、编辑回填）。本地端到端：DB 模式与 `MEMORY_CACHE_ENABLED=true` 各一轮（两渠道分流 → 一个设为时段外后 20 次请求全部转移 → 改回时段内恢复分流 → 两个都时段外返回 503 且状态仍为启用）；Chrome 界面检查抽屉编辑器与"时段外"徽标。
+
+2026-12-22 修正补充：`controller/channel_test_internal_test.go` `TestChannelTestTaskRespectsAvailabilitySchedule` 真实运行定时测试与手动测试，模拟上游返回 401：定时测试只测时段内的渠道并把它禁用，时段外的渠道没有收到请求；手动测试测到时段外的渠道，但不禁用它；最后一段用可替换的时钟 `channelTestNow` 在请求途中把时间拨过窗口结束，渠道不被禁用。禁用在后台执行，所以测试断言本次运行的统计，并等待状态变化。`relay/responses_websocket_test.go` `TestRestoreConnectionContextEndsConnectionOutsideSchedule`：时段内的一轮通过，时段外的一轮返回 403，错误里不提时段，日志写明原因。三处修正分别去掉后，对应测试都会失败。
+
+本地端到端用模拟上游，五种配置全部通过：SQLite 不开内存缓存、SQLite 开内存缓存、MySQL 8.0 + Redis + 两个节点、PostgreSQL 16 两个节点不开内存缓存、PostgreSQL 16 + Redis + 两个节点。Redis 用的是仓库测试所用的 miniredis；配置了 Redis 时网关会强制打开内存缓存。两个节点时，管理接口发到主节点，转发请求发到从节点。
+- 健康检查：覆盖返回 401、响应超过 `ChannelDisableThreshold`、多密钥渠道（按密钥禁用）和关闭自动禁用的渠道。三种自动测试方式（全部、只测开了自动禁用的、只测已自动禁用的）都跳过时段外的渠道。手动「测试全部」测到时段外的渠道但不禁用，多密钥渠道的密钥也不禁用。已自动禁用、在时段外、上游已恢复的渠道，由手动测试重新启用。测试在窗口内开始、30 秒后窗口已过才返回 401 的渠道，不被禁用。
+- Responses WebSocket：窗口自然结束、令牌指定渠道、auto 分组、多密钥渠道、连接途中管理员把时段改到现在之外，这五种情况的下一轮都返回 403 并以 1008 关闭。重连后都换到了另一个渠道，auto 分组落到 default 分组。令牌指定的渠道在时段外时，重连后第一轮返回 403 `get_channel_failed` 并关闭。
+- 真实 Codex CLI：结果见上。
+
+对照：同一套脚本跑第一次修正之前的代码，有 8 项失败；只去掉「收到结果后再判断一次」，只有窗口途中关闭的那一项失败。
 
 ### 数据库验证
 
@@ -1294,7 +1305,7 @@ token 统计的字段为 `requests`、`input`、`cache_read`、`cache_write`、`
 - **新建默认禁用**：只影响前端表单默认值，直接调 API 仍可创建启用状态的渠道；复制则由后端强制禁用。
 - **响应头过滤**：只作用于会复制上游头的路径（非流式透传、Codex 流式两个头、audio / minimax tts）；流式 SSE 其他头本来不复制，白名单也无法让它们回传；`Content-Type`、`Content-Encoding` 不可被黑名单丢弃。MySQL / PostgreSQL 上的新列迁移尚未实机验证。
 - **渠道额度上限**：判定在结算之后，禁用前已在飞的请求仍会结算，`BATCH_UPDATE_ENABLED` 下还会多出一个刷盘间隔（默认 5 秒）的流量；多副本各自以数据库值判定，其他副本的内存缓存最长 `SYNC_FREQUENCY`（默认 60 秒）后感知禁用；预扣费不参与判定。折算成本 = 站内计费额度 × 成本倍率，是估算值而非上游账单。MySQL / PostgreSQL 上的新列迁移尚未实机验证。
-- **渠道可用时段**：判定基于各副本本机时钟；窗口边界处进行中的流式响应与 WebSocket 会话不会被中断，只影响新请求；会话亲和在时段外会被放弃，该会话可能换渠道；全部渠道时段外时客户端只看到通用 503；时区运行时加载失败按全天可用处理；粒度只到周几 + 分钟，没有日期范围。MySQL / PostgreSQL 上的新列迁移尚未实机验证。
+- **渠道可用时段**：判定基于各副本本机时钟；窗口边界处进行中的流式响应不会被中断，只影响新请求；Responses WebSocket 连接在窗口结束后的下一轮被关闭，客户端需要重连（Codex CLI 实测会自动重连）；自动测试选「只测已自动禁用的渠道」时，时段外的渠道要等窗口开了才会被测试和恢复；会话亲和在时段外会被放弃，该会话可能换渠道；全部渠道时段外时客户端只看到通用 503；时区运行时加载失败按全天可用处理；粒度只到周几 + 分钟，没有日期范围。MySQL / PostgreSQL 上的新列迁移尚未实机验证。
 - **实时 RPM / TPM 统计**：数字比当前时刻晚 4 到 14 秒；token 在请求结算时一次性计入（长流式请求的 token 全部落在结束那一分钟）；Redis 故障期间少计，实例崩溃会丢失最近 2 秒的计数；各实例按本机时钟分桶，时钟偏差超过 10 秒会明显失真；没有 Redis 的多实例部署只能看到本实例；列表只能在当前页查看，不能按 RPM / TPM 给全部渠道或用户排序；列表 RPM 按分发次数、日志页 RPM 按结算请求，两者口径不同。使用日志页不指定用户、又用多个条件或模糊匹配时，要读窗口内所有活跃用户的明细，流量很大时较慢；精确匹配区分大小写，模糊匹配不区分。
 - **root 管理用户的 API 密钥**：root 能看到任何用户的完整密钥，root 账号失守即所有用户密钥失守；用 root 查看到的密钥发起的调用记在用户名下，日志无法区分是谁调用的；只对单个密钥逐一二次验证，没有批量查看 / 批量删除；用户只在使用日志里看到"管理员做了什么"，看不到是哪位管理员。
 - **分组可用模型一览**：列表来自已启用渠道的能力表，不反映渠道的可用时段、限流、额度上限或自动禁用前的实时状态；auto 分组按全局 auto 顺序展示，不反映单个密钥自定义的 auto 顺序；不显示价格。
@@ -1310,7 +1321,7 @@ token 统计的字段为 `requests`、`input`、`cache_read`、`cache_write`、`
 - `countTokensPassthrough`、`PostCountTokensLog`、`PrepareRequestBilling` 的跳过分支。
 - 渠道 RPM/TPM 与输入 token 边界的前端字段测试；distributor 端到端。
 - 控制器层"启用已耗尽渠道被拒绝 / 跳过"（单个 / 批量 / 标签）只有本地端到端验证，没有 Go 单测；前端无渠道成本倍率 / 额度上限字段的组件测试。
-- 渠道可用时段：Responses WebSocket 路径只有共用 `SelectChannelForRequest` 的单元覆盖，没有 WS 端到端；前端无时段编辑器的组件测试。
+- 渠道可用时段：前端无时段编辑器的组件测试。
 - 实时 RPM / TPM 统计：Midjourney、异步任务提交、实时语音、音频与 Responses WebSocket 路径只靠共用计数点的单元覆盖，没有这几条路径的端到端；真实 Redis（含集群模式）未验证。
 - 渠道出错一律重试：「已开始输出后不重试」只有单元测试（`c.Writer.Written()`），没有真实流式中断的端到端；没有测试多 key 渠道在避开失败渠道开启时重复命中同一渠道的情况。
 - 品牌主题层：vitest 不处理 CSS，测试只覆盖 DOM 契约（`aria-hidden`、`data-*` 钩子、DOM 顺序、链接与按钮）和关键布局 class（标题字号上限、换行与截断 class、控件高度、骨架尺寸），不验证实际渲染的尺寸与颜色；各预设、深浅色、移动端、减少动态效果 / 透明度、高对比度、强制颜色、RTL 以及 Safari / Firefox 下的视觉效果只能人工检查，没有视觉回归测试。玻璃条折射在 Chromium 中是否还有横向接缝尚未复查。
@@ -1348,7 +1359,7 @@ token 统计的字段为 `requests`、`input`、`cache_read`、`cache_write`、`
 | 资源 | 字段 | 说明 |
 |---|---|---|
 | Channel | `extend_config.{relay_timeout, streaming_timeout, min_input_tokens, max_input_tokens, rpm_limit, tpm_limit, claude_auth_mode, response_header_mode, response_headers, cost_ratio, quota_limit, schedule}` | §2.1，PUT 缺键不改、`null` 清除；列表 / 搜索接口每行也附带非零值（§15） |
-| Channel | 指定渠道在可用时段外 | §16，返回 403 `distributor.channel_disabled`；`origin_task` 固定路由豁免 |
+| Channel | 指定渠道在可用时段外 | §16，返回 403 `distributor.channel_disabled`；`origin_task` 固定路由豁免；Responses WebSocket 锁定的渠道在时段外：下一轮返回 403 并关闭连接 |
 | Channel | 启用接口（`UpdateChannelStatus` / `BatchUpdateChannelStatus` / `EnableTagChannels`） | §15，已耗尽渠道：单个返回 `channel.quota_limit_reached`，批量 / 标签跳过并以 `channel.quota_limit_skipped` 作为 `message` |
 | Channel | `settings.count_tokens_enabled` | §6 |
 | User | `rate_limit` | §7，`nil` 不改、`{}` 清除 |

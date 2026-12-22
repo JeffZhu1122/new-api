@@ -882,6 +882,7 @@
   "plugin scheduled failed: plugin=%s channel_id=%d key_index=%d category=%s": "插件定时任务失败：plugin=%s channel_id=%d key_index=%d category=%s",
   "request with media input: media=%s user_id=%d token_id=%d group=%s model=%s channel_id=%d channel_name=%q channel_type=%d path=%s": "请求含图片 / 视频：media=%s user_id=%d token_id=%d group=%s model=%s channel_id=%d channel_name=%q channel_type=%d path=%s",
   "pinned channel %d rejects the request's media: media=%s": "指定渠道 %d 拒收请求中的图片 / 视频：media=%s",
+  "locked channel %d is outside its availability schedule; closing the connection": "连接锁定的渠道 %d 不在可用时段内，关闭连接",
   "locked channel %d rejects the request's media: media=%s": "连接锁定的渠道 %d 拒收请求中的图片 / 视频：media=%s",
   "no available channel with request_media filter active: model=%s, group=%s, media=%s": "图片 / 视频拒收过滤生效后无可用渠道：model=%s, group=%s, media=%s"
 }
