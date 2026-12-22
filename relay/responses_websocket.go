@@ -18,6 +18,7 @@ import (
 	appconstant "github.com/QuantumNous/new-api/constant"
 	appdto "github.com/QuantumNous/new-api/dto"
 	"github.com/QuantumNous/new-api/i18n"
+	"github.com/QuantumNous/new-api/logger"
 	"github.com/QuantumNous/new-api/middleware"
 	appmodel "github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/pkg/jsplugin"
@@ -713,6 +714,18 @@ func (s *responsesWSSession) restoreConnectionContext(c *gin.Context, model stri
 	common.SetContextKey(c, appconstant.ContextKeyChannelParamOverride, channel.GetParamOverride())
 	common.SetContextKey(c, appconstant.ContextKeyChannelModelMapping, channel.GetModelMapping())
 	common.SetContextKey(c, appconstant.ContextKeyChannelStatusCodeMapping, channel.GetStatusCodeMapping())
+	// Turns on a locked connection skip selection, so the image and video
+	// switches of the locked channel are applied to each turn here.
+	extendSettings := appmodel.GetChannelExtendSettings(channel.Id)
+	if extendSettings.RejectImageInput || extendSettings.RejectVideoInput {
+		if media := service.DetectRequestMedia(c); extendSettings.RejectsMedia(media.Image, media.Video) {
+			// The caller sees the generic message; the switch is the operator's own setting.
+			logger.LogWarn(c, common.LogText("locked channel %d rejects the request's media: media=%s", channel.Id, service.RequestMediaLabel(media.Image, media.Video)))
+			message := i18n.T(c, i18n.MsgDistributorNoAvailableChannel, map[string]any{"Group": s.lockedGroup, "Model": model})
+			return types.NewErrorWithStatusCode(errors.New(message), types.ErrorCodeModelNotFound, http.StatusServiceUnavailable, types.ErrOptionWithSkipRetry())
+		}
+	}
+	service.LogRequestMedia(c, channel, extendSettings, model)
 	policy := service.RequestPolicy(c)
 	policy.BeginAttempt(channel, s.lockedGroup)
 	policy.AddEvent(service.PolicyEvent{ChannelID: channel.Id, Decision: service.PolicyDecision{Action: "select", Reason: "pinned_channel", Source: "channel_constraint"}})

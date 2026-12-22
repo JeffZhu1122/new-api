@@ -47,6 +47,9 @@ const (
 	// FilterAssetLibraryAccount keeps channels bound to the asset library
 	// account holding the request's asset:// references.
 	FilterAssetLibraryAccount ChannelFilterKind = "asset_library_account"
+	// FilterRequestMedia drops channels whose extend settings reject the
+	// images or videos the request carries.
+	FilterRequestMedia ChannelFilterKind = "request_media"
 )
 
 type ChannelFilter struct {
@@ -67,6 +70,10 @@ type ChannelFilter struct {
 	At time.Time
 	// AssetLibraryAccountId is the account FilterAssetLibraryAccount requires.
 	AssetLibraryAccountId int
+	// RequestImage and RequestVideo say what FilterRequestMedia found in the
+	// request; the filter is only attached when one of them is true.
+	RequestImage bool
+	RequestVideo bool
 }
 
 type ChannelConstraints struct {

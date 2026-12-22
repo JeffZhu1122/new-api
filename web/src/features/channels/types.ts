@@ -131,6 +131,9 @@ export const channelSchema = z.object({
       force_retry: z.boolean().optional(),
       empty_output_error: z.boolean().optional(),
       usage_correction: z.boolean().optional(),
+      reject_image_input: z.boolean().optional(),
+      reject_video_input: z.boolean().optional(),
+      log_media_input: z.boolean().optional(),
       asset_library_account_id: z.number().optional(),
     })
     .nullish(), // stored in channel_extend table, not a channels column
@@ -191,6 +194,11 @@ export interface ChannelExtendSettings {
   empty_output_error?: boolean
   // Bill cache reads and writes as at most an input that includes them
   usage_correction?: boolean
+  // Keep chat, Responses and Claude requests with an image / a video out of this channel
+  reject_image_input?: boolean
+  reject_video_input?: boolean
+  // Log every request with an image or a video routed to this channel
+  log_media_input?: boolean
   // Asset library account whose Volcengine project the key belongs to, 0 = none
   asset_library_account_id?: number
 }

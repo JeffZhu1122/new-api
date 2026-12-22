@@ -108,6 +108,30 @@ func TestChannelExtendSettingsIsZero(t *testing.T) {
 	assert.False(t, (&ChannelExtendSettings{EmptyOutputError: true}).IsZero())
 	// 用量校正单独开启时同样不得被当作全零删除
 	assert.False(t, (&ChannelExtendSettings{UsageCorrection: true}).IsZero())
+	// 图片 / 视频请求的三个开关单独开启时同样不得被当作全零删除
+	assert.False(t, (&ChannelExtendSettings{RejectImageInput: true}).IsZero())
+	assert.False(t, (&ChannelExtendSettings{RejectVideoInput: true}).IsZero())
+	assert.False(t, (&ChannelExtendSettings{LogMediaInput: true}).IsZero())
+}
+
+func TestChannelExtendSettingsRejectsMedia(t *testing.T) {
+	cases := []struct {
+		name               string
+		settings           *ChannelExtendSettings
+		hasImage, hasVideo bool
+		want               bool
+	}{
+		{"no settings", nil, true, true, false},
+		{"switches off", &ChannelExtendSettings{LogMediaInput: true}, true, true, false},
+		{"image rejected", &ChannelExtendSettings{RejectImageInput: true}, true, false, true},
+		{"image switch ignores video", &ChannelExtendSettings{RejectImageInput: true}, false, true, false},
+		{"video rejected", &ChannelExtendSettings{RejectVideoInput: true}, false, true, true},
+		{"video switch ignores image", &ChannelExtendSettings{RejectVideoInput: true}, true, false, false},
+		{"text only", &ChannelExtendSettings{RejectImageInput: true, RejectVideoInput: true}, false, false, false},
+	}
+	for _, tc := range cases {
+		assert.Equal(t, tc.want, tc.settings.RejectsMedia(tc.hasImage, tc.hasVideo), tc.name)
+	}
 }
 
 // 2026-09-30 是周三；用 UTC 时刻输入，验证按规则时区换算后再比较

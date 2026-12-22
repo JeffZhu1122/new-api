@@ -13,6 +13,7 @@ var filterEvalOrder = []dto.ChannelFilterKind{
 	dto.FilterTaskPluginEndpoint,
 	dto.FilterTaskPluginIdentity,
 	dto.FilterInputTokens,
+	dto.FilterRequestMedia,
 	dto.FilterChannelSchedule,
 	dto.FilterResponsesWebSocket,
 	dto.FilterAssetLibraryAccount,
@@ -23,7 +24,8 @@ var filterEvalOrder = []dto.ChannelFilterKind{
 // must backfill onto channels before ChannelSatisfiesFilters runs.
 func FiltersReadExtendConfig(filters []dto.ChannelFilter) bool {
 	return slices.ContainsFunc(filters, func(filter dto.ChannelFilter) bool {
-		return filter.Kind == dto.FilterInputTokens || filter.Kind == dto.FilterChannelSchedule || filter.Kind == dto.FilterAssetLibraryAccount
+		return filter.Kind == dto.FilterInputTokens || filter.Kind == dto.FilterChannelSchedule || filter.Kind == dto.FilterAssetLibraryAccount ||
+			filter.Kind == dto.FilterRequestMedia
 	})
 }
 
@@ -204,6 +206,10 @@ func channelMatchesFilter(ch *Channel, modelName string, filter dto.ChannelFilte
 		// Same rule: read the prefilled ExtendConfig only. A channel without
 		// one is bound to no account.
 		return ch.ExtendConfig != nil && ch.ExtendConfig.AssetLibraryAccountId == filter.AssetLibraryAccountId
+	case dto.FilterRequestMedia:
+		// Same rule: read the prefilled ExtendConfig only. A channel without
+		// one accepts images and videos.
+		return !ch.ExtendConfig.RejectsMedia(filter.RequestImage, filter.RequestVideo)
 	default:
 		return true
 	}

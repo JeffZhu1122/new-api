@@ -26,6 +26,7 @@ var channelExtendIDM map[int]kitdto.ChannelExtendSettings
 var anyInputTokensLimit bool // true when at least one channel configures min_input_tokens or max_input_tokens
 var anyChannelRateLimit bool // true when at least one channel configures rpm_limit or tpm_limit
 var anyChannelSchedule bool  // true when at least one channel configures an availability schedule
+var anyMediaRejection bool   // true when at least one channel rejects requests with images or videos
 var channelSyncLock sync.RWMutex
 
 // channelCacheReloadLock runs one channel cache reload at a time, so a reload
@@ -46,6 +47,9 @@ func InitChannelCache() {
 	channelScheduleDBCheck.Lock()
 	channelScheduleDBCheck.expiresAt = time.Time{}
 	channelScheduleDBCheck.Unlock()
+	mediaRejectionDBCheck.Lock()
+	mediaRejectionDBCheck.expiresAt = time.Time{}
+	mediaRejectionDBCheck.Unlock()
 	if !common.MemoryCacheEnabled {
 		InvalidatePricingCache()
 		rebuildTaskAliasView()
@@ -69,6 +73,7 @@ func InitChannelCache() {
 	newAnyInputTokensLimit := false
 	newAnyChannelRateLimit := false
 	newAnyChannelSchedule := false
+	newAnyMediaRejection := false
 	for _, extend := range extends {
 		settings := extend.ToSettings()
 		newChannelExtendIDM[extend.ChannelId] = settings
@@ -80,6 +85,9 @@ func InitChannelCache() {
 		}
 		if settings.Schedule != nil {
 			newAnyChannelSchedule = true
+		}
+		if settings.RejectImageInput || settings.RejectVideoInput {
+			newAnyMediaRejection = true
 		}
 		// 预填 ExtendConfig，使 min/max_input_tokens 过滤在持锁的选择路径中
 		// 无需再查扩展配置（见 channelMatchesFilter 的死锁说明）
@@ -145,6 +153,7 @@ func InitChannelCache() {
 	anyInputTokensLimit = newAnyInputTokensLimit
 	anyChannelRateLimit = newAnyChannelRateLimit
 	anyChannelSchedule = newAnyChannelSchedule
+	anyMediaRejection = newAnyMediaRejection
 	channelSyncLock.Unlock()
 	// Lock ordering: InvalidatePricingCache acquires updatePricingLock, and
 	// GetPricing (holding updatePricingLock) nests channelSyncLock.RLock via
@@ -289,6 +298,42 @@ func HasAnyChannelSchedule() bool {
 	channelScheduleDBCheck.value = count > 0
 	channelScheduleDBCheck.expiresAt = time.Now().Add(time.Minute)
 	return channelScheduleDBCheck.value
+}
+
+var mediaRejectionDBCheck struct {
+	sync.Mutex
+	expiresAt time.Time
+	value     bool
+}
+
+// HasAnyMediaRejection reports whether any channel rejects requests with
+// images or videos, so channel selection can skip reading the request body
+// for them when the feature is unused. Memory-cache mode reads a flag
+// maintained by InitChannelCache; DB mode uses a short-TTL cached count
+// (failing open to true on query errors).
+func HasAnyMediaRejection() bool {
+	if common.MemoryCacheEnabled {
+		channelSyncLock.RLock()
+		defer channelSyncLock.RUnlock()
+		return anyMediaRejection
+	}
+	if DB == nil {
+		return false
+	}
+	mediaRejectionDBCheck.Lock()
+	defer mediaRejectionDBCheck.Unlock()
+	if time.Now().Before(mediaRejectionDBCheck.expiresAt) {
+		return mediaRejectionDBCheck.value
+	}
+	var count int64
+	err := DB.Model(&ChannelExtend{}).Where("reject_image_input = ? OR reject_video_input = ?", true, true).Count(&count).Error
+	if err != nil {
+		common.SysError(fmt.Sprintf("failed to count media rejecting channels: %v", err))
+		return true
+	}
+	mediaRejectionDBCheck.value = count > 0
+	mediaRejectionDBCheck.expiresAt = time.Now().Add(time.Minute)
+	return mediaRejectionDBCheck.value
 }
 
 func GetRandomSatisfiedChannel(

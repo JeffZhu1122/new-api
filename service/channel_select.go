@@ -354,6 +354,8 @@ func SelectChannelForRequest(c *gin.Context, modelName string, retry *RetryParam
 		}
 		constraints.AddFilter(dto.ChannelFilter{Kind: dto.FilterChannelSchedule, At: at})
 	}
+	// 含图 / 视频的请求不进拒收它们的渠道；同样在此挂载，HTTP 与 WebSocket 共用
+	AddRequestMediaFilter(c)
 	if pin, found, overridden := constraints.ResolvedPin(); found {
 		for _, lost := range overridden {
 			logger.LogWarn(c, common.LogText(
@@ -388,12 +390,20 @@ func SelectChannelForRequest(c *gin.Context, modelName string, retry *RetryParam
 			}
 			// 输入范围规则属于运营方私有配置，对外只回通用错误码，归因进日志
 			errCode := types.ErrorCode(kind)
-			if kind == dto.FilterInputTokens {
+			status := http.StatusBadRequest
+			switch kind {
+			case dto.FilterInputTokens:
 				logger.LogWarn(c, fmt.Sprintf("pinned channel %d rejected by input_tokens filter: estimated_input_tokens=%d", channel.Id, inputTokensEstimate))
 				errCode = types.ErrorCodeModelNotFound
+			case dto.FilterRequestMedia:
+				// 请求本身合法，只是渠道不收图 / 视频：与不指定渠道时一样回 503
+				media := RequestMediaFilter(c)
+				logger.LogWarn(c, common.LogText("pinned channel %d rejects the request's media: media=%s", channel.Id, RequestMediaLabel(media.RequestImage, media.RequestVideo)))
+				errCode = types.ErrorCodeModelNotFound
+				status = http.StatusServiceUnavailable
 			}
 			return nil, "", &ChannelSelectError{
-				StatusCode: http.StatusBadRequest, Code: errCode, MessageID: i18n.MsgDistributorNoAvailableChannel,
+				StatusCode: status, Code: errCode, MessageID: i18n.MsgDistributorNoAvailableChannel,
 				Params:     map[string]any{"Group": common.GetContextKeyString(c, constant.ContextKeyUsingGroup), "Model": modelName},
 				FilterKind: kind, Channel: channel,
 			}

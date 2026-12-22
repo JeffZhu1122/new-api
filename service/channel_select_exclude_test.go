@@ -1,8 +1,10 @@
 package service
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -12,6 +14,8 @@ import (
 	"github.com/QuantumNous/new-api/i18n"
 	"github.com/QuantumNous/new-api/model"
 	kitdto "github.com/QuantumNous/new-api/relaykit/dto"
+	"github.com/QuantumNous/new-api/relaykit/types"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -215,4 +219,217 @@ func TestSelectChannelForRequestKeepsAssetLibraryAccountChannels(t *testing.T) {
 			assert.True(t, selectErr.NoAvailableChannel)
 		})
 	}
+}
+
+const (
+	mediaImageBody = `{"messages":[{"role":"user","content":[{"type":"text","text":"hi"},{"type":"image_url","image_url":{"url":"https://example.com/cat.png"}}]}]}`
+	mediaTextBody  = `{"messages":[{"role":"user","content":"hi"}]}`
+)
+
+// mediaSelectContext is a chat completions request carrying body, with the
+// given request headers.
+func mediaSelectContext(body string, headers map[string]string) *gin.Context {
+	ctx := scheduleSelectContext(wednesdayMorning)
+	ctx.Request = httptest.NewRequest(http.MethodPost, "/v1/chat/completions", strings.NewReader(body))
+	ctx.Request.Header.Set("Content-Type", "application/json")
+	for name, value := range headers {
+		ctx.Request.Header.Set(name, value)
+	}
+	return ctx
+}
+
+// A request with an image skips the channel that rejects images, from the
+// first selection through its retries; a pinned channel that rejects it
+// fails with the generic no-available-channel error. Both cache modes: the
+// database mode reloads pinned channels without their channel_extend row.
+func TestSelectChannelForRequestSkipsChannelsRejectingMedia(t *testing.T) {
+	for _, memoryCache := range []bool{true, false} {
+		t.Run(map[bool]string{true: "memory cache", false: "database"}[memoryCache], func(t *testing.T) {
+			db := setupChannelSelectAutoGroupsTest(t)
+			require.NoError(t, db.AutoMigrate(&model.ChannelExtend{}))
+			common.MemoryCacheEnabled = memoryCache
+			const modelName = "media-runtime-model"
+			createChannelSelectAutoGroupsChannel(t, db, 2801, "default", modelName)
+			createChannelSelectAutoGroupsChannel(t, db, 2802, "default", modelName)
+			require.NoError(t, model.UpsertChannelExtend(db, 2801, kitdto.ChannelExtendSettings{RejectImageInput: true}))
+			model.InitChannelCache()
+
+			for range 20 {
+				ctx := mediaSelectContext(mediaImageBody, nil)
+				channel, _, selectErr := SelectChannelForRequest(ctx, modelName, scheduleRetryParam(ctx, modelName))
+				require.Nil(t, selectErr)
+				require.NotNil(t, channel)
+				assert.Equal(t, 2802, channel.Id)
+			}
+			seen := make(map[int]bool)
+			for range 40 {
+				ctx := mediaSelectContext(mediaTextBody, nil)
+				channel, _, selectErr := SelectChannelForRequest(ctx, modelName, scheduleRetryParam(ctx, modelName))
+				require.Nil(t, selectErr)
+				require.NotNil(t, channel)
+				seen[channel.Id] = true
+			}
+			assert.Equal(t, map[int]bool{2801: true, 2802: true}, seen)
+
+			// Retries reuse the filter attached by the first selection.
+			ctx := mediaSelectContext(mediaImageBody, nil)
+			for range 3 {
+				_, _, selectErr := SelectChannelForRequest(ctx, modelName, scheduleRetryParam(ctx, modelName))
+				require.Nil(t, selectErr)
+			}
+			mediaFilters := 0
+			for _, filter := range GetChannelConstraints(ctx).Filters {
+				if filter.Kind == dto.FilterRequestMedia {
+					mediaFilters++
+				}
+			}
+			assert.Equal(t, 1, mediaFilters)
+			retry := scheduleRetryParam(ctx, modelName)
+			retry.AddFailedChannel(2802)
+			channel, _, err := CacheGetRandomSatisfiedChannel(retry)
+			require.NoError(t, err)
+			assert.Nil(t, channel)
+
+			pin := dto.ChannelPin{ChannelId: 2801, Source: dto.PinSourceToken, Rank: dto.PinRankToken, RetryMode: dto.PinRetrySingleAttempt}
+			ctx = mediaSelectContext(mediaImageBody, nil)
+			GetChannelConstraints(ctx).AddPin(pin)
+			channel, _, selectErr := SelectChannelForRequest(ctx, modelName, scheduleRetryParam(ctx, modelName))
+			assert.Nil(t, channel)
+			require.NotNil(t, selectErr)
+			// Same status as the unpinned path: the request is valid, the channel just refuses it.
+			assert.Equal(t, http.StatusServiceUnavailable, selectErr.StatusCode)
+			assert.Equal(t, types.ErrorCodeModelNotFound, selectErr.Code)
+			assert.Equal(t, i18n.MsgDistributorNoAvailableChannel, selectErr.MessageID)
+			assert.Equal(t, dto.FilterRequestMedia, selectErr.FilterKind)
+
+			ctx = mediaSelectContext(mediaTextBody, nil)
+			GetChannelConstraints(ctx).AddPin(pin)
+			channel, _, selectErr = SelectChannelForRequest(ctx, modelName, scheduleRetryParam(ctx, modelName))
+			require.Nil(t, selectErr)
+			assert.Equal(t, 2801, channel.Id)
+		})
+	}
+}
+
+// A session bound to a channel that rejects images keeps it for text. An image
+// request goes to another channel and drops the binding (kept when
+// keep_on_channel_disabled is on); its success then binds the session to the
+// channel that served it. A strict session fails instead of moving.
+func TestSelectChannelForRequestMediaWithSessionAffinity(t *testing.T) {
+	for _, memoryCache := range []bool{true, false} {
+		t.Run(map[bool]string{true: "memory cache", false: "database"}[memoryCache], func(t *testing.T) {
+			db := setupChannelSelectAutoGroupsTest(t)
+			require.NoError(t, db.AutoMigrate(&model.ChannelExtend{}))
+			common.MemoryCacheEnabled = memoryCache
+			const modelName = "media-affinity-model"
+			createChannelSelectAutoGroupsChannel(t, db, 2901, "default", modelName)
+			createChannelSelectAutoGroupsChannel(t, db, 2902, "default", modelName)
+			require.NoError(t, model.UpsertChannelExtend(db, 2901, kitdto.ChannelExtendSettings{RejectImageInput: true}))
+			model.InitChannelCache()
+
+			setting := operation_setting.GetChannelAffinitySetting()
+			previous := *setting
+			t.Cleanup(func() { *setting = previous })
+			rule := operation_setting.ChannelAffinityRule{
+				Name: "media-session", ModelRegex: []string{"^" + modelName + "$"},
+				KeySources:  []operation_setting.ChannelAffinityKeySource{{Type: "request_header", Key: "X-Session"}},
+				SessionMode: "inherit", IncludeRuleName: true,
+			}
+			encoded, err := common.Marshal([]operation_setting.ChannelAffinityRule{rule})
+			require.NoError(t, err)
+			useAffinity := func(mode string, keep bool) {
+				snapshot, err := model.BuildRequestPolicy(map[string]string{
+					"channel_affinity_setting.enabled":                  "true",
+					"channel_affinity_setting.session_mode":             mode,
+					"channel_affinity_setting.keep_on_channel_disabled": fmt.Sprint(keep),
+					"channel_affinity_setting.rules":                    string(encoded),
+				})
+				require.NoError(t, err)
+				*setting = snapshot.Affinity
+			}
+			session := strings.ReplaceAll(t.Name(), "/", "-")
+			cacheKey := buildChannelAffinityCacheKeySuffix(rule, modelName, "default", session)
+			cache := getChannelAffinityCache()
+			t.Cleanup(func() { _, _ = cache.DeleteMany([]string{cacheKey}) })
+			bind := func(channelID int) { require.NoError(t, cache.SetWithTTL(cacheKey, channelID, time.Minute)) }
+			bound := func() (int, bool) {
+				channelID, found, err := cache.Get(cacheKey)
+				require.NoError(t, err)
+				return channelID, found
+			}
+			selectFor := func(body string) (*gin.Context, *model.Channel, *ChannelSelectError) {
+				ctx := mediaSelectContext(body, map[string]string{"X-Session": session})
+				channel, _, selectErr := SelectChannelForRequest(ctx, modelName, scheduleRetryParam(ctx, modelName))
+				return ctx, channel, selectErr
+			}
+
+			useAffinity("prefer", false)
+			bind(2901)
+			_, channel, selectErr := selectFor(mediaTextBody)
+			require.Nil(t, selectErr)
+			assert.Equal(t, 2901, channel.Id, "text keeps the bound channel")
+			ctx, channel, selectErr := selectFor(mediaImageBody)
+			require.Nil(t, selectErr)
+			assert.Equal(t, 2902, channel.Id)
+			_, found := bound()
+			assert.False(t, found, "the binding to the rejecting channel is dropped")
+			ctx.Set("channel_id", channel.Id)
+			RecordChannelAffinity(ctx, channel.Id)
+			channelID, found := bound()
+			require.True(t, found)
+			assert.Equal(t, 2902, channelID)
+			_, channel, selectErr = selectFor(mediaTextBody)
+			require.Nil(t, selectErr)
+			assert.Equal(t, 2902, channel.Id, "the session moved with the image request")
+
+			useAffinity("prefer", true)
+			bind(2901)
+			_, channel, selectErr = selectFor(mediaImageBody)
+			require.Nil(t, selectErr)
+			assert.Equal(t, 2902, channel.Id)
+			channelID, found = bound()
+			require.True(t, found)
+			assert.Equal(t, 2901, channelID, "keep_on_channel_disabled keeps the binding")
+
+			useAffinity("strict", false)
+			bind(2901)
+			_, channel, selectErr = selectFor(mediaImageBody)
+			assert.Nil(t, channel)
+			require.NotNil(t, selectErr)
+			assert.Equal(t, "strict_session_binding_unavailable", selectErr.Message)
+			bind(2901)
+			_, channel, selectErr = selectFor(mediaTextBody)
+			require.Nil(t, selectErr)
+			assert.Equal(t, 2901, channel.Id)
+		})
+	}
+}
+
+// With the auto group, a group whose channels all reject the request's image
+// is passed over on the first attempt and the next group serves it.
+func TestSelectChannelForRequestMediaAcrossAutoGroups(t *testing.T) {
+	db := setupChannelSelectAutoGroupsTest(t)
+	require.NoError(t, db.AutoMigrate(&model.ChannelExtend{}))
+	const modelName = "media-auto-model"
+	createChannelSelectAutoGroupsChannel(t, db, 3001, "vip", modelName)
+	createChannelSelectAutoGroupsChannel(t, db, 3002, "default", modelName)
+	require.NoError(t, model.UpsertChannelExtend(db, 3001, kitdto.ChannelExtendSettings{RejectImageInput: true}))
+	model.InitChannelCache()
+	selectFor := func(body string) (*gin.Context, *model.Channel) {
+		ctx := mediaSelectContext(body, nil)
+		common.SetContextKey(ctx, constant.ContextKeyTokenAutoGroups, []string{"vip", "default"})
+		retry := scheduleRetryParam(ctx, modelName)
+		retry.TokenGroup = "auto"
+		channel, _, selectErr := SelectChannelForRequest(ctx, modelName, retry)
+		require.Nil(t, selectErr)
+		require.NotNil(t, channel)
+		return ctx, channel
+	}
+
+	ctx, channel := selectFor(mediaImageBody)
+	assert.Equal(t, 3002, channel.Id)
+	assert.Equal(t, "default", common.GetContextKeyString(ctx, constant.ContextKeyAutoGroup))
+	ctx, channel = selectFor(mediaTextBody)
+	assert.Equal(t, 3001, channel.Id)
+	assert.Equal(t, "vip", common.GetContextKeyString(ctx, constant.ContextKeyAutoGroup))
 }

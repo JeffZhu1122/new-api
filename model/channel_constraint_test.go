@@ -253,3 +253,60 @@ func TestTaskPluginChannelResponsesWebSocket(t *testing.T) {
 	ok, _ = ChannelSatisfiesFilters(channel("ws-missing", true), "m1", filters)
 	assert.False(t, ok)
 }
+
+// A channel that rejects images or videos is left out of selection for a
+// request carrying them, in memory-cache and DB modes alike; a request without
+// the filter (text only) reaches every channel.
+func TestGetRandomSatisfiedChannelRequestMedia(t *testing.T) {
+	setupInputTokensChannelTest(t)
+	createInputTokensTestChannel(t, 5301, 0, 0)
+	createInputTokensTestChannel(t, 5302, 0, 0)
+	createInputTokensTestChannel(t, 5303, 0, 0)
+
+	common.MemoryCacheEnabled = false
+	InitChannelCache()
+	assert.False(t, HasAnyMediaRejection()) // DB mode caches false for a minute
+	require.NoError(t, UpsertChannelExtend(nil, 5301, kitdto.ChannelExtendSettings{RejectImageInput: true}))
+	require.NoError(t, UpsertChannelExtend(nil, 5302, kitdto.ChannelExtendSettings{RejectVideoInput: true}))
+	require.NoError(t, UpsertChannelExtend(nil, 5303, kitdto.ChannelExtendSettings{LogMediaInput: true}))
+
+	media := func(image, video bool) []dto.ChannelFilter {
+		return []dto.ChannelFilter{{Kind: dto.FilterRequestMedia, RequestImage: image, RequestVideo: video}}
+	}
+	tests := []struct {
+		name     string
+		filters  []dto.ChannelFilter
+		eligible []int
+	}{
+		{name: "image", filters: media(true, false), eligible: []int{5302, 5303}},
+		{name: "video", filters: media(false, true), eligible: []int{5301, 5303}},
+		{name: "image and video", filters: media(true, true), eligible: []int{5303}},
+		{name: "text only", filters: nil, eligible: []int{5301, 5302, 5303}},
+	}
+	for _, memoryCache := range []bool{true, false} {
+		t.Run(map[bool]string{true: "memory_cache", false: "db"}[memoryCache], func(t *testing.T) {
+			common.MemoryCacheEnabled = memoryCache
+			InitChannelCache()
+			// Saving a channel reloads the cache, which must drop a cached false at once.
+			assert.True(t, HasAnyMediaRejection())
+			for _, tt := range tests {
+				seen := make(map[int]bool)
+				for range 40 {
+					channel, err := GetRandomSatisfiedChannel("default", inputTokensTestModel, 0, tt.filters, nil)
+					require.NoError(t, err)
+					require.NotNil(t, channel, tt.name)
+					seen[channel.Id] = true
+				}
+				for id := range seen {
+					assert.Contains(t, tt.eligible, id, tt.name)
+				}
+			}
+		})
+	}
+
+	// Only the log switch left on: no channel rejects media any more.
+	require.NoError(t, UpsertChannelExtend(nil, 5301, kitdto.ChannelExtendSettings{}))
+	require.NoError(t, UpsertChannelExtend(nil, 5302, kitdto.ChannelExtendSettings{}))
+	InitChannelCache()
+	assert.False(t, HasAnyMediaRejection())
+}

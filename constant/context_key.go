@@ -96,4 +96,8 @@ const (
 	ContextKeyTokenAuditParams ContextKey = "token_audit_params"
 	// ContextKeyTokenAuditSucceeded disambiguates token responses that exceed the audit buffer.
 	ContextKeyTokenAuditSucceeded ContextKey = "token_audit_succeeded"
+
+	// ContextKeyRequestMedia caches the service.RequestMedia found in the
+	// request body, so it is read once per request.
+	ContextKeyRequestMedia ContextKey = "request_media"
 )

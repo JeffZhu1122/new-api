@@ -358,6 +358,10 @@ export const channelFormSchema = z
     // Error on a text generation response without output (channel_extend)
     empty_output_error: z.boolean().optional(),
     usage_correction: z.boolean().optional(),
+    // Keep requests with an image / a video out of the channel, and log them (channel_extend)
+    reject_image_input: z.boolean().optional(),
+    reject_video_input: z.boolean().optional(),
+    log_media_input: z.boolean().optional(),
     // Asset library account the key belongs to, 0 = none (channel_extend)
     asset_library_account_id: z.number().int().min(0).optional(),
     // Weekly availability schedule (channel_extend, off = always selectable)
@@ -806,6 +810,9 @@ export const CHANNEL_FORM_DEFAULT_VALUES: ChannelFormValues = {
   force_retry: false,
   empty_output_error: false,
   usage_correction: false,
+  reject_image_input: false,
+  reject_video_input: false,
+  log_media_input: false,
   asset_library_account_id: 0,
   schedule_enabled: false,
   schedule_timezone: DEFAULT_CHANNEL_SCHEDULE_TIMEZONE,
@@ -1050,6 +1057,9 @@ export function transformChannelToFormDefaults(
     force_retry: Boolean(channel.extend_config?.force_retry),
     empty_output_error: Boolean(channel.extend_config?.empty_output_error),
     usage_correction: Boolean(channel.extend_config?.usage_correction),
+    reject_image_input: Boolean(channel.extend_config?.reject_image_input),
+    reject_video_input: Boolean(channel.extend_config?.reject_video_input),
+    log_media_input: Boolean(channel.extend_config?.log_media_input),
     asset_library_account_id:
       channel.extend_config?.asset_library_account_id || 0,
     schedule_enabled: Boolean(channel.extend_config?.schedule),
@@ -1387,6 +1397,9 @@ function buildExtendConfig(formData: ChannelFormValues): ChannelExtendSettings {
     force_retry: Boolean(formData.force_retry),
     empty_output_error: Boolean(formData.empty_output_error),
     usage_correction: Boolean(formData.usage_correction),
+    reject_image_input: Boolean(formData.reject_image_input),
+    reject_video_input: Boolean(formData.reject_video_input),
+    log_media_input: Boolean(formData.log_media_input),
     asset_library_account_id: formData.asset_library_account_id || 0,
     // The schedule only exists while enabled; undefined clears it.
     schedule: formData.schedule_enabled

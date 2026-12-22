@@ -102,6 +102,22 @@ func TestUpsertChannelExtendPersistsForceRetry(t *testing.T) {
 	require.NoError(t, DB.Model(&ChannelExtend{}).Where("channel_id = ?", 9).Count(&count).Error)
 	assert.Equal(t, int64(0), count)
 
+	// 图片 / 视频请求的三个开关各自完整往返，全部关闭后整行删除
+	for _, media := range []dto.ChannelExtendSettings{
+		{RejectImageInput: true},
+		{RejectVideoInput: true},
+		{LogMediaInput: true},
+		{RejectImageInput: true, RejectVideoInput: true, LogMediaInput: true},
+	} {
+		require.NoError(t, UpsertChannelExtend(nil, 9, media))
+		settings, err = GetChannelExtend(9)
+		require.NoError(t, err)
+		assert.Equal(t, media, settings)
+	}
+	require.NoError(t, UpsertChannelExtend(nil, 9, dto.ChannelExtendSettings{}))
+	require.NoError(t, DB.Model(&ChannelExtend{}).Where("channel_id = ?", 9).Count(&count).Error)
+	assert.Equal(t, int64(0), count)
+
 	// 迁移重复执行不得报错（新增列幂等）
 	require.NoError(t, DB.AutoMigrate(&ChannelExtend{}))
 }

@@ -66,6 +66,8 @@
 49. [渠道：响应中的模型名](#49-渠道响应中的模型名)
 50. [首页样式、默认界面语言与关闭中文](#50-首页样式默认界面语言与关闭中文)
 51. [API 报错的错误类型名](#51-api-报错的错误类型名)
+52. [关闭首页或跳转到链接](#52-关闭首页或跳转到链接)
+53. [渠道「拒收图片 / 视频」与「记录图片 / 视频请求」开关](#53-渠道拒收图片--视频与记录图片--视频请求开关)
 
 ---
 
@@ -120,6 +122,7 @@
 | 50 | 首页样式、默认界面语言与关闭中文 | 与本文档同一提交 | 默认经典首页、跟随浏览器语言、中文开启 | 选项 `interface.home_page_style`、`interface.default_language`、`interface.chinese_disabled`；环境变量 `DISABLE_CHINESE` | 系统设置 →「站点与品牌」→「界面」；`/api/status` 新增 4 个字段；新增「现代」内置首页，选「现代」时认证页、控制台和其他页面也换成同一风格；语言切换、个人设置与登录后的语言按站点规则选择 |
 | 51 | API 报错的错误类型名 | 与本文档同一提交 | 不设置即保持 `new_api_error` | 选项 `api_error.type_name` | 系统设置 →「站点与品牌」→「API 报错」；网关自己生成、返回给 API 调用方的报错里，`type` 从 `new_api_error` 换成设置的名字 |
 | 52 | 关闭首页或跳转到链接 | 与本文档同一提交 | 显示首页 | 选项 `interface.home_page_disabled`、`interface.home_page_link` | 系统设置 →「站点与品牌」→「界面」→「首页」：显示首页、打开登录页或跳转到链接；`/api/status` 新增 2 个字段 |
+| 53 | 渠道「拒收图片 / 视频」与「记录图片 / 视频请求」开关 | 与本文档同一提交 | 三个开关都关闭 | `channel_extend.reject_image_input` / `reject_video_input` / `log_media_input`（新列） | Chat Completions、Responses（HTTP 与 WebSocket）、Claude Messages 请求的渠道选择（随机、令牌指定、会话亲和、重试）；WebSocket 锁定渠道的每一轮；服务器日志每次选中渠道多一行 INFO |
 
 所有功能均**默认保持上游行为**：开关默认关闭、数值默认 0、JSON 默认为空，因此把 fork 部署到现有环境不会改变任何既有请求的处理结果（第 12 节"新建默认禁用"是唯一的例外，它只影响新建和复制操作；第 17 节实时统计默认开启，但只计数，不改变请求的处理结果；它改变了使用日志页 RPM / TPM 的口径，见该节"兼容性"；第 22 节品牌主题层对默认预设直接生效，但只改变前端外观，不改变任何功能、接口与数据）。
 
@@ -153,6 +156,9 @@ fork 的原则是**不修改上游 `channels` / `users` 表结构**，所有 for
 | `force_retry` | bool | 无（NULL 视为关） | 此渠道的任何报错都重试，跳过状态码 / 错误码 / 关键词规则 | §24 |
 | `empty_output_error` | bool | 无（NULL 视为关） | 文本生成回复完全没有输出时视为 `empty_response` 错误 | §31 |
 | `usage_correction` | bool | 无（NULL 视为关） | 上游缓存读写超过输入（输入包含缓存的口径）时，缓存最多按输入计费 | §45 |
+| `reject_image_input` | bool | 无（NULL 视为关） | 带图片的 Chat Completions / Responses / Claude Messages 请求不进这个渠道 | §53 |
+| `reject_video_input` | bool | 无（NULL 视为关） | 带视频的请求不进这个渠道 | §53 |
+| `log_media_input` | bool | 无（NULL 视为关） | 带图片或视频的请求发到这个渠道时写一行服务器日志 | §53 |
 
 关键方法与行为：
 
@@ -1293,6 +1299,7 @@ token 统计的字段为 `requests`、`input`、`cache_read`、`cache_write`、`
 - **root 管理用户的 API 密钥**：root 能看到任何用户的完整密钥，root 账号失守即所有用户密钥失守；用 root 查看到的密钥发起的调用记在用户名下，日志无法区分是谁调用的；只对单个密钥逐一二次验证，没有批量查看 / 批量删除；用户只在使用日志里看到"管理员做了什么"，看不到是哪位管理员。
 - **分组可用模型一览**：列表来自已启用渠道的能力表，不反映渠道的可用时段、限流、额度上限或自动禁用前的实时状态；auto 分组按全局 auto 顺序展示，不反映单个密钥自定义的 auto 顺序；不显示价格。
 - **渠道出错一律重试**：只看刚失败的那个渠道的开关；重试次数仍受全局 `RetryTimes` 限制；异步任务提交与 Responses WebSocket 不受影响；用户自身原因的错误（参数错误、上下文超长）也会被重试，等待时间与上游请求量随之放大；上游对失败请求收费时，重复调用的成本由站点承担。MySQL / PostgreSQL 上的新列迁移尚未实机验证。
+- **渠道拒收图片 / 视频**：不检查 Gemini 原生格式；Responses 用 `previous_response_id` 时只看本次请求体；只有 `file_id` 的文件无法判断；会话亲和按原逻辑在拒收时改到另一个渠道，图片时有时无的会话会来回切换（§53）。
 - **品牌主题层**：只有默认预设使用完整的极光配色，其他预设保留原配色、只叠加结构效果；图表（VChart）配色未替换；控制台页面内部不用真玻璃（`backdrop-filter`），`AnimatedOutlet` 的 `filter` 终态也会让它失效；夜岛在命名预设下使用 `theme.css` 的经典深色 token。
 
 ### 测试缺口
@@ -3625,3 +3632,95 @@ Jev 是 TypeSafe 的决策模型（System One），不生成文字：给它一�
   - 清空链接后（只关闭首页），未登录访问 `/?aff=TEST` 跳到 `/sign-in?aff=TEST`，logo 不是链接。
   - 控制台 logo（同日修正后）：跳转到链接时，控制台页头 logo 指向链接，点击到了链接；模型广场页的公共页头 logo 点击后经 `/` 也到了链接。只关闭首页时，控制台 logo 指向 `/sign-in`，已登录点击后回到控制台；退出后在模型广场点公共页头 logo 到了 `/sign-in`。
 - 没有覆盖：MySQL / PostgreSQL（没有表结构和查询变化）；Safari、Firefox。
+
+---
+
+## 53. 渠道「拒收图片 / 视频」与「记录图片 / 视频请求」开关
+
+有的上游不收图片或视频（或者收了但计费、效果不合适）。这一节让管理员按渠道把带图片 / 视频的请求挡在外面，由其他渠道处理，并可以按渠道记下哪些请求带了图片或视频。
+
+### 行为
+
+渠道编辑抽屉 →「其他」→「渠道额外设置」新增三个开关，都保存在 `channel_extend`（§2.1），默认关闭，按敏感变更处理：
+
+- 「拒收含图片的请求」`reject_image_input`、「拒收含视频的请求」`reject_video_input`：请求带图片 / 视频时，这个渠道不参与选路，改走其他渠道。两个开关互不影响，只拒收图片的渠道照常接视频请求。
+- 「记录含图片或视频的请求」`log_media_input`：带图片或视频的请求发到这个渠道时，服务器日志写一行 INFO。
+
+判定（`service/request_media.go` 的 `DetectRequestMedia`）：
+
+- 只看三种格式：Chat Completions（`/v1/chat/completions`，含 `/pg/chat/completions`）、Responses（`/v1/responses`、`/v1/responses/compact`，HTTP 与 WebSocket）、Claude Messages（`/v1/messages`，不含 count_tokens）。Gemini 原生格式、Embeddings、图片 / 视频生成和异步任务不检查。
+- 扫描 `messages`、`input`、`system` 里的整个对话，包括历史消息、工具结果和 `function_call_output` 的数组输出，按内容块的 `type` 判断：
+  - 图片：`image_url`（Chat）、`input_image`（Responses）、`image`（Claude，含 `tool_result` 里的）、`computer_screenshot`（Responses 的 computer 工具输出）。
+  - 视频：`video_url`（Chat）、`input_video`（Responses）。
+  - 文件：Chat 的 `file` 与 Responses 的 `input_file` 按 `mime_type`、data URL 前缀或文件名 / URL 扩展名归为图片或视频；PDF 等其他文件不算。
+  - 模型写出的工具调用参数（`tool_use`、`function_call` 等）不看；`tools`、`metadata` 等其他字段不看。
+- 每个请求只读一次请求体，结果缓存在 `ContextKeyRequestMedia`。没有请求体的请求（渠道测试）不读，避免把空请求体缓存下来。
+- 没有渠道开启拒收时，选路不读请求体（`model.HasAnyMediaRejection()`：内存缓存模式读 `InitChannelCache` 维护的标志；DB 模式查库并缓存 1 分钟，保存渠道时立即失效）。「记录」开关只在选中的渠道开着时才判定。
+
+拒收：
+
+- 新的过滤器 `FilterRequestMedia`（`dto/channel_constraints.go`），带着请求里有没有图片、视频。分发器和 `SelectChannelForRequest` 挂载它，整个请求（含重试）只挂一次。随机选择、令牌指定的渠道、会话亲和的渠道、重试换渠道都按它过滤；DB 直查模式通过 `FiltersReadExtendConfig` 回填扩展设置。
+- 没有渠道可用时，对外仍是笼统的「无可用渠道」（`model_not_found`，HTTP 503）；令牌指定的渠道拒收时也一样（HTTP 503）：请求本身合法，只是渠道不收，所以不回 400。指定渠道被「输入 token 范围」拒绝时仍是 400，没有改。原因只写服务器日志（WARN）：`no available channel with request_media filter active: model=…, group=…, media=…`、`pinned channel %d rejects the request's media: media=…`。
+- 会话亲和保持原来的逻辑（用户 2026-12-22 选择简单方式，没有按图片 / 文字分开记亲和）：亲和渠道拒收这次请求时放弃亲和，没开「渠道禁用时保留亲和」时清掉亲和缓存；请求成功后亲和改记到实际处理的渠道。严格会话模式下返回 `strict_session_binding_unavailable`。
+- Responses WebSocket：连接锁定渠道后，后续每一轮不再选路，`restoreConnectionContext` 对每一轮检查锁定渠道的开关。拒收时这一轮返回「无可用渠道」（503，`model_not_found`），连接不关闭，之后的纯文本轮照常；日志 `locked channel %d rejects the request's media: media=…`。
+
+记录：
+
+- 每次选中渠道（`SetupContextForSelectedChannel`，包括重试换渠道和 WebSocket 选路）以及 WebSocket 锁定渠道的每一轮，调用 `service.LogRequestMedia`。
+- 日志行（INFO，经 `common.LogText`，`DEFAULT_LANGUAGE=zh-CN` 时输出中文），行首是请求 ID：
+
+  ```
+  request with media input: media=image user_id=1 token_id=1 group=default model=gpt-media channel_id=2 channel_name="chan-B" channel_type=1 path=/v1/chat/completions
+  ```
+
+  `media` 是 `image`、`video` 或 `image,video`；auto 分组写成 `auto(实际分组)`。
+
+### 实现
+
+- `relaykit/dto/channel_extend_settings.go`：三个字段，`RejectsMedia(hasImage, hasVideo)`，`IsZero` 计入三个开关。
+- `model/channel_extend.go`：三个布尔列，`ToSettings` / `UpsertChannelExtend` 读写。
+- `model/channel_cache.go`：`anyMediaRejection` 标志与 `HasAnyMediaRejection()`（同 §10、§16 的做法）。
+- `model/channel_constraint.go`：`FilterRequestMedia` 排在 `input_tokens` 之后；`channelMatchesFilter` 只读预填的 `ExtendConfig`，持锁路径不查库。
+- `service/request_media.go`：判定、`AddRequestMediaFilter`、`RequestMediaFilter`、`RequestMediaLabel`、`LogRequestMedia`。
+- `service/channel_select.go`、`middleware/distributor.go`、`relay/responses_websocket.go`：挂载过滤器、令牌指定渠道的报错与日志、记录日志、WebSocket 锁定渠道的检查。
+- `constant/context_key.go`：`ContextKeyRequestMedia`。`common/log_text.zh-CN.json`：4 行日志的中文。
+- 前端：`types.ts`、`channel-form.ts`、`channel-configuration.ts`、`channel-form-errors.ts`、`channel-mutate-drawer.tsx`（「用量校正」开关下面三个开关）；七个语言文件各 6 个 key，写入后跑 `sync-i18n.mjs`。
+
+### 已知限制
+
+- Gemini 原生格式不检查，Gemini 渠道开了拒收也挡不住 Gemini 格式的图片请求。
+- Responses 用 `previous_response_id` 时，前面轮次的图片 / 视频在上游，只看本次请求体。
+- 只有 `file_id` 的文件、没有扩展名的文件 URL 无法判断，按没有图片处理。
+- HTTP 请求按客户端发来的请求体判断，请求插件之后改写进去的内容不参与；WebSocket 的每一轮在请求插件之后判断。
+- 会话亲和：对话历史一直带着图片时，会话一次性搬到新渠道，这一轮提示词缓存不命中；图片时有时无（客户端删旧图、只发增量）时会在两个渠道间来回切，两边的缓存都会不命中。
+- 记录是按尝试写的：重试换到另一个也开了记录的渠道时会再写一行。
+
+### 测试
+
+- `relaykit/dto/channel_extend_settings_test.go`：三个开关单独开启时 `IsZero` 为假；`RejectsMedia` 的 7 个用例。
+- `model/channel_extend_test.go`：三个开关单独与一起开启时往返持久化，全部关闭后整行删除。
+- `model/channel_constraint_test.go` 的 `TestGetRandomSatisfiedChannelRequestMedia`：内存缓存与 DB 模式下，拒收图片 / 视频的渠道不被选中，纯文字请求三个渠道都能选到；`HasAnyMediaRejection` 在保存渠道后立即变化。把过滤改成恒通过时这个测试失败。
+- `service/request_media_test.go`：三种格式 20 个判定用例（含工具结果、函数输出、computer 截图、PDF、工具调用参数、对话外的字段）；只读三种格式的路径；没有请求体时不读、不缓存；一个请求只读一次；记录日志的字段，开关关闭或纯文字请求不写。
+- `service/channel_select_exclude_test.go`（内存缓存与 DB 模式各跑一遍）：
+  - `TestSelectChannelForRequestSkipsChannelsRejectingMedia`：带图请求只选到不拒收的渠道，纯文字请求两个都能选到；多次选路只挂一个过滤器；重试排除后没有渠道；令牌指定的渠道拒收时返回 `model_not_found` 与「无可用渠道」，纯文字照常。
+  - `TestSelectChannelForRequestMediaWithSessionAffinity`：会话绑在拒收图片的渠道上时，纯文字仍走原渠道；带图请求改走另一个渠道并清掉绑定，成功后绑定改记到新渠道，之后的纯文字也跟过去；开了「渠道禁用时保留亲和」时绑定保留；严格会话模式返回 `strict_session_binding_unavailable`。
+  - `TestSelectChannelForRequestMediaAcrossAutoGroups`：auto 分组的第一个分组全部拒收时，带图请求第一次选路就落到下一个分组，纯文字仍走第一个分组。
+- `relay/responses_websocket_test.go`：
+  - `TestSelectResponsesWSChannelSkipsChannelsRejectingMedia`：连接第一轮选路时，带图的一轮只选到不拒收的渠道并写记录日志，纯文字两个渠道都能选到且不写日志；都拒收时返回 503 `model_not_found`，消息里不提图片。
+  - `TestRestoreConnectionContextRejectsMediaOnLockedChannel`：锁定渠道拒收图片时，带图的一轮返回 503 `model_not_found`，消息里不提图片，日志写拒收原因；视频的轮照常并写记录日志，纯文字的轮不写。去掉检查时这个测试失败。
+- 变异检查：把 `FilterRequestMedia` 的判断改成恒通过时，会话亲和、auto 分组两个测试失败；`AddRequestMediaFilter` 直接返回时，WebSocket 第一轮选路的测试失败。
+- `web/.../channel-extend-switches.test.ts`：三个开关加入参数化的提交、回填与配置状态用例；`channel-config-transfer.test.ts`：复制完整配置带上开关。
+- 已运行：`gofmt -l` 无输出；`go build ./...`；`relaykit` 里 `GOWORK=off go build ./...`；`go vet` 与 `go test`（`./model/...`、`./service/...`、`./middleware/...`、`./relay/...`、`./dto/...`、`./controller/...`、`./common/...`、`./i18n/...`）；前端 `tsgo -b`、改动文件的 `oxlint` 与 `oxfmt`、两个测试文件 43 项。
+- 数据库（2026-12-22）：SQLite 3.50.4（驱动内置）、MySQL 5.7.44、PostgreSQL 9.6.24。用 `efa401375` 的程序建库并写入一行 `channel_extend`，再用新程序启动两次：第一次只新增三列（SQLite `numeric`、MySQL `tinyint(1)` 可空、PostgreSQL `boolean` 可空），第二次表结构不变，旧行的三个开关读出为关；在三个库上跑了往返写入、全关删除和 DB 模式下 `HasAnyMediaRejection` 的查询。
+- 本地端到端（2026-12-22，SQLite 新库，Go 写的模拟上游，回答里带上处理它的渠道密钥，并记下每个收到的请求体里有没有图片），关闭内存缓存与开启内存缓存各跑一遍，结果相同。渠道：OpenAI 类型 A（拒收图片）、B、fail（优先级最高，总是返回 500）、vip 分组的 V（拒收图片）；Claude 类型 CA（拒收图片）、CB；开了 Responses WebSocket 的 WA（拒收图片）、WB；全部开记录。开启「重试时避开失败渠道」，重试 3 次。
+  - Chat Completions：带图、带图流式全部由 B 返回（先打到 fail，重试时跳过 A）；视频、纯文字 A、B 都有。
+  - Responses（HTTP）：带图、带图流式、`/v1/responses/compact` 带图全部由 B 返回；纯文字 A、B 都有。
+  - Claude Messages：Claude 渠道上带图、带图流式全部由 CB 返回，纯文字 CA、CB 都有；Claude 格式带图请求转到 OpenAI 渠道时全部由 B 返回。
+  - 令牌指定渠道 A（`sk-密钥-渠道ID`）：Chat（普通和流式）、Responses、转到 OpenAI 渠道的 Claude 格式带图请求都返回 503 `model_not_found`；带视频、纯文字由 A 返回（A 只拒收图片）。状态码从 400 改成 503 后两种模式重跑了整套端到端测试，全部通过。
+  - auto 分组令牌（先 vip 后 default）：带图跳过 V 落到 default 由 B 返回，日志分组写 `auto(default)`；纯文字由 V 返回。
+  - 渠道测试按钮（A，记录开关开）：成功，不写记录日志。
+  - Responses WebSocket：第一轮带图的连接全部锁到 WB，后续纯文字、视频轮照常；锁到 WA 的连接里带图的一轮返回 503 `model_not_found`，连接不断，之后的纯文字、视频轮由 WA 返回；第一轮用平铺格式、后续轮用 `{"type":"response.create","response":{…}}` 包装格式都识别到了。
+  - B、fail 也拒收图片后，带图请求返回 503 `model_not_found`，纯文字照常。
+  - 日志：记录日志覆盖 `/v1/chat/completions`、`/v1/responses`、`/v1/responses/compact`、`/v1/messages`，重试中打到 fail 的那次也有一行；拒收图片的渠道没有一行 `media=image`；三种拒收原因（无可用渠道、令牌指定渠道、锁定渠道）都写了。模拟上游一侧：A、V、CA、WA 的密钥没有收到过带图片的请求体。
+  - 渠道编辑抽屉（浏览器，中文界面）：「其他设置」里「缓存用量不超过输入」下面依次是三个开关，说明文字完整；已保存的值正确回显；改成「拒收图片开、拒收视频开、记录关」并保存后，接口返回与 `channel_extend` 行都是这个值。
+- 没有覆盖：真实上游（Kimi 等）只用了模拟上游；端到端只在 SQLite 上跑（MySQL、PostgreSQL 只做了表结构与读写验证）；Redis 与多节点没有测；英文等其他语言界面没有在浏览器里看（文案由 `sync-i18n.mjs` 校验）。

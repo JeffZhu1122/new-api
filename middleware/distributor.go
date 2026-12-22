@@ -82,6 +82,8 @@ func Distribute() func(c *gin.Context) {
 				})
 			}
 		}
+		// 渠道拒收图片 / 视频：仅当有渠道开启拒收时才读请求体，重试复用同一过滤器
+		service.AddRequestMediaFilter(c)
 		_, pinned, _ := constraints.ResolvedPin()
 		if !pinned {
 			// Select a channel for the user
@@ -161,6 +163,9 @@ func Distribute() func(c *gin.Context) {
 					logger.LogWarn(c, fmt.Sprintf("no available channel with channel_schedule filter active: model=%s, group=%s", modelRequest.Model, usingGroup))
 				} else if selectErr.FilterKind == taskdto.FilterAssetLibraryAccount {
 					logger.LogWarn(c, fmt.Sprintf("no channel bound to the asset library account of the request's assets: model=%s, group=%s", modelRequest.Model, usingGroup))
+				} else if media := service.RequestMediaFilter(c); selectErr.NoAvailableChannel && media != nil {
+					// 对外保持笼统的"无可用渠道"，图片 / 视频拒收的归因只进服务端日志
+					logger.LogWarn(c, common.LogText("no available channel with request_media filter active: model=%s, group=%s, media=%s", modelRequest.Model, usingGroup, service.RequestMediaLabel(media.RequestImage, media.RequestVideo)))
 				}
 				message := selectErr.Message
 				if selectErr.NoAvailableChannel {
@@ -726,7 +731,9 @@ func SetupContextForSelectedChannel(c *gin.Context, channel *model.Channel, mode
 	common.SetContextKey(c, constant.ContextKeyChannelType, channel.Type)
 	common.SetContextKey(c, constant.ContextKeyChannelCreateTime, channel.CreatedTime)
 	common.SetContextKey(c, constant.ContextKeyChannelSetting, channel.GetSetting())
-	common.SetContextKey(c, constant.ContextKeyChannelExtendSetting, model.GetChannelExtendSettings(channel.Id))
+	extendSettings := model.GetChannelExtendSettings(channel.Id)
+	common.SetContextKey(c, constant.ContextKeyChannelExtendSetting, extendSettings)
+	service.LogRequestMedia(c, channel, extendSettings, modelName)
 	otherSettings := channel.GetOtherSettings()
 	// An ordinary request on a task plugin channel runs on the relay routes of
 	// its plugin, pinned for the request like a task relay pins its plugin.

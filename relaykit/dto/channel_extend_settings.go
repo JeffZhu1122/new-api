@@ -298,6 +298,20 @@ type ChannelExtendSettings struct {
 	// an upstream whose input includes them reports more, reads first. Off,
 	// the cache is billed as reported. Either way the response is recorded.
 	UsageCorrection bool `json:"usage_correction,omitempty"`
+	// RejectImageInput keeps chat completions, Responses and Claude Messages
+	// requests carrying an image out of this channel during selection.
+	RejectImageInput bool `json:"reject_image_input,omitempty"`
+	// RejectVideoInput does the same for requests carrying a video.
+	RejectVideoInput bool `json:"reject_video_input,omitempty"`
+	// LogMediaInput writes a server log line for every request with an image
+	// or a video this channel is selected for.
+	LogMediaInput bool `json:"log_media_input,omitempty"`
+}
+
+// RejectsMedia reports whether a request with the given media must not be
+// routed to the channel.
+func (s *ChannelExtendSettings) RejectsMedia(hasImage, hasVideo bool) bool {
+	return s != nil && (hasImage && s.RejectImageInput || hasVideo && s.RejectVideoInput)
 }
 
 func (s *ChannelExtendSettings) Validate() error {
@@ -388,7 +402,8 @@ func (s *ChannelExtendSettings) IsZero() bool {
 		(s.ClaudeAuthMode == "" || s.ClaudeAuthMode == ClaudeAuthModeApiKey) &&
 		s.ResponseHeaderMode == "" && len(s.ResponseHeaders) == 0 &&
 		s.CostRatio == 0 && s.QuotaLimit == 0 && s.Schedule == nil && !s.ForceRetry &&
-		!s.EmptyOutputError && s.AssetLibraryAccountId == 0 && !s.UsageCorrection)
+		!s.EmptyOutputError && s.AssetLibraryAccountId == 0 && !s.UsageCorrection &&
+		!s.RejectImageInput && !s.RejectVideoInput && !s.LogMediaInput)
 }
 
 // AvailableAt reports whether the channel may be selected at the given

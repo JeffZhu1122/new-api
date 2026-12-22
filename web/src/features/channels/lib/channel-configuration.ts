@@ -113,6 +113,9 @@ const CONFIGURATION_BLOCKS = {
       'force_retry',
       'empty_output_error',
       'usage_correction',
+      'reject_image_input',
+      'reject_video_input',
+      'log_media_input',
       'asset_library_account_id',
       'schedule_enabled',
       'schedule_timezone',
@@ -241,6 +244,9 @@ export function getChannelConfigurationState(
       Boolean(values.force_retry) ||
       Boolean(values.empty_output_error) ||
       Boolean(values.usage_correction) ||
+      Boolean(values.reject_image_input) ||
+      Boolean(values.reject_video_input) ||
+      Boolean(values.log_media_input) ||
       (values.asset_library_account_id ?? 0) > 0 ||
       Boolean(values.schedule_enabled)
     ),

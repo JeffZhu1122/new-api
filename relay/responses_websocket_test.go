@@ -773,3 +773,117 @@ func TestResponsesWSErrorAttribution(t *testing.T) {
 		})
 	}
 }
+
+// Turns on a locked connection skip channel selection, so the locked
+// channel's image and video switches are applied to each turn when its
+// context is restored: a rejected turn fails with the generic error and the
+// connection stays usable for the next turn.
+// captureMediaLog collects server log lines (info and warnings) for the rest
+// of the test.
+func captureMediaLog(t *testing.T) *strings.Builder {
+	var output strings.Builder
+	common.LogWriterMu.Lock()
+	previous, previousError := gin.DefaultWriter, gin.DefaultErrorWriter
+	gin.DefaultWriter, gin.DefaultErrorWriter = &output, &output
+	common.LogWriterMu.Unlock()
+	t.Cleanup(func() {
+		common.LogWriterMu.Lock()
+		gin.DefaultWriter, gin.DefaultErrorWriter = previous, previousError
+		common.LogWriterMu.Unlock()
+	})
+	return &output
+}
+
+// The first turn of a connection selects its channel like HTTP does: a turn
+// with an image skips the channel that rejects images, and the selected
+// channel's log switch writes the media line.
+func TestSelectResponsesWSChannelSkipsChannelsRejectingMedia(t *testing.T) {
+	require.NoError(t, i18n.Init())
+	database := setupRelayChannelDB(t)
+	require.NoError(t, database.AutoMigrate(&model.Ability{}, &model.ChannelExtend{}))
+	rejecting := &model.Channel{Name: "rejects-images", Key: "sk-test", Type: constant.ChannelTypeOpenAI, Status: common.ChannelStatusEnabled, Group: "default", Models: "ws-model", Priority: common.GetPointer(int64(0))}
+	accepting := &model.Channel{Name: "accepts-images", Key: "sk-test", Type: constant.ChannelTypeOpenAI, Status: common.ChannelStatusEnabled, Group: "default", Models: "ws-model", Priority: common.GetPointer(int64(0))}
+	for _, channel := range []*model.Channel{rejecting, accepting} {
+		channel.SetSetting(dto.ChannelSettings{ResponsesWebSocketEnabled: true})
+		require.NoError(t, database.Create(channel).Error)
+		require.NoError(t, database.Create(&model.Ability{ChannelId: channel.Id, Model: "ws-model", Group: "default", Enabled: true, Priority: channel.Priority}).Error)
+	}
+	require.NoError(t, model.UpsertChannelExtend(database, rejecting.Id, dto.ChannelExtendSettings{RejectImageInput: true, LogMediaInput: true}))
+	require.NoError(t, model.UpsertChannelExtend(database, accepting.Id, dto.ChannelExtendSettings{LogMediaInput: true}))
+	previousCache := common.MemoryCacheEnabled
+	t.Cleanup(func() {
+		common.MemoryCacheEnabled = previousCache
+		model.InitChannelCache()
+	})
+	common.MemoryCacheEnabled = true
+	model.InitChannelCache()
+	logs := captureMediaLog(t)
+	firstTurn := func(body string) (*model.Channel, *types.NewAPIError) {
+		c, _ := gin.CreateTestContext(httptest.NewRecorder())
+		c.Request = httptest.NewRequest(http.MethodPost, "/v1/responses", strings.NewReader(body))
+		common.SetContextKey(c, constant.ContextKeyUsingGroup, "default")
+		return selectResponsesWSChannel(c, "ws-model", &service.RetryParam{Ctx: c, ModelName: "ws-model", TokenGroup: "default", Retry: common.GetPointer(0)})
+	}
+	const imageTurn = `{"model":"ws-model","input":[{"role":"user","content":[{"type":"input_text","text":"what is this"},{"type":"input_image","image_url":"https://example.com/a.png"}]}]}`
+
+	for range 20 {
+		logs.Reset()
+		channel, apiErr := firstTurn(imageTurn)
+		require.Nil(t, apiErr)
+		require.Equal(t, accepting.Id, channel.Id)
+		assert.Contains(t, logs.String(), fmt.Sprintf("media=image user_id=0 token_id=0 group=default model=ws-model channel_id=%d", accepting.Id))
+	}
+	seen := map[int]bool{}
+	for range 40 {
+		logs.Reset()
+		channel, apiErr := firstTurn(`{"model":"ws-model","input":"hi"}`)
+		require.Nil(t, apiErr)
+		seen[channel.Id] = true
+		assert.NotContains(t, logs.String(), "media input")
+	}
+	assert.Equal(t, map[int]bool{rejecting.Id: true, accepting.Id: true}, seen)
+
+	require.NoError(t, model.UpsertChannelExtend(database, accepting.Id, dto.ChannelExtendSettings{RejectImageInput: true}))
+	model.InitChannelCache()
+	logs.Reset()
+	channel, apiErr := firstTurn(imageTurn)
+	assert.Nil(t, channel)
+	require.NotNil(t, apiErr)
+	assert.Equal(t, http.StatusServiceUnavailable, apiErr.StatusCode)
+	assert.Equal(t, types.ErrorCodeModelNotFound, apiErr.GetErrorCode())
+	assert.NotContains(t, apiErr.Error(), "image")
+}
+
+func TestRestoreConnectionContextRejectsMediaOnLockedChannel(t *testing.T) {
+	require.NoError(t, i18n.Init())
+	database := setupRelayChannelDB(t)
+	require.NoError(t, database.AutoMigrate(&model.ChannelExtend{}))
+	channel := &model.Channel{Name: "websocket", Key: "sk-test", Status: common.ChannelStatusEnabled, Type: constant.ChannelTypeCodex}
+	channel.SetSetting(dto.ChannelSettings{ResponsesWebSocketEnabled: true})
+	require.NoError(t, database.Create(channel).Error)
+	require.NoError(t, model.UpsertChannelExtend(database, channel.Id, dto.ChannelExtendSettings{RejectImageInput: true, LogMediaInput: true}))
+	logs := captureMediaLog(t)
+	session := &responsesWSSession{lockedChannelID: channel.Id, lockedModel: "ws-model", lockedKey: "sk-test",
+		lockedContext: map[constant.ContextKey]any{constant.ContextKeyChannelBaseUrl: channel.GetBaseURL(), constant.ContextKeyChannelHeaderOverride: channel.GetHeaderOverride()}}
+	turn := func(body string) *types.NewAPIError {
+		c, _ := gin.CreateTestContext(httptest.NewRecorder())
+		c.Request = httptest.NewRequest(http.MethodPost, "/v1/responses", strings.NewReader(body))
+		service.GetChannelConstraints(c).AddPin(appdto.ChannelPin{ChannelId: channel.Id, Source: appdto.PinSourceToken, Rank: appdto.PinRankToken, RetryMode: appdto.PinRetrySingleAttempt})
+		return session.restoreConnectionContext(c, "ws-model")
+	}
+
+	assert.Nil(t, turn(`{"model":"ws-model","input":"hi"}`))
+	assert.NotContains(t, logs.String(), "media input")
+	apiErr := turn(`{"model":"ws-model","input":[{"role":"user","content":[{"type":"input_image","image_url":"https://example.com/a.png"}]}]}`)
+	require.NotNil(t, apiErr)
+	assert.Equal(t, http.StatusServiceUnavailable, apiErr.StatusCode)
+	assert.Equal(t, types.ErrorCodeModelNotFound, apiErr.GetErrorCode())
+	assert.NotContains(t, apiErr.Error(), "image")
+	assert.Contains(t, logs.String(), fmt.Sprintf("locked channel %d rejects the request's media: media=image", channel.Id))
+	logs.Reset()
+	assert.Nil(t, turn(`{"model":"ws-model","input":[{"role":"user","content":[{"type":"input_video","video_url":"https://example.com/a.mp4"}]}]}`))
+	assert.Contains(t, logs.String(), fmt.Sprintf("request with media input: media=video user_id=0 token_id=0 group= model=ws-model channel_id=%d", channel.Id))
+	logs.Reset()
+	assert.Nil(t, turn(`{"model":"ws-model","input":"hi again"}`))
+	assert.NotContains(t, logs.String(), "media input")
+}

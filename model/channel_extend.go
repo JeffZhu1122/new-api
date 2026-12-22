@@ -42,6 +42,11 @@ type ChannelExtend struct {
 	AssetLibraryAccountId int `json:"asset_library_account_id" gorm:"default:0;index"`
 	// UsageCorrection caps billed cache usage at the input; see dto.ChannelExtendSettings.
 	UsageCorrection bool `json:"usage_correction"`
+	// Keep requests with an image / a video out of the channel; see dto.ChannelExtendSettings.
+	RejectImageInput bool `json:"reject_image_input"`
+	RejectVideoInput bool `json:"reject_video_input"`
+	// Log every request with an image or a video routed to the channel
+	LogMediaInput bool `json:"log_media_input"`
 }
 
 func (ChannelExtend) TableName() string {
@@ -68,6 +73,9 @@ func (ce *ChannelExtend) ToSettings() dto.ChannelExtendSettings {
 
 		AssetLibraryAccountId: ce.AssetLibraryAccountId,
 		UsageCorrection:       ce.UsageCorrection,
+		RejectImageInput:      ce.RejectImageInput,
+		RejectVideoInput:      ce.RejectVideoInput,
+		LogMediaInput:         ce.LogMediaInput,
 	}
 	if ce.ResponseHeaders != "" {
 		if err := common.Unmarshal([]byte(ce.ResponseHeaders), &settings.ResponseHeaders); err != nil {
@@ -132,10 +140,13 @@ func UpsertChannelExtend(tx *gorm.DB, channelId int, settings dto.ChannelExtendS
 
 		AssetLibraryAccountId: settings.AssetLibraryAccountId,
 		UsageCorrection:       settings.UsageCorrection,
+		RejectImageInput:      settings.RejectImageInput,
+		RejectVideoInput:      settings.RejectVideoInput,
+		LogMediaInput:         settings.LogMediaInput,
 	}
 	return tx.Clauses(clause.OnConflict{
 		Columns:   []clause.Column{{Name: "channel_id"}},
-		DoUpdates: clause.AssignmentColumns([]string{"relay_timeout", "streaming_timeout", "min_input_tokens", "max_input_tokens", "rpm_limit", "tpm_limit", "claude_auth_mode", "response_header_mode", "response_headers", "cost_ratio", "quota_limit", "schedule", "force_retry", "empty_output_error", "asset_library_account_id", "usage_correction"}),
+		DoUpdates: clause.AssignmentColumns([]string{"relay_timeout", "streaming_timeout", "min_input_tokens", "max_input_tokens", "rpm_limit", "tpm_limit", "claude_auth_mode", "response_header_mode", "response_headers", "cost_ratio", "quota_limit", "schedule", "force_retry", "empty_output_error", "asset_library_account_id", "usage_correction", "reject_image_input", "reject_video_input", "log_media_input"}),
 	}).Create(&extend).Error
 }
 

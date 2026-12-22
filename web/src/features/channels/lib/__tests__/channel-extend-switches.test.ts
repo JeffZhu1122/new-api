@@ -26,7 +26,13 @@ import {
   transformFormDataToCreatePayload,
 } from '../channel-form'
 
-type ExtendSwitch = 'force_retry' | 'empty_output_error' | 'usage_correction'
+type ExtendSwitch =
+  | 'force_retry'
+  | 'empty_output_error'
+  | 'usage_correction'
+  | 'reject_image_input'
+  | 'reject_video_input'
+  | 'log_media_input'
 
 function switchForm(name: ExtendSwitch, enabled: boolean) {
   return {
@@ -57,12 +63,16 @@ function storedChannel(extendConfig: Record<string, unknown> | undefined) {
   })
 }
 
-// "Always Retry on Errors", "Error on Empty Output" and "Cap Cache Usage at
-// the Input" are boolean channel_extend switches with the same round trip.
+// "Always Retry on Errors", "Error on Empty Output", "Cap Cache Usage at the
+// Input" and the image / video switches are boolean channel_extend switches
+// with the same round trip.
 describe.each<ExtendSwitch>([
   'force_retry',
   'empty_output_error',
   'usage_correction',
+  'reject_image_input',
+  'reject_video_input',
+  'log_media_input',
 ])('channel extend switch %s', (name) => {
   test('an enabled switch is sent in extend_config', () => {
     const { channel } = transformFormDataToCreatePayload(switchForm(name, true))

@@ -395,6 +395,9 @@ const SENSITIVE_FORM_FIELDS = [
   'force_retry',
   'empty_output_error',
   'usage_correction',
+  'reject_image_input',
+  'reject_video_input',
+  'log_media_input',
   'asset_library_account_id',
   'schedule_enabled',
   'schedule_timezone',
@@ -2916,6 +2919,75 @@ export function ChannelMutateDrawer({
               <FormDescription>
                 {t(
                   'When an upstream whose input includes the cache reports more cache reads and writes than input, bill the reads as at most the input and the writes as at most what is left. Off, the cache is billed as reported. Either way the request is marked as a usage anomaly in its log.'
+                )}
+              </FormDescription>
+            </div>
+            <FormControl>
+              <Switch
+                disabled={sensitiveLocked}
+                checked={field.value ?? false}
+                onCheckedChange={field.onChange}
+              />
+            </FormControl>
+          </FormItem>
+        )}
+      />
+      <FormField
+        control={form.control}
+        name='reject_image_input'
+        render={({ field }) => (
+          <FormItem className='flex items-center justify-between gap-3'>
+            <div className='space-y-0.5'>
+              <FormLabel>{t('Reject Requests with Images')}</FormLabel>
+              <FormDescription>
+                {t(
+                  'Chat Completions, Responses and Claude Messages requests that carry an image (in a message, a tool result or an image file) skip this channel and go to another one; with no other channel the request fails as having no available channel. A conversation stuck to this channel moves to the channel that takes it, and on a Responses WebSocket connection already on this channel such a turn fails. Gemini native requests are not checked.'
+                )}
+              </FormDescription>
+            </div>
+            <FormControl>
+              <Switch
+                disabled={sensitiveLocked}
+                checked={field.value ?? false}
+                onCheckedChange={field.onChange}
+              />
+            </FormControl>
+          </FormItem>
+        )}
+      />
+      <FormField
+        control={form.control}
+        name='reject_video_input'
+        render={({ field }) => (
+          <FormItem className='flex items-center justify-between gap-3'>
+            <div className='space-y-0.5'>
+              <FormLabel>{t('Reject Requests with Videos')}</FormLabel>
+              <FormDescription>
+                {t(
+                  'Chat Completions and Responses requests that carry a video skip this channel and go to another one; with no other channel the request fails as having no available channel. A conversation stuck to this channel moves to the channel that takes it, and on a Responses WebSocket connection already on this channel such a turn fails. Gemini native requests are not checked.'
+                )}
+              </FormDescription>
+            </div>
+            <FormControl>
+              <Switch
+                disabled={sensitiveLocked}
+                checked={field.value ?? false}
+                onCheckedChange={field.onChange}
+              />
+            </FormControl>
+          </FormItem>
+        )}
+      />
+      <FormField
+        control={form.control}
+        name='log_media_input'
+        render={({ field }) => (
+          <FormItem className='flex items-center justify-between gap-3'>
+            <div className='space-y-0.5'>
+              <FormLabel>{t('Log Requests with Images or Videos')}</FormLabel>
+              <FormDescription>
+                {t(
+                  'Write a server log line for every Chat Completions, Responses or Claude Messages request with an image or a video sent to this channel, naming the request ID, user, token, group, model and channel.'
                 )}
               </FormDescription>
             </div>
