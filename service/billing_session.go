@@ -464,12 +464,25 @@ func NewBillingSession(c *gin.Context, relayInfo *relaycommon.RelayInfo, preCons
 	case "subscription_first":
 		fallthrough
 	default:
-		hasSub, subCheckErr := model.HasActiveUserSubscription(relayInfo.UserId)
+		hasSub, cached, subCheckErr := model.HasActiveUserSubscription(relayInfo.UserId)
 		if subCheckErr != nil {
 			return nil, types.NewError(subCheckErr, types.ErrorCodeQueryDataError, types.ErrOptionWithSkipRetry())
 		}
 		if !hasSub {
-			return tryWallet()
+			session, apiErr := tryWallet()
+			if !cached || apiErr == nil || apiErr.GetErrorCode() != types.ErrorCodeInsufficientUserQuota {
+				return session, apiErr
+			}
+			// The wallet cannot pay, and the remembered answer may be older
+			// than a subscription bought in another region: ask the database.
+			model.ForgetNoSubscription(relayInfo.UserId)
+			hasSub, _, subCheckErr = model.HasActiveUserSubscription(relayInfo.UserId)
+			if subCheckErr != nil {
+				return nil, types.NewError(subCheckErr, types.ErrorCodeQueryDataError, types.ErrOptionWithSkipRetry())
+			}
+			if !hasSub {
+				return nil, apiErr
+			}
 		}
 		session, apiErr := trySubscription()
 		if apiErr != nil {

@@ -9,6 +9,7 @@ import (
 	"github.com/QuantumNous/new-api/common"
 
 	"github.com/bytedance/gopkg/util/gopool"
+	"golang.org/x/sync/errgroup"
 	"gorm.io/gorm"
 )
 
@@ -71,7 +72,19 @@ func pendingBatchUpdateDelta(type_ int, id int) int {
 	return delta
 }
 
+// batchUpdateRun lets FlushBatchUpdates wait for a batch being written.
+var batchUpdateRun sync.Mutex
+
+// FlushBatchUpdates writes the pending quota changes now. Call it on shutdown,
+// which would otherwise lose those since the last batch.
+func FlushBatchUpdates() {
+	batchUpdate()
+}
+
 func batchUpdate() {
+	batchUpdateRun.Lock()
+	defer batchUpdateRun.Unlock()
+
 	// check if there's any data to update
 	hasData := false
 	for i := range BatchUpdateTypeCount {
@@ -97,6 +110,16 @@ func batchUpdate() {
 		batchUpdateLocks[i].Unlock()
 	}
 
+	// Every write is another row, so with a distant database several go at once.
+	var writes errgroup.Group
+	writes.SetLimit(max(common.BatchUpdateConcurrency, 1))
+	write := func(update func()) {
+		writes.Go(func() error {
+			update()
+			return nil
+		})
+	}
+
 	for i, store := range stores {
 		if i == BatchUpdateTypeUserQuota || i == BatchUpdateTypeUsedQuota || i == BatchUpdateTypeRequestCount {
 			continue
@@ -104,12 +127,13 @@ func batchUpdate() {
 		for key, value := range store {
 			switch i {
 			case BatchUpdateTypeTokenQuota:
-				err := increaseTokenQuota(key, value)
-				if err != nil {
-					common.SysLog(common.LogText("failed to batch update token quota: %s", err.Error()))
-				}
+				write(func() {
+					if err := increaseTokenQuota(key, value); err != nil {
+						common.SysLog(common.LogText("failed to batch update token quota: %s", err.Error()))
+					}
+				})
 			case BatchUpdateTypeChannelUsedQuota:
-				updateChannelUsedQuota(key, value)
+				write(func() { updateChannelUsedQuota(key, value) })
 			}
 		}
 	}
@@ -129,8 +153,11 @@ func batchUpdate() {
 		userIDs[key] = struct{}{}
 	}
 	for key := range userIDs {
-		updateUserQuotaUsedQuotaAndRequestCount(key, userQuotaStore[key], usedQuotaStore[key], requestCountStore[key])
+		write(func() {
+			updateUserQuotaUsedQuotaAndRequestCount(key, userQuotaStore[key], usedQuotaStore[key], requestCountStore[key])
+		})
 	}
+	_ = writes.Wait()
 	common.SysLog(common.LogText("batch update finished"))
 }
 

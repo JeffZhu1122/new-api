@@ -174,6 +174,16 @@ var SyncFrequency int // unit is second
 var BatchUpdateEnabled = false
 var BatchUpdateInterval int
 
+// BatchUpdateConcurrency is how many rows a batch update writes at a time.
+var BatchUpdateConcurrency = 1
+
+// AsyncConsumeLogEnabled stores consume logs after the request has ended.
+var AsyncConsumeLogEnabled = false
+
+// SubscriptionCheckCacheTTL is how many seconds a user without an active
+// subscription is remembered in Redis; 0 asks the database on every request.
+var SubscriptionCheckCacheTTL int
+
 var RelayTimeout int // unit is second
 
 var RelayIdleConnTimeout int // unit is second

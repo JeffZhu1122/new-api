@@ -14,7 +14,9 @@ import (
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/relaykit/types"
+	"github.com/alicebob/miniredis/v2"
 	"github.com/gin-gonic/gin"
+	"github.com/go-redis/redis/v8"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -117,6 +119,47 @@ func TestSettleUserSubscriptionDelta(t *testing.T) {
 			assert.Zero(t, applied)
 		}
 	})
+}
+
+// A plan bought in another region is found once the wallet runs out, although
+// this region still remembers that the user has none.
+func TestNewBillingSessionRechecksRememberedAbsenceOfSubscription(t *testing.T) {
+	setupSubscriptionSettleTables(t)
+	server := miniredis.RunT(t)
+	oldEnabled, oldRDB, oldTTL, oldSync := common.RedisEnabled, common.RDB, common.SubscriptionCheckCacheTTL, common.SyncFrequency
+	common.RedisEnabled, common.SubscriptionCheckCacheTTL, common.SyncFrequency = true, 60, 60
+	common.RDB = redis.NewClient(&redis.Options{Addr: server.Addr()})
+	t.Cleanup(func() {
+		_ = common.RDB.Close()
+		common.RedisEnabled, common.RDB, common.SubscriptionCheckCacheTTL, common.SyncFrequency = oldEnabled, oldRDB, oldTTL, oldSync
+	})
+
+	const userID, tokenID, preConsume = 921, 921, 5_000
+	const tokenKey = "sk-absence-recheck"
+	seedUser(t, userID, 0)
+	seedToken(t, tokenID, userID, tokenKey, 1_000_000)
+	start := func(requestID string) (*BillingSession, *types.NewAPIError) {
+		return NewBillingSession(newBillingTestContext(t), &relaycommon.RelayInfo{
+			RequestId:       requestID,
+			UserId:          userID,
+			TokenId:         tokenID,
+			TokenKey:        tokenKey,
+			OriginModelName: "test-model",
+		}, preConsume)
+	}
+
+	_, apiErr := start("absence-1")
+	require.NotNil(t, apiErr)
+	assert.Equal(t, types.ErrorCodeInsufficientUserQuota, apiErr.GetErrorCode())
+	_, cached, err := model.HasActiveUserSubscription(userID)
+	require.NoError(t, err)
+	require.True(t, cached)
+
+	sub := seedSubscriptionPlanAndInstance(t, userID, 1_000_000, 0, false, time.Hour)
+	session, apiErr := start("absence-2")
+	require.Nil(t, apiErr)
+	assert.Equal(t, BillingSourceSubscription, session.funding.Source())
+	assert.EqualValues(t, preConsume, getSubscriptionUsed(t, sub.Id))
 }
 
 func TestBillingSessionSubscriptionSettleOverrunSwitchesPlanAndRejects(t *testing.T) {

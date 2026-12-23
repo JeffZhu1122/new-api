@@ -649,6 +649,9 @@ func CompleteSubscriptionOrder(tradeNo string, providerPayload string, expectedP
 	if err != nil {
 		return err
 	}
+	if logUserId > 0 {
+		ForgetNoSubscription(logUserId)
+	}
 	if upgradeGroup != "" && logUserId > 0 {
 		refreshSubscriptionUserGroupCache(logUserId, common.LogText("subscription payment completion"))
 	}
@@ -748,6 +751,7 @@ func AdminBindSubscription(userId int, planId int, sourceNote string) (*common.M
 	if err != nil {
 		return nil, err
 	}
+	ForgetNoSubscription(userId)
 	if groupChanged {
 		refreshSubscriptionUserGroupCache(userId, common.LogText("admin subscription creation"))
 		return common.NewMessage("User group will be upgraded to {{group}}", map[string]any{"group": plan.UpgradeGroup}), nil
@@ -847,6 +851,7 @@ func PurchaseSubscriptionWithBalance(userId int, planId int) error {
 		return err
 	}
 
+	ForgetNoSubscription(userId)
 	if chargedQuota > 0 {
 		if err := cacheDecrUserQuota(userId, int64(chargedQuota)); err != nil {
 			common.SysLog(common.LogText("failed to decrease user quota cache after subscription balance purchase: %s", err.Error()))
@@ -879,20 +884,50 @@ func GetAllActiveUserSubscriptions(userId int) ([]SubscriptionSummary, error) {
 	return buildSubscriptionSummaries(subs), nil
 }
 
+func noSubscriptionCacheKey(userId int) string {
+	return fmt.Sprintf("no_subscription:%d", userId)
+}
+
+// ForgetNoSubscription makes the next HasActiveUserSubscription ask the
+// database. Call it once a new subscription is committed.
+func ForgetNoSubscription(userId int) {
+	if !common.RedisEnabled || common.SubscriptionCheckCacheTTL <= 0 {
+		return
+	}
+	if err := common.RedisDelKey(noSubscriptionCacheKey(userId)); err != nil {
+		common.SysError(common.LogText("failed to clear the subscription check cache of user %d: %v", userId, err))
+	}
+}
+
 // HasActiveUserSubscription returns whether the user has any active subscription.
 // This is a lightweight existence check to avoid heavy pre-consume transactions.
-func HasActiveUserSubscription(userId int) (bool, error) {
+// With SUBSCRIPTION_CHECK_CACHE_TTL set, "none" is remembered in Redis, and
+// cached reports that the answer came from there: a subscription bought through
+// another Redis may exist by now. An active one is always read from the database.
+func HasActiveUserSubscription(userId int) (active bool, cached bool, err error) {
 	if userId <= 0 {
-		return false, errors.New("invalid userId")
+		return false, false, errors.New("invalid userId")
+	}
+	remember := common.RedisEnabled && common.SubscriptionCheckCacheTTL > 0
+	if remember {
+		if value, err := common.RedisGet(noSubscriptionCacheKey(userId)); err == nil && value != "" {
+			return false, true, nil
+		}
 	}
 	now := common.GetTimestamp()
 	var count int64
 	if err := DB.Model(&UserSubscription{}).
 		Where("user_id = ? AND status = ? AND end_time > ?", userId, "active", now).
 		Count(&count).Error; err != nil {
-		return false, err
+		return false, false, err
 	}
-	return count > 0, nil
+	if count == 0 && remember {
+		ttl := time.Duration(common.SubscriptionCheckCacheTTL) * time.Second
+		if err := common.RedisSet(noSubscriptionCacheKey(userId), "1", ttl); err != nil {
+			common.SysError(common.LogText("failed to cache the subscription check of user %d: %v", userId, err))
+		}
+	}
+	return count > 0, false, nil
 }
 
 // UserActiveSubscriptionsAllowWalletOverflow returns whether wallet balance may be used

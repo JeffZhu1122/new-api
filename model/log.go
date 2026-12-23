@@ -11,7 +11,9 @@ import (
 	"github.com/QuantumNous/new-api/logger"
 	"github.com/QuantumNous/new-api/types"
 
+	"github.com/bytedance/gopkg/util/gopool"
 	"github.com/gin-gonic/gin"
+	"golang.org/x/sync/semaphore"
 
 	"gorm.io/gorm"
 )
@@ -111,6 +113,42 @@ func ensureLogRequestId(log *Log) {
 func createLog(log *Log) error {
 	ensureLogRequestId(log)
 	return LOG_DB.Create(log).Error
+}
+
+// maxPendingConsumeLogs bounds the consume logs written after their request.
+// Beyond it a request writes its log itself, which slows new ones down.
+const maxPendingConsumeLogs = 256
+
+var pendingConsumeLogs = semaphore.NewWeighted(maxPendingConsumeLogs)
+
+// saveConsumeLog stores a consume log, in the background when
+// ASYNC_CONSUME_LOG_ENABLED is set: with a distant database the client's
+// connection would otherwise stay busy until the log is stored.
+func saveConsumeLog(c *gin.Context, log *Log) {
+	if !common.AsyncConsumeLogEnabled || !pendingConsumeLogs.TryAcquire(1) {
+		if err := createLog(log); err != nil {
+			logger.LogError(c, common.LogText("failed to record log: %s", err.Error()))
+		}
+		return
+	}
+	// Gin reuses c once the request has ended, so only its ID goes along.
+	ctx := context.WithValue(context.Background(), common.RequestIdKey, log.RequestId)
+	gopool.Go(func() {
+		defer pendingConsumeLogs.Release(1)
+		if err := createLog(log); err != nil {
+			logger.LogError(ctx, common.LogText("failed to record log: %s", err.Error()))
+		}
+	})
+}
+
+// WaitForConsumeLogs returns once the consume logs written in the background
+// are stored. Call it after the HTTP server has shut down.
+func WaitForConsumeLogs(ctx context.Context) error {
+	if err := pendingConsumeLogs.Acquire(ctx, maxPendingConsumeLogs); err != nil {
+		return err
+	}
+	pendingConsumeLogs.Release(maxPendingConsumeLogs)
+	return nil
 }
 
 func clickHouseLogOrder(prefix string) string {
@@ -416,10 +454,7 @@ func RecordConsumeLog(c *gin.Context, userId int, params RecordConsumeLogParams)
 		ResponseModel:         responseModel,
 		ResponseModelMismatch: responseModelMismatch,
 	}
-	err := createLog(log)
-	if err != nil {
-		logger.LogError(c, common.LogText("failed to record log: %s", err.Error()))
-	}
+	saveConsumeLog(c, log)
 	if common.DataExportEnabled {
 		var cacheReadTokens, cacheCreationTokens int
 		if other != nil {

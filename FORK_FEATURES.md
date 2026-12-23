@@ -71,6 +71,7 @@
 54. [视频插件：HappyWan Prime、Seedance 2.6 与 2.5 的 4K](#54-视频插件happywan-primeseedance-26-与-25-的-4k)
 55. [多个服务器地址](#55-多个服务器地址)
 56. [特殊域名（空白页）](#56-特殊域名空白页)
+57. [多地区部署：各地后端共用一个数据库](#57-多地区部署各地后端共用一个数据库)
 
 ---
 
@@ -129,6 +130,7 @@
 | 54 | 视频插件：HappyWan Prime、Seedance 2.6 与 2.5 的 4K | 与本文档同一提交 | 始终生效 | 无 | 内置 `alibaba` 插件 1.5.2：新增 `happywan-prime`（多 4K 与 HDR，输入视频与输出视频分开计价）；内置 `doubao` 插件 1.7.0：新增 `doubao-seedance-2-6-261215`（720p、1080p、4K），`doubao-seedance-2-5-260628` 增加 4K。规格与价格都按大陆站点的官方文档 |
 | 55 | 多个服务器地址 | 与本文档同一提交 | 只有一个地址，与原来相同 | 选项 `ExtraServerAddresses` | 系统设置 →「站点与品牌」→「系统信息」→「其他服务器地址」；登录回调、重置密码链接、付款返回、页面显示的 API 地址、登录会话的来源校验 |
 | 56 | 特殊域名（空白页） | 与本文档同一提交 | 没有特殊域名 | 选项 `SpecialDomains` | 系统设置 →「站点与品牌」→「特殊域名」；网页路由最前面的一个处理函数 |
+| 57 | 多地区部署：各地后端共用一个数据库 | 与本文档同一提交 | 三个开关都关闭 | 环境变量 `ASYNC_CONSUME_LOG_ENABLED`、`SUBSCRIPTION_CHECK_CACHE_TTL`、`BATCH_UPDATE_CONCURRENCY` | 预扣费前的订阅检查、消费日志写入、批量更新、停机流程 |
 
 所有功能均**默认保持上游行为**：开关默认关闭、数值默认 0、JSON 默认为空，因此把 fork 部署到现有环境不会改变任何既有请求的处理结果（第 12 节"新建默认禁用"是唯一的例外，它只影响新建和复制操作；第 17 节实时统计默认开启，但只计数，不改变请求的处理结果；它改变了使用日志页 RPM / TPM 的口径，见该节"兼容性"；第 22 节品牌主题层对默认预设直接生效，但只改变前端外观，不改变任何功能、接口与数据）。
 
@@ -965,6 +967,8 @@ token 统计的字段为 `requests`、`input`、`cache_read`、`cache_write`、`
 | `middleware/auth_origin.go` | §55 `isAllowedSessionOrigin` 最后多认一种来源：配置了其他地址时，https 的服务器地址请求它自己 |
 | `router/web-router.go` / `router/main.go` | §56 `serveSpecialDomain` 必须在 `ServeFrontendFiles` 和 `FRONTEND_BASE_URL` 跳转之前；`setFrontendRedirect` 从 `SetRouter` 里拆出来，便于测试 |
 | `model/option.go` / `controller/option.go` | §55 / §56 两个选项的默认值、保存前校验、加载；`UpdateOption` 拒绝把正在使用的域名设为特殊域名 |
+| `model/subscription.go` / `service/billing_session.go` | §57 `HasActiveUserSubscription` 多返回一个 `cached`；`NewBillingSession` 钱包余额不足且答案来自缓存时要再查一次数据库。上游新增创建订阅的路径时，提交事务后要调用 `ForgetNoSubscription` |
+| `model/log.go` / `model/utils.go` / `main.go` | §57 `RecordConsumeLog` 经 `saveConsumeLog` 写日志；`batchUpdate` 加锁并可并发写；停机时先 `WaitForConsumeLogs`、再 `FlushBatchUpdates`，都在 `SaveQuotaDataCache` 之前 |
 | `web/src/lib/oauth.ts` / `web/src/features/system-settings/auth/{oauth-callback-url.ts,oauth-section.tsx,custom-oauth/**}` / `general/system-info-section.tsx` / `site/section-registry.tsx` | §55 GitHub、LINUX DO 在其他地址上登录时带 `redirect_uri`；回调地址每个服务器地址列一条；「其他服务器地址」与 §56「特殊域名」设置 |
 | `web/src/features/home/index.tsx`（仅默认首页分支的区块顺序）/ `components/sections/{hero,stats,features,how-it-works,cta}.tsx` / `hero-terminal-demo.tsx` | 首页整体重排为与上游不同的版式（居中 hero + 光地平线 + 统计读数 + 应用条、步骤与终端并排的产品演示、左侧粘性标题的功能区、全宽收尾 CTA）；终端是夜岛（`class="dark"` + `data-brand-island`），标签按钮 `type='button'`、代码行 key 改为内容 |
 | `web/src/features/pricing/index.tsx` / `components/{search-bar,pricing-toolbar,pricing-sidebar,loading-skeleton}.tsx` | 定价页头部与 `data-brand-page='pricing'`；搜索框尺寸与内边距；工具栏框体、切换按钮 `h-8`、移动筛选抽屉的 `data-brand-page` 与侧栏 `bg-none`；侧栏框体；加载骨架与新头部同尺寸 |
@@ -3920,3 +3924,91 @@ u("resolution") == "720p" && u("video_input") == "none" ? tier("720p", u("tokens
 - `router/plugin_router_test.go` 的 `TestSpecialDomainShowsABlankPageAndKeepsItsAPI`：内置前端与 `FRONTEND_BASE_URL` 两种部署。
 - 端到端：首页、登录页、控制台、图标、`robots.txt`、脚本文件都是空白页，`/v1/models` 正常；清空后立即恢复，另一个节点同步。
 - 浏览器：先正常打开过的域名设为空白页后，重新打开同一个网址，直接从服务器收到空白页，没有加载任何其他文件。
+
+## 57. 多地区部署：各地后端共用一个数据库
+
+### 动机
+
+所有地区共用账号、余额和密钥时，各地的后端要连同一个数据库。离数据库远的地区，每次查询都多一个网络往返。改动前（批量更新已打开）有三个问题：
+
+- 每个请求在收到首字前都要查一次“用户有没有生效的订阅”。
+- 消费日志写完之前，客户端的连接一直被占着：流式回复不结束，同一条连接上的下一个请求要排队。
+- 批量更新一行一行地写，活跃的用户和密钥一多就写不完，扣费入库越拖越久；停机时还没写的扣费直接丢失。
+
+### 部署方法
+
+每个地区一套：前端（或加速节点）、后端、**自己的 Redis**。只有主数据库是共用的。多个 Redis 的行为见 `docs/authentication.md` 的「多节点 Redis 拓扑」。
+
+所有地区的后端都设置：
+
+```bash
+SQL_DSN=<共用的主数据库>
+REDIS_CONN_STRING=<本地区的 Redis>
+SESSION_SECRET=<所有地区相同>
+CRYPTO_SECRET=<所有地区相同>
+BATCH_UPDATE_ENABLED=true
+BATCH_UPDATE_CONCURRENCY=16
+ASYNC_CONSUME_LOG_ENABLED=true
+SUBSCRIPTION_CHECK_CACHE_TTL=60
+SQL_MAX_LIFETIME=3600
+```
+
+- 只留一个主节点，放在离数据库最近的地区。其他节点都设 `NODE_TYPE=slave`。
+- `SQL_MAX_LIFETIME` 默认 60 秒就重建数据库连接，远距离重建要多好几个往返，所以调大。数据库或中间的防火墙会断开空闲连接时，要设得比它的时限短。
+- 前端在另一台服务器上时，后端的 `TRUSTED_PROXIES` 填前端服务器的 IP。
+- 跨地区连接数据库要走内网或启用 TLS。
+- 数据库的最大连接数要够所有地区一起用，每个节点的上限由 `SQL_MAX_OPEN_CONNS` 控制。
+
+### 三个开关
+
+| 环境变量 | 默认 | 作用 |
+|---|---|---|
+| `SUBSCRIPTION_CHECK_CACHE_TTL` | `0`（关闭） | 在 Redis 里记住“这个用户没有生效订阅”的秒数，期间不再查数据库。需要 Redis |
+| `ASYNC_CONSUME_LOG_ENABLED` | `false` | 请求结束后再写消费日志。每个节点最多 256 条同时在写，超过时由请求自己写 |
+| `BATCH_UPDATE_CONCURRENCY` | `1` | 批量更新同时写几行 |
+
+另外，不论开关如何，`BATCH_UPDATE_ENABLED=true` 的节点正常停机时，会先写完还没入库的扣费再退出。
+
+这也修复了只有一个地区时的同一个问题：上游从 2023 年加入批量更新起，停机时就不写完剩下的扣费。实测数据库在本机时，18 个请求刚结束就正常停机，日志记了 5400 额度，钱包一点没扣；改后两者一致。仓库自带的 `docker-compose.yml` 默认打开批量更新。
+
+### 订阅检查的规则
+
+- 只记住“没有”。有订阅的用户每次都查数据库，所以订阅到期、取消、用完都立即生效。
+- 在本地区付款、用余额购买或由管理员添加订阅后，本地区的记录立即清除。
+- 在其他地区购买的，本地区最多晚这么多秒才改用订阅，期间扣钱包余额。钱包余额不足时会马上再查一次数据库，所以没有余额的用户买完就能用。
+
+### 实测
+
+本机模拟网络延迟，上游立即回复，所以下面都是网关自己多花的时间。数据库往返 80 毫秒、Redis 在本地、批量更新已打开，单位毫秒，斜线前后是 PostgreSQL / MySQL：
+
+| | 改动前 | 打开三个开关 |
+|---|---|---|
+| 流式首字 | 88 / 87 | 2 / 2 |
+| 流式连接结束 | 346 / 426 | 3 / 3 |
+| 非流式，单独一个请求 | 90 / 93 | 4 / 6 |
+| 非流式，同一连接上连续请求 | 337 / 419 | 2 / 2 |
+| 60 个密钥各请求一次，扣费全部入库 | 19 秒 / 23 秒 | 2.9 秒 / 3.4 秒 |
+| 上面的请求刚结束就 `docker stop`（10 秒后强制结束） | 钱包扣费全部丢失 | 没有丢失 |
+
+往返 200 毫秒时，首字从 212 / 207 降到 2 / 2。
+
+仍然慢的两种情况（往返 80 毫秒，已打开三个开关）：
+
+- 用户和密钥的缓存每 60 秒过期（`SYNC_FREQUENCY`），过期后的第一个请求首字约 330 / 580 毫秒。
+- 用订阅付费的请求要在数据库里加锁预扣，每次首字约 660 / 990 毫秒，没有优化。
+
+### 已知限制
+
+- 停用用户、停用或删除密钥、改余额，其他地区最多约 60 秒后才生效（实测 56–60 秒）。
+- 各地区的扣费最多晚几秒入库，每个地区又各自缓存余额，所以同一用户同时在几个地区调用时，余额可能扣成负数。
+- 限流按地区分别计数。
+- 进程崩溃或被强制结束时，最近几秒的扣费和正在写的消费日志会丢失。
+- 数据库所在地区断网时，其他地区也不能用。
+- 控制台页面每次查询仍要等一个或多个往返。
+
+### 测试
+
+- `model/remote_database_test.go`：只记住“没有订阅”、过期、Redis 不可用时查数据库；三种购买途径都清除记录；后台写日志不拖住请求，停机会等它写完；批量更新并发写且每行数值正确。
+- `service/subscription_settle_test.go` 的 `TestNewBillingSessionRechecksRememberedAbsenceOfSubscription`：钱包没有余额时重新查数据库。
+- 端到端（PostgreSQL 16 与 MySQL 8.0，两个网关共用一个数据库、各用一个 Redis）：在 A 地登录后可直接访问 B 地；在 A 地给没有余额的用户添加订阅，B 地立即可用；有余额的用户约 60 秒后改扣订阅；全部请求结束后，消费日志、用户、密钥、钱包与订阅的扣费总数一致。
+- 没有在真实的跨地区服务器上测过；测试里的 Redis 是模拟器。
