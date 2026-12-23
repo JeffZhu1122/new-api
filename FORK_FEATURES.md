@@ -955,6 +955,7 @@ token 统计的字段为 `requests`、`input`、`cache_read`、`cache_write`、`
 | `web/src/features/auth/auth-layout.tsx` | 认证页外壳整体重排：`data-slot='auth-card'` 玻璃卡片（`max-w-[480px]`）、品牌面板、lg 起背景层的边缘渐显与 mesh 峰值位置 |
 | `web/src/features/auth/components/oauth-providers.tsx` / `oauth-callback-screen.tsx` | "Or continue with"分隔线改为 flex 行，提供方按钮去掉 `h-11`；回调页图标底块与加载图标颜色 |
 | `web/src/components/layout/components/public-header.tsx` / `footer.tsx` | 滚动后整条全宽玻璃页头（本地 `--glass-bg` 覆盖，取代上游的悬浮胶囊）、激活链接下划线、登录按钮、移动菜单背景层与 CTA；页脚默认分支的渐变分隔线、文字 class 与列表 key |
+| `web/index.html` | `<title>` 与 `<meta name="title">` 由上游的 `New API` 改为 `MaaS`（2026-12-23）：首次打开、站点名还没从 `/api/status` 读到时，浏览器标签页显示它；读到后由 `web/src/main.tsx` 换成后台设置的站点名。合并时保留 `MaaS` |
 | `web/src/features/home/index.tsx`（仅默认首页分支的区块顺序）/ `components/sections/{hero,stats,features,how-it-works,cta}.tsx` / `hero-terminal-demo.tsx` | 首页整体重排为与上游不同的版式（居中 hero + 光地平线 + 统计读数 + 应用条、步骤与终端并排的产品演示、左侧粘性标题的功能区、全宽收尾 CTA）；终端是夜岛（`class="dark"` + `data-brand-island`），标签按钮 `type='button'`、代码行 key 改为内容 |
 | `web/src/features/pricing/index.tsx` / `components/{search-bar,pricing-toolbar,pricing-sidebar,loading-skeleton}.tsx` | 定价页头部与 `data-brand-page='pricing'`；搜索框尺寸与内边距；工具栏框体、切换按钮 `h-8`、移动筛选抽屉的 `data-brand-page` 与侧栏 `bg-none`；侧栏框体；加载骨架与新头部同尺寸 |
 | `web/src/features/pricing/__tests__/pricing-controls.test.tsx` | 上游测试文件，新增 2 个用例（切换按钮 `h-8`、移动筛选抽屉的品牌作用域） |
