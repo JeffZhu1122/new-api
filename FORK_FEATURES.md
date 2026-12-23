@@ -68,6 +68,7 @@
 51. [API 报错的错误类型名](#51-api-报错的错误类型名)
 52. [关闭首页或跳转到链接](#52-关闭首页或跳转到链接)
 53. [渠道「拒收图片 / 视频」与「记录图片 / 视频请求」开关](#53-渠道拒收图片--视频与记录图片--视频请求开关)
+54. [视频插件：HappyWan Prime、Seedance 2.6 与 2.5 的 4K](#54-视频插件happywan-primeseedance-26-与-25-的-4k)
 
 ---
 
@@ -123,6 +124,7 @@
 | 51 | API 报错的错误类型名 | 与本文档同一提交 | 不设置即保持 `new_api_error` | 选项 `api_error.type_name` | 系统设置 →「站点与品牌」→「API 报错」；网关自己生成、返回给 API 调用方的报错里，`type` 从 `new_api_error` 换成设置的名字 |
 | 52 | 关闭首页或跳转到链接 | 与本文档同一提交 | 显示首页 | 选项 `interface.home_page_disabled`、`interface.home_page_link` | 系统设置 →「站点与品牌」→「界面」→「首页」：显示首页、打开登录页或跳转到链接；`/api/status` 新增 2 个字段 |
 | 53 | 渠道「拒收图片 / 视频」与「记录图片 / 视频请求」开关 | 与本文档同一提交 | 三个开关都关闭 | `channel_extend.reject_image_input` / `reject_video_input` / `log_media_input`（新列） | Chat Completions、Responses（HTTP 与 WebSocket）、Claude Messages 请求的渠道选择（随机、令牌指定、会话亲和、重试）；WebSocket 锁定渠道的每一轮；服务器日志每次选中渠道多一行 INFO |
+| 54 | 视频插件：HappyWan Prime、Seedance 2.6 与 2.5 的 4K | 与本文档同一提交 | 始终生效 | 无 | 内置 `alibaba` 插件 1.5.2：新增 `happywan-prime`（多 4K 与 HDR，输入视频与输出视频分开计价）；内置 `doubao` 插件 1.7.0：新增 `doubao-seedance-2-6-261215`（720p、1080p、4K），`doubao-seedance-2-5-260628` 增加 4K。规格与价格都按大陆站点的官方文档 |
 
 所有功能均**默认保持上游行为**：开关默认关闭、数值默认 0、JSON 默认为空，因此把 fork 部署到现有环境不会改变任何既有请求的处理结果（第 12 节"新建默认禁用"是唯一的例外，它只影响新建和复制操作；第 17 节实时统计默认开启，但只计数，不改变请求的处理结果；它改变了使用日志页 RPM / TPM 的口径，见该节"兼容性"；第 22 节品牌主题层对默认预设直接生效，但只改变前端外观，不改变任何功能、接口与数据）。
 
@@ -1012,7 +1014,8 @@ token 统计的字段为 `requests`、`input`、`cache_read`、`cache_write`、`
 | `relay/channel/claude/relay-claude.go` / `relay_responses.go` | 上游 2026-12 起按「已送达的输出」决定 Claude 流能否重试（`Stream.Finish` 与 `ClaudeResponsesStreamHandler`）。fork 在两处把「流已开始」的判断改为 `!started \|\| !c.Writer.Written()`：§31 空输出保护会先扣住事件，客户端没收到任何字节时仍可换渠道重试。`relay_claude_test.go` 的回归测试同时覆盖 Claude 原生格式与 Responses 格式 |
 | `controller/topup_stripe.go` / `controller/subscription_payment_stripe.go` | 上游 2026-12 起 Stripe 订单号由 Checkout Session ID 派生（`stripeTradeNo`），新建会话不再带 `client_reference_id`。fork 只保留一段兼容：`ref_` / `sub_ref_` 开头的引用，且 metadata `new_api_trade_no` 与之相同时，按旧订单号完成（升级前已创建、尚未支付的会话）；订阅的支付链接生成用上游的 |
 | `controller/user.go`（`Register`） | 上游的验证码原子兑换（`ConsumeCodeWithKey`）取代 fork 注册成功后删码；fork 的「用户名不能含 @」检查放在邮箱验证之前 |
-| `plugins/tasks/doubao/plugin.js` | 上游与 fork 都会改版本号和模型表，合并后取较大的版本号再加一（2026-12-19 为 1.6.2） |
+| `plugins/tasks/doubao/plugin.js` | 上游与 fork 都会改版本号和模型表，合并后取较大的版本号再加一（2026-12-22 为 1.7.0） |
+| `plugins/tasks/alibaba/plugin.js` | §54 同上，版本号取较大的再加一（2026-12-23 为 1.5.2）。上游 2026-12-22 发布的 1.6.0（`a301bc17d`，Qwen 语音转写）没有 `happywan-prime`，合并后版本号要大于 1.6.0；上游若也加了 `happywan-prime`，比对计价字段名：改名会让已保存的价格表达式失效 |
 | `relay/helper/stream_scanner.go` | §5 渠道流式超时读 `info.ChannelExtendSetting` 前先判 `info.ChannelMeta != nil`（上游测试会构造不带渠道的 RelayInfo） |
 | `controller/provider_plugin_test.go` / `model/channel_plugin_credential_test.go` | 上游测试只迁移上游的表，补 `ChannelExtend`；直接调 `GetChannel` / `GetRandomSatisfiedChannel` 的地方补 `nil` |
 | `middleware/distributor.go` | 上游给插件渠道加了 provider 插件上下文（`ContextKeyProviderPlugin`），fork 的 `ContextKeyChannelExtendSetting` 放在它之前；§41 `getModelRequest` 里 `/v1/images/generations` 分支不再默认 `dall-e`，读不到模型时返回错误 |
@@ -2985,7 +2988,7 @@ BytePlus ModelArk（火山方舟的海外版，`https://ark.ap-southeast.byteplu
   | `dreamina-seedance-2-5-260628` | 480p、720p、1080p、4K | 4–30 秒或 -1 | 支持 |
   | `dreamina-seedance-2-5-flash-261115` | 480p、720p | 4–30 秒或 -1 | 支持 |
 
-  与火山方舟同型号的区别：BytePlus 的 Seedance 2.5 支持 4K（火山方舟的 `doubao-seedance-2-5-260628` 不支持）；2.5 flash 是新模型，火山方舟这边没有对应的 `doubao-` 名字。
+  2026-11-25 核对时，与火山方舟同型号的区别是 BytePlus 的 Seedance 2.5 支持 4K；火山方舟的 `doubao-seedance-2-5-260628` 后来也支持了，见 §54；2.5 flash 是新模型，火山方舟这边没有对应的 `doubao-` 名字。
 - 价格表字段与对应的 `doubao-` 模型一样（`tokens`、`resolution`、`video_input`），可以直接保存带 `u()` 的表达式；价格要管理员自己设，没有内置价格。
 - **1.6.1（2026-11-25）**：火山方舟的 `doubao-seedance-2-5-flash-261115` 也加进了声明：480p、720p，4–30 秒或 -1，支持参考视频。官方价格（火山方舟模型价格页，2026-11-25 核对）480p / 720p 相同：不含视频 46 元、含视频 28 元（每百万 token）。旧版倍率计价的含视频比例按 28 / 46。按人民币数字直接定价（1 美元额度当 1 元）时的表达式：`u("video_input") == "video" ? tier("video", u("tokens") * 28 / 1000000) : tier("base", u("tokens") * 46 / 1000000)`。
 - 客户端直接用 `dreamina-…` 调用；渠道选火山引擎类型，Base URL 填 `https://ark.ap-southeast.bytepluses.com`（不带 `/api/v3`），模型列表加上这些名字，发给上游的就是 `dreamina-…`。`/v1/videos`、`/v1/responses` 和原生的 `…/contents/generations/tasks` 都可以用。
@@ -3735,3 +3738,85 @@ Jev 是 TypeSafe 的决策模型（System One），不生成文字：给它一�
   - 日志：记录日志覆盖 `/v1/chat/completions`、`/v1/responses`、`/v1/responses/compact`、`/v1/messages`，重试中打到 fail 的那次也有一行；拒收图片的渠道没有一行 `media=image`；三种拒收原因（无可用渠道、令牌指定渠道、锁定渠道）都写了。模拟上游一侧：A、V、CA、WA 的密钥没有收到过带图片的请求体。
   - 渠道编辑抽屉（浏览器，中文界面）：「其他设置」里「缓存用量不超过输入」下面依次是三个开关，说明文字完整；已保存的值正确回显；改成「拒收图片开、拒收视频开、记录关」并保存后，接口返回与 `channel_extend` 行都是这个值。
 - 没有覆盖：真实上游（Kimi 等）只用了模拟上游；端到端只在 SQLite 上跑（MySQL、PostgreSQL 只做了表结构与读写验证）；Redis 与多节点没有测；英文等其他语言界面没有在浏览器里看（文案由 `sync-i18n.mjs` 校验）。
+
+---
+
+## 54. 视频插件：HappyWan Prime、Seedance 2.6 与 2.5 的 4K
+
+### 动机
+
+阿里云百炼的 `happywan-prime` 和火山方舟的 `doubao-seedance-2-6-261215` 都已开放，上游和本 fork 的插件都没有声明，调用和定价都用不了。火山方舟的 `doubao-seedance-2-5-260628` 也已支持 4K，插件仍在提交前拒绝。
+
+### 依据
+
+只用大陆站点的文档（2026-12-22 核对），没有用国际站：
+
+- HappyWan：[API 参考](https://help.aliyun.com/zh/model-studio/happywan-video-generation-api-reference)、[使用指南](https://help.aliyun.com/zh/model-studio/happywan-guide)、[模型价格](https://help.aliyun.com/zh/model-studio/model-pricing)（华北2（北京））。
+- Seedance 2.6 与 2.5：[模型列表](https://docs.volcengine.com/docs/ark/model-list?lang=zh)、[教程](https://docs.volcengine.com/docs/ark/seedance-2-5-and-2-6?lang=zh)、[模型价格](https://docs.volcengine.com/docs/ark/model-pricing?lang=zh)。
+
+### 行为
+
+**`happywan-prime`（渠道类型：阿里）**
+
+- 分辨率 480P、720P、1080P（默认）、4K；时长 2–45 秒或 -1；素材限制与标准版 `happywan` 相同（首帧、尾帧各 1，参考图 50、参考视频 10、参考音频 10）。
+- `dynamic_range`：`sdr`（默认）或 `hdr`，`hdr` 只能配 4K，否则提交前返回 400。可以写在请求顶层，也可以写在 `metadata.parameters` 里。
+- 画面比例：4K 时多 `UHD`、`DCI` 两种；`size` 也认 4K 的像素尺寸（如 `3840x2160`）。
+- 其他官方参数（`reference_task_type`、`return_last_frame`、`output_format`）写在 `metadata.parameters` 里，原样发给上游。`reference_task_type` 为 `edit` 又没写时长时按 -1 发送（官方要求编辑任务必须是 -1），标准版 `happywan` 同样如此。
+- 没写时长时按 5 秒发送，与插件里其他万相模型一致；百炼自己的默认值是 -1。
+- **Base URL**：官方文档里 HappyWan 的调用地址是业务空间域名 `https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com`，渠道的 Base URL 要填这个。
+
+价格字段：`seconds`（输出视频秒数）、`input_video_seconds`（输入视频秒数）、`resolution`、`dynamic_range`。单价（元 / 秒）按**输出**的分辨率和动态范围取：
+
+| 输出 | 输入视频 | 输出视频 |
+| --- | --- | --- |
+| 480P | 0.27 | 0.45 |
+| 720P | 0.54 | 0.9 |
+| 1080P | 1.08 | 1.8 |
+| 4K | 1.98 | 3.3 |
+| 4K HDR | 1.98 | 3.8 |
+
+按人民币数字直接定价（1 美元额度当 1 元）时的表达式：
+
+```
+u("resolution") == "480P" ? tier("480P", u("seconds") * 0.45 + u("input_video_seconds") * 0.27) : u("resolution") == "720P" ? tier("720P", u("seconds") * 0.9 + u("input_video_seconds") * 0.54) : u("resolution") == "1080P" ? tier("1080P", u("seconds") * 1.8 + u("input_video_seconds") * 1.08) : u("dynamic_range") == "hdr" ? tier("4K HDR", u("seconds") * 3.8 + u("input_video_seconds") * 1.98) : tier("4K", u("seconds") * 3.3 + u("input_video_seconds") * 1.98)
+```
+
+预扣与结算：带参考视频时按 45 秒输入预扣（官方的总时长上限），时长 -1 时按 45 秒输出预扣；完成后按上游返回的 `input_video_duration`、`output_video_duration`、`SR`（2160 即 4K）、`dynamic_range` 结算。`usage.duration` 是两段之和，不用来结算；缺哪一项就保留哪一项的预扣。
+
+**`doubao-seedance-2-6-261215`（渠道类型：火山引擎、豆包视频）**
+
+- 分辨率 720p、1080p、4K（没有 480p，请求 480p 在提交前返回 400）；时长 4–30 秒或 -1；支持参考视频。接口、价格字段（`tokens`、`resolution`、`video_input`）和结算方式与 2.5 相同。
+- 官方价格（元 / 百万 token，不含 / 含输入视频）：720p 70 / 42，1080p 77 / 46，4K 31 / 19。
+- 按人民币数字直接定价时的表达式：
+
+```
+u("resolution") == "720p" && u("video_input") == "none" ? tier("720p", u("tokens") * 70 / 1000000) : u("resolution") == "720p" ? tier("720p video", u("tokens") * 42 / 1000000) : u("resolution") == "1080p" && u("video_input") == "none" ? tier("1080p", u("tokens") * 77 / 1000000) : u("resolution") == "1080p" ? tier("1080p video", u("tokens") * 46 / 1000000) : u("video_input") == "none" ? tier("4k", u("tokens") * 31 / 1000000) : tier("4k video", u("tokens") * 19 / 1000000)
+```
+
+**`doubao-seedance-2-5-260628`**
+
+- 分辨率增加 4K（原来是 480p、720p、1080p）。官方价格 4K 为 31 / 19（元 / 百万 token，不含 / 含输入视频），与 2.6 相同。
+- **已经给 2.5 设过价格的，要补上 4K 档**：旧表达式里没有 4K，4K 请求会按表达式最后一档计价（价格表生成的表达式最后一档是 1080p 含视频）。旧版倍率计价不用改，插件已带 4K 的比例。
+
+`happywan-prime` 与 2.6 都没有内置价格，上线前要先在定价页设价格。旧版倍率计价也可以用：`happywan-prime` 的价格填 480P 每秒输出价，2.6 填 720p 不含视频的价格，其他档位按上面两张价目的比例乘上去；`happywan-prime` 用旧版按次计价时完成后不退差额，带参考视频的请求建议用表达式。
+
+### 实现
+
+- `plugins/tasks/alibaba/plugin.js`（1.5.1 → 1.5.2；没有用 1.6.0，因为官方插件市场已有内容不同的 1.6.0，网关不允许同一版本号存两份不同源码）：`WAN_MODELS` 加一条，用 `maxInputVideoSeconds` 和 `hdr` 两个属性打开分开计价和动态范围，其他模型的字段与计费不变。`normalizeResolution` 认得 `4K` 与 `2160`。
+- `plugins/tasks/doubao/plugin.js`（1.6.2 → 1.7.0）：`VIDEO_MODELS` 与 `SEEDANCE_TIER_RATIOS` 各加一条，2.5 的两条各加 4K。
+- 宿主和前端没有改动。
+
+### 已知限制
+
+- `Doubao-Seedance-2.6-flash` 只公布了价格，模型列表里还没有模型 ID，没有加。
+- `happywan-prime-us` 只在美国地域提供，没有加。
+- `doubao-seedance-2-5-260628` 的 1080p 官方价是 77 / 46，旧版倍率计价里它的 1080p 比例仍是 11.7 / 10.7 与 7.0 / 10.7（比按官方价算低约 0.6%）。没有改。
+
+### 测试
+
+- `plugins/alibaba_responses_test.go`：`TestAlibabaHappyWanPrimeBilling` 用上面的官方价格核对预扣金额（480P、4K、4K HDR、-1、参考视频、编辑），表达式与旧版倍率算出的金额一致；HDR 低于 4K、未知动态范围、低于 4K 的 UHD、标准版请求 4K 都在提交前拒绝。能力、时长、素材、完成用量四张表各加了 `happywan-prime` 的用例。
+- `plugins/doubao_responses_test.go`：`TestDoubaoSeedanceUsageFacts` 加 2.6 的字段分组、4K 预扣 972000 token、拒绝 480p、不写时长按 30 秒预扣、4K 完成记录和各档比例；2.5 改为接受 4K（预扣、完成记录、比例）。
+- 改插件之前这些用例都失败，改后通过。整个仓库的 Go 测试 52 个包通过，加 2.5 的 4K 后重跑了插件、转发、控制器、服务等 45 个包，也都通过；两个插件的 oxfmt 检查通过，oxlint 没有新增问题。
+- 本地端到端（SQLite，模拟的百炼与方舟上游，按官方价格的表达式）：16 个任务走 `/v1/videos`、`/v1/responses` 和两家的原生接口，核对发给上游的参数、预扣与结算金额，以及钱包扣款总和（250.78）等于各任务结算之和；失败的任务全额退款；3 个超出能力的请求返回 400，没有打到上游。同一脚本换成改动前的插件，保存价格表达式就报错。
+- 浏览器（中文界面）：模型广场显示的各档价格与官方价格一致，`happywan-prime` 的定价编辑页有动态范围、分辨率、输入视频单价、视频生成单价四列。
+- 没有覆盖：没有接真实的百炼和方舟；端到端只在 SQLite 上跑（没有改表结构）。

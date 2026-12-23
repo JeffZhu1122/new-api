@@ -1,3 +1,5 @@
+const HAPPYWAN_MEDIA = { first_frame: 1, last_frame: 1, reference_image: 50, reference_video: 10, reference_audio: 10 };
+
 // Protocol capabilities, not prices. Keep defaults and validation shared by
 // native requests, compatibility protocols, and submission billing facts.
 const WAN_MODELS = {
@@ -11,7 +13,20 @@ const WAN_MODELS = {
     maxDuration: 45,
     promptExtend: false,
     lastFrameOnly: true,
-    media: { first_frame: 1, last_frame: 1, reference_image: 50, reference_video: 10, reference_audio: 10 },
+    media: HAPPYWAN_MEDIA,
+  },
+  // Adds 4K, alone with HDR output, and prices input video apart from output
+  // video; its reference videos last at most maxInputVideoSeconds in total.
+  "happywan-prime": {
+    kind: "all",
+    resolutions: ["480P", "720P", "1080P", "4K"],
+    defaultResolution: "1080P",
+    maxDuration: 45,
+    maxInputVideoSeconds: 45,
+    hdr: true,
+    promptExtend: false,
+    lastFrameOnly: true,
+    media: HAPPYWAN_MEDIA,
   },
   "wan2.7-t2v": { kind: "t2v", resolutions: ["720P", "1080P"], defaultResolution: "1080P", maxDuration: 15 },
   "wan2.7-i2v": { kind: "media", resolutions: ["720P", "1080P"], defaultResolution: "1080P", maxDuration: 15 },
@@ -172,11 +187,11 @@ const QWEN_IMAGE3_USAGE_SCHEMA = {
 
 // Wan video usage facts. The resolution options follow the model's
 // capability table so pricing lists only the tiers the model offers.
-function wanVideoUsageSchema(resolutions, audio) {
+function wanVideoUsageSchema(resolutions, audio, inputVideo, hdr) {
   const resolutionLabels = {};
   for (const resolution of resolutions) resolutionLabels[resolution] = { en: resolution, zh: resolution };
   const schema = {
-    // Billable seconds: output duration, or input + output for Wan3.
+    // Billable seconds: output duration, or input + output for Wan3 and HappyWan.
     seconds: {
       type: "number",
       unit: "second",
@@ -197,6 +212,22 @@ function wanVideoUsageSchema(resolutions, audio) {
       description: { en: "Whether audio is generated", zh: "是否生成音频" },
     };
   }
+  // Input video duration in seconds (reserved at the model's maximum, actual on
+  // completion); seconds is then the output duration alone.
+  if (inputVideo) {
+    schema.input_video_seconds = {
+      type: "number",
+      unit: "second",
+      description: { en: "Input video unit price", zh: "输入视频单价" },
+    };
+  }
+  if (hdr) {
+    schema.dynamic_range = {
+      enum: ["sdr", "hdr"],
+      enumLabels: { sdr: { en: "SDR", zh: "SDR" }, hdr: { en: "HDR", zh: "HDR" } },
+      description: { en: "Output video dynamic range", zh: "输出视频动态范围" },
+    };
+  }
   return schema;
 }
 
@@ -205,17 +236,17 @@ const WAN_AUDIO_VIDEO_MODELS = ["wan2.6-i2v-flash"];
 const WAN_VIDEO_SNAPSHOTS = ["wan2.7-t2v-2026-04-25", "wan2.7-t2v-2026-06-12", "wan2.7-i2v-2026-04-25"];
 const WAN_VIDEO_RESOLUTIONS = ["480P", "720P", "1080P"];
 
-// One usage profile per distinct resolution set and audio option.
+// One usage profile per distinct resolution set and set of extra price fields.
 function wanVideoUsageProfiles() {
   const profiles = [];
   for (const model of Object.keys(WAN_MODELS).concat(WAN_VIDEO_SNAPSHOTS)) {
     const key = modelKey(model);
-    const resolutions = WAN_MODELS[key].resolutions;
+    const { resolutions, maxInputVideoSeconds, hdr } = WAN_MODELS[key];
     const audio = WAN_AUDIO_VIDEO_MODELS.includes(key);
-    const shape = resolutions.join("/") + (audio ? "+audio" : "");
+    const shape = resolutions.join("/") + (audio ? "+audio" : "") + (maxInputVideoSeconds ? "+input" : "") + (hdr ? "+hdr" : "");
     let profile = profiles.find((entry) => entry.shape === shape);
     if (!profile) {
-      profile = { shape: shape, models: [], schema: wanVideoUsageSchema(resolutions, audio) };
+      profile = { shape: shape, models: [], schema: wanVideoUsageSchema(resolutions, audio, Boolean(maxInputVideoSeconds), hdr) };
       profiles.push(profile);
     }
     profile.models.push(model);
@@ -232,7 +263,7 @@ export const meta = {
     en: "Alibaba Cloud Bailian image and video generation (Wan, Qwen-Image, Z-Image)",
     zh: "阿里云百炼图片与视频生成（万相、千问图像、Z-Image）",
   },
-  version: "1.5.1",
+  version: "1.5.2",
   author: { name: "QuantumNous" },
   channelTypes: [17],
   // Literal metadata also supports the dashboard's static script preview.
@@ -240,6 +271,7 @@ export const meta = {
     "wan3.0-video",
     "wan3.0-video-prime",
     "happywan",
+    "happywan-prime",
     "wan2.7-t2v",
     "wan2.7-t2v-2026-04-25",
     "wan2.7-t2v-2026-06-12",
@@ -471,6 +503,16 @@ const LEGACY_SIZES = {
 const MODERN_SIZES = {
   "720P": { "16:9": "1280*720", "9:16": "720*1280", "1:1": "960*960", "4:3": "1104*832", "3:4": "832*1104" },
   "1080P": { "16:9": "1920*1080", "9:16": "1080*1920", "1:1": "1440*1440", "4:3": "1648*1248", "3:4": "1248*1648" },
+  // HappyWan Prime only.
+  "4K": {
+    "16:9": "3840*2160",
+    "9:16": "2160*3840",
+    "1:1": "2880*2880",
+    "4:3": "3336*2502",
+    "3:4": "2502*3336",
+    "21:9": "4410*1890",
+    DCI: "4096*2160",
+  },
 };
 
 function modelKey(model) {
@@ -841,8 +883,8 @@ function normalizeRequest(value) {
 function normalizeResolution(value) {
   let resolution = trimmed(value).toUpperCase();
   if (!resolution) return "";
-  if (!resolution.endsWith("P")) resolution += "P";
-  return resolution;
+  if (!/[PK]$/.test(resolution)) resolution += "P";
+  return resolution === "2160P" ? "4K" : resolution; // usage.SR reports 4K as 2160
 }
 
 function videoSize(value) {
@@ -892,6 +934,7 @@ function convert(ctx) {
   for (const key of ["resolution", "ratio", "prompt_extend", "watermark", "audio", "seed", "shot_type"]) {
     if (req[key] !== undefined) parameters[key] = req[key];
   }
+  if (profile.hdr && req.dynamic_range !== undefined) parameters.dynamic_range = req.dynamic_range;
   Object.assign(parameters, nativeParameters);
   for (const key of ["prompt_extend", "watermark", "audio"]) {
     if (parameters[key] != null && typeof parameters[key] !== "boolean") throw new Error(key + " must be a boolean");
@@ -912,7 +955,12 @@ function convert(ctx) {
   if (profile.kind === "size" || profile.kind === "t2v" || profile.kind === "all") {
     const ratios = ["16:9", "9:16", "1:1", "4:3", "3:4"];
     if (profile.kind === "all") ratios.push("21:9", "adaptive");
+    if (profile.kind === "all" && resolution === "4K") ratios.push("UHD", "DCI");
     if (!ratios.includes(ratio)) throw new Error(upstreamModel + " ratio must be one of " + ratios.join(", "));
+  }
+  if (profile.hdr && parameters.dynamic_range != null) {
+    if (!["sdr", "hdr"].includes(parameters.dynamic_range)) throw new Error("dynamic_range must be sdr or hdr");
+    if (parameters.dynamic_range === "hdr" && resolution !== "4K") throw new Error("dynamic_range hdr needs resolution 4K");
   }
   if (profile.kind === "size") {
     const pixelSize = LEGACY_SIZES[resolution][ratio];
@@ -930,7 +978,9 @@ function convert(ctx) {
   const rawDuration = nativeParameters.duration ?? (req.auto_duration === true ? -1 : (req.duration ?? req.seconds));
   if (rawDuration != null && ((typeof rawDuration !== "number" && typeof rawDuration !== "string") || String(rawDuration).trim() === ""))
     throw new Error("duration must be a number");
-  const duration = rawDuration == null ? 5 : Number(rawDuration);
+  // HappyWan edits a video only at the smart duration.
+  const defaultDuration = profile.kind === "all" && parameters.reference_task_type === "edit" ? -1 : 5;
+  const duration = rawDuration == null ? defaultDuration : Number(rawDuration);
   if (duration === -1 && profile.kind !== "all") throw new Error("duration -1 (smart duration) is only supported by wan3.0 models");
   if (profile.kind === "speech") {
     if (rawDuration != null && (!Number.isFinite(duration) || duration <= 0 || duration >= 20))
@@ -1004,6 +1054,7 @@ function resolutionRatio(body) {
     "wan3.0-video": { "480P": 1, "720P": 2, "1080P": 4 },
     "wan3.0-video-prime": { "480P": 1, "720P": 2, "1080P": 4 },
     happywan: { "480P": 1, "720P": 2, "1080P": 4 },
+    "happywan-prime": { "480P": 1, "720P": 2, "1080P": 4, "4K": 3.3 / 0.45, "4K-HDR": 3.8 / 0.45 },
     "wan2.6-i2v": { "720P": 1, "1080P": 1 / 0.6 },
     "wan2.5-t2v-preview": { "480P": 1, "720P": 2, "1080P": 1 / 0.3 },
     "wan2.2-t2v-plus": { "480P": 1, "1080P": 5 },
@@ -1014,7 +1065,8 @@ function resolutionRatio(body) {
     "wan2.2-s2v": { "480P": 1, "720P": 1.8 },
   };
   const model = modelKey(body.model);
-  return ratios[model] ? { key: "resolution-" + resolution, value: ratios[model][resolution] } : null;
+  const tier = modelProfile(body.model).hdr && body.parameters.dynamic_range === "hdr" ? resolution + "-HDR" : resolution;
+  return ratios[model] ? { key: "resolution-" + tier, value: ratios[model][tier] } : null;
 }
 
 function responsesInput(req) {
@@ -1218,15 +1270,18 @@ export function extractUsage(ctx) {
     return estimate;
   }
   const body = convert(ctx);
-  const kind = modelProfile(body.model).kind;
+  const { kind, maxDuration, maxInputVideoSeconds, hdr } = modelProfile(body.model);
   const hasVideo = (body.input.media || []).some(function (media) {
     return media.type === "reference_video";
   });
   let seconds = body.parameters.duration;
   if (kind === "speech") seconds = 20;
-  else if (kind === "all" && (hasVideo || seconds === -1)) seconds = modelProfile(body.model).maxDuration;
+  else if (kind === "all" && ((hasVideo && !maxInputVideoSeconds) || seconds === -1)) seconds = maxDuration;
+  const inputSeconds = maxInputVideoSeconds && hasVideo ? maxInputVideoSeconds : 0;
   if (ctx.usagePurpose === "billing_ratios") {
-    const ratios = { seconds: seconds };
+    // Legacy pricing has one price per output second: count input seconds at
+    // HappyWan Prime's input price over its output price.
+    const ratios = { seconds: seconds + inputSeconds * (body.parameters.dynamic_range === "hdr" ? 1.98 / 3.8 : 0.6) };
     const resolution = resolutionRatio(body);
     if (resolution && resolution.value !== undefined) ratios[resolution.key] = resolution.value;
     return ratios;
@@ -1234,6 +1289,8 @@ export function extractUsage(ctx) {
   const resolution = body.parameters.size ? videoSize(body.parameters.size).resolution : body.parameters.resolution;
   const facts = { seconds: seconds, resolution: resolution };
   if (WAN_AUDIO_VIDEO_MODELS.includes(modelKey(body.model))) facts.audio = body.parameters.audio !== false;
+  if (maxInputVideoSeconds) facts.input_video_seconds = inputSeconds;
+  if (hdr) facts.dynamic_range = body.parameters.dynamic_range === "hdr" ? "hdr" : "sdr";
   return facts;
 }
 
@@ -1253,7 +1310,12 @@ export function extractUsageOnComplete(task, taskResult, body) {
   const usage = (body && body.usage) || {};
   const facts = {};
   const model = modelKey(task && (task.upstreamModel || task.model));
-  if ((WAN_MODELS[model] || {}).kind === "all" || (!model && usage.input_video_duration != null)) {
+  const profile = WAN_MODELS[model] || {};
+  if (profile.maxInputVideoSeconds) {
+    // usage.duration is the sum of both; a missing side keeps its reservation.
+    if (usage.output_video_duration != null) facts.seconds = usage.output_video_duration;
+    if (usage.input_video_duration != null) facts.input_video_seconds = usage.input_video_duration;
+  } else if (profile.kind === "all" || (!model && usage.input_video_duration != null)) {
     const inputSeconds = usage.input_video_duration;
     const outputSeconds = usage.output_video_duration ?? usage.duration;
     // Partial Wan3 statistics cannot establish the total billable duration.
@@ -1271,6 +1333,7 @@ export function extractUsageOnComplete(task, taskResult, body) {
   const resolution = usage.SR ?? output.resolution;
   if (resolution != null) facts.resolution = normalizeResolution(resolution);
   if (WAN_AUDIO_VIDEO_MODELS.includes(model) && typeof usage.audio === "boolean") facts.audio = usage.audio;
+  if (profile.hdr && usage.dynamic_range != null) facts.dynamic_range = usage.dynamic_range;
   return facts;
 }
 
@@ -1454,6 +1517,7 @@ export const protocols = {
         "audio",
         "seed",
         "shot_type",
+        "dynamic_range",
         "negative_prompt",
         "img_url",
         "image_url",
