@@ -5,12 +5,14 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/logger"
 	"github.com/QuantumNous/new-api/relaykit/dto"
+	"github.com/QuantumNous/new-api/setting/system_setting"
 
 	"github.com/gin-gonic/gin"
 )
@@ -26,10 +28,10 @@ func CloseResponseBodyGracefully(httpResponse *http.Response) {
 }
 
 // upstreamRequestIdHeaders are the response headers that carry an upstream's
-// own request id, most specific first: another new-api (or one-api) instance,
-// Anthropic, OpenAI and most OpenAI-compatible APIs, Azure, AWS.
+// own request id, most specific first: Anthropic, OpenAI and most
+// OpenAI-compatible APIs, Azure, AWS. The headers of another new-api (or
+// one-api) instance come before them.
 var upstreamRequestIdHeaders = []string{
-	common.RequestIdKey,
 	"Request-Id",
 	"X-Request-Id",
 	"Apim-Request-Id",
@@ -42,7 +44,10 @@ const maxUpstreamRequestIdLength = 128
 // UpstreamRequestIdFromHeader returns the request id an upstream response
 // carries, cut to the size the logs keep, or "" when it carries none.
 func UpstreamRequestIdFromHeader(header http.Header) string {
-	for _, name := range upstreamRequestIdHeaders {
+	// Another instance sends the built-in name, or the one set here when both
+	// are configured alike.
+	instanceHeaders := []string{common.RequestIdKey, system_setting.RequestIdHeader()}
+	for _, name := range slices.Concat(instanceHeaders, upstreamRequestIdHeaders) {
 		id := strings.TrimSpace(header.Get(name))
 		if id == "" {
 			continue
@@ -57,11 +62,11 @@ func UpstreamRequestIdFromHeader(header http.Header) string {
 
 // ShouldCopyUpstreamHeader checks whether a given upstream response header
 // should be copied to the client response. It returns false for Content-Length
-// (managed separately) and X-Oneapi-Request-Id (to preserve the local instance
-// ID). When the upstream header is X-Oneapi-Request-Id, the value is captured
-// into the Gin context for later logging. Every other header is subject to the
-// selected channel's response header filter (ChannelExtendSettings), which by
-// default copies everything.
+// (managed separately), and for X-Oneapi-Request-Id and the configured request
+// ID header (to preserve the local instance ID). When the upstream header is
+// X-Oneapi-Request-Id, the value is captured into the Gin context for later
+// logging. Every other header is subject to the selected channel's response
+// header filter (ChannelExtendSettings), which by default copies everything.
 func ShouldCopyUpstreamHeader(c *gin.Context, k string, v []string) bool {
 	if strings.EqualFold(k, "Content-Length") {
 		return false
@@ -70,6 +75,9 @@ func ShouldCopyUpstreamHeader(c *gin.Context, k string, v []string) bool {
 		if c != nil && len(v) > 0 {
 			c.Set(common.UpstreamRequestIdKey, v[0])
 		}
+		return false
+	}
+	if strings.EqualFold(k, system_setting.RequestIdHeader()) {
 		return false
 	}
 	if c == nil {

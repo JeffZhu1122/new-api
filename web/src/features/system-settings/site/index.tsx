@@ -47,6 +47,7 @@ const defaultSiteSettings: SiteSettings = {
   'interface.status_api_hidden': false,
   'interface.home_page_link': '',
   'api_error.type_name': '',
+  RequestIdHeader: '',
 }
 
 export function SiteSettings() {

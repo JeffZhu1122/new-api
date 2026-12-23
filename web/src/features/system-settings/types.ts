@@ -208,6 +208,7 @@ export type SiteSettings = {
   'interface.status_api_hidden': boolean
   'interface.home_page_link': string
   'api_error.type_name': string
+  RequestIdHeader: string
 }
 
 export type AuthSettings = {

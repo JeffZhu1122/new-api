@@ -8415,6 +8415,9 @@
     "Zoom": "缩放",
     "Hide the public status endpoint": "隐藏公开状态接口",
     "Opening /api/status directly or reading it from another program answers 404, and only administrators see the version. The pages of this site still need it, so their requests remain visible in browser developer tools. Outside monitors and other sites that read it stop working.": "直接打开 /api/status 或用其他程序读取时返回 404，版本号只有管理员能看到。本站页面仍要读取它，所以在浏览器开发者工具里还能看到这些请求。读取它的外部监控和其他站点会停止工作。",
-    "The type field of errors the gateway itself returns to API clients, such as an invalid key or insufficient quota. Upstream errors keep their own type. Leave empty to use the default name.": "网关自身返回给 API 调用方的报错（例如密钥无效、额度不足）中 type 字段的值。上游返回的报错保留原来的类型。留空则使用默认名称。"
+    "The type field of errors the gateway itself returns to API clients, such as an invalid key or insufficient quota. Upstream errors keep their own type. Leave empty to use the default name.": "网关自身返回给 API 调用方的报错（例如密钥无效、额度不足）中 type 字段的值。上游返回的报错保留原来的类型。留空则使用默认名称。",
+    "Request ID header": "请求 ID 响应头",
+    "The header that carries the request ID in every response, for example X-Example-Request-Id. Clients that read the old name must switch to the new one. Leave empty to use the default name.": "每个响应里带请求 ID 的响应头名称，例如 X-Example-Request-Id。按旧名称读取的客户端需要改用新名称。留空则使用默认名称。",
+    "The header name must end with Request-Id and use only letters, digits and -, up to 64 characters.": "响应头名称必须以 Request-Id 结尾，只能包含字母、数字和 -，最多 64 个字符。"
   }
 }

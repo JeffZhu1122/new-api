@@ -9,8 +9,10 @@ import (
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/relaykit/dto"
+	"github.com/QuantumNous/new-api/setting/system_setting"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestShouldCopyUpstreamHeaderHonoursChannelResponseHeaderFilter(t *testing.T) {
@@ -66,6 +68,8 @@ func TestIOCopyBytesGracefullyAppliesChannelResponseHeaderFilter(t *testing.T) {
 }
 
 func TestUpstreamRequestIdFromHeader(t *testing.T) {
+	require.NoError(t, system_setting.SetRequestIdHeader("X-Example-Request-Id"))
+	t.Cleanup(func() { require.NoError(t, system_setting.SetRequestIdHeader("")) })
 	long := strings.Repeat("a", 200)
 	for _, tc := range []struct {
 		name   string
@@ -73,6 +77,7 @@ func TestUpstreamRequestIdFromHeader(t *testing.T) {
 		want   string
 	}{
 		{"another new-api wins over its own upstream's id", http.Header{"X-Oneapi-Request-Id": {"newapi-1"}, "X-Request-Id": {"req_openai"}}, "newapi-1"},
+		{"another gateway with the header name set here", http.Header{"X-Example-Request-Id": {"gateway-1"}, "X-Request-Id": {"req_openai"}}, "gateway-1"},
 		{"Anthropic", http.Header{"Request-Id": {"req_011CTest"}}, "req_011CTest"},
 		{"OpenAI and compatible APIs", http.Header{"X-Request-Id": {"req_abc"}}, "req_abc"},
 		{"Azure", http.Header{"Apim-Request-Id": {"0f2c-azure"}}, "0f2c-azure"},

@@ -39,7 +39,10 @@ import { SettingsSection } from '../components/settings-section'
 import { useSettingsForm } from '../hooks/use-settings-form'
 import { useUpdateOption } from '../hooks/use-update-option'
 
-// Same rule as the backend: a letter, then letters, digits, _ or -, up to 64.
+// Same rules as the backend.
+const REQUEST_ID_HEADER_RULE =
+  'The header name must end with Request-Id and use only letters, digits and -, up to 64 characters.'
+
 const apiErrorSchema = z.object({
   api_error: z.object({
     type_name: z
@@ -50,12 +53,18 @@ const apiErrorSchema = z.object({
         'The error type name must start with a letter and use only letters, digits, _ or -, up to 64 characters.'
       ),
   }),
+  RequestIdHeader: z
+    .string()
+    .trim()
+    .max(64, REQUEST_ID_HEADER_RULE)
+    .regex(/^(?:(?:[a-z0-9]+-)*request-id)?$/i, REQUEST_ID_HEADER_RULE),
 })
 
 type ApiErrorFormValues = z.infer<typeof apiErrorSchema>
 
 type ApiErrorSectionProps = {
-  defaultValue: string
+  typeName: string
+  requestIdHeader: string
 }
 
 export function ApiErrorSection(props: ApiErrorSectionProps) {
@@ -66,7 +75,10 @@ export function ApiErrorSection(props: ApiErrorSectionProps) {
     useSettingsForm<ApiErrorFormValues>({
       resolver: zodResolver(apiErrorSchema),
       mode: 'onChange',
-      defaultValues: { api_error: { type_name: props.defaultValue } },
+      defaultValues: {
+        api_error: { type_name: props.typeName },
+        RequestIdHeader: props.requestIdHeader,
+      },
       onSubmit: async (_data, changedFields) => {
         for (const [key, value] of Object.entries(changedFields)) {
           await updateOption.mutateAsync({ key, value: value as string })
@@ -107,6 +119,29 @@ export function ApiErrorSection(props: ApiErrorSectionProps) {
                   <FormDescription>
                     {t(
                       'The type field of errors the gateway itself returns to API clients, such as an invalid key or insufficient quota. Upstream errors keep their own type. Leave empty to use the default name.'
+                    )}
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name='RequestIdHeader'
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t('Request ID header')}</FormLabel>
+                  <FormControl>
+                    <Input
+                      {...field}
+                      placeholder={t('Default')}
+                      autoComplete='off'
+                      spellCheck={false}
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    {t(
+                      'The header that carries the request ID in every response, for example X-Example-Request-Id. Clients that read the old name must switch to the new one. Leave empty to use the default name.'
                     )}
                   </FormDescription>
                   <FormMessage />

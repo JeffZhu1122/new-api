@@ -8415,6 +8415,9 @@
     "Zoom": "Zoom",
     "Hide the public status endpoint": "Ẩn điểm cuối trạng thái công khai",
     "Opening /api/status directly or reading it from another program answers 404, and only administrators see the version. The pages of this site still need it, so their requests remain visible in browser developer tools. Outside monitors and other sites that read it stop working.": "Mở trực tiếp /api/status hoặc đọc từ chương trình khác sẽ trả về 404, và chỉ quản trị viên thấy phiên bản. Các trang của website này vẫn cần nó, nên các yêu cầu vẫn hiện trong công cụ dành cho nhà phát triển của trình duyệt. Hệ thống giám sát bên ngoài và các website khác đọc nó sẽ ngừng hoạt động.",
-    "The type field of errors the gateway itself returns to API clients, such as an invalid key or insufficient quota. Upstream errors keep their own type. Leave empty to use the default name.": "Giá trị trường type trong các lỗi do chính cổng trả về cho máy khách API, ví dụ khóa không hợp lệ hoặc hạn mức không đủ. Lỗi từ thượng nguồn giữ nguyên loại của chúng. Để trống để dùng tên mặc định."
+    "The type field of errors the gateway itself returns to API clients, such as an invalid key or insufficient quota. Upstream errors keep their own type. Leave empty to use the default name.": "Giá trị trường type trong các lỗi do chính cổng trả về cho máy khách API, ví dụ khóa không hợp lệ hoặc hạn mức không đủ. Lỗi từ thượng nguồn giữ nguyên loại của chúng. Để trống để dùng tên mặc định.",
+    "Request ID header": "Tiêu đề ID yêu cầu",
+    "The header that carries the request ID in every response, for example X-Example-Request-Id. Clients that read the old name must switch to the new one. Leave empty to use the default name.": "Tiêu đề mang ID yêu cầu trong mọi phản hồi, ví dụ X-Example-Request-Id. Máy khách đang đọc tên cũ cần chuyển sang tên mới. Để trống để dùng tên mặc định.",
+    "The header name must end with Request-Id and use only letters, digits and -, up to 64 characters.": "Tên tiêu đề phải kết thúc bằng Request-Id và chỉ gồm chữ cái, chữ số và -, tối đa 64 ký tự."
   }
 }

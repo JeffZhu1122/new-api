@@ -85,7 +85,10 @@ const SITE_SECTIONS = [
     id: 'api-errors',
     titleKey: 'API errors',
     build: (settings: SiteSettings) => (
-      <ApiErrorSection defaultValue={settings['api_error.type_name'] ?? ''} />
+      <ApiErrorSection
+        typeName={settings['api_error.type_name'] ?? ''}
+        requestIdHeader={settings.RequestIdHeader ?? ''}
+      />
     ),
   },
   {

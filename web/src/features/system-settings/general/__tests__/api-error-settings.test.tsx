@@ -33,25 +33,30 @@ import { api } from '@/lib/api'
 import { SettingsPageProvider } from '../../components/settings-page-context'
 import { ApiErrorSection } from '../api-error-section'
 
-function Fixture(props: { defaultValue: string }) {
+function Fixture(props: { typeName: string; requestIdHeader: string }) {
   const [container, setContainer] = useState<HTMLDivElement | null>(null)
   return (
     <>
       <div ref={setContainer} />
       <SettingsPageProvider actionsContainer={container}>
-        <ApiErrorSection defaultValue={props.defaultValue} />
+        <ApiErrorSection
+          typeName={props.typeName}
+          requestIdHeader={props.requestIdHeader}
+        />
       </SettingsPageProvider>
     </>
   )
 }
 
-async function renderSection(defaultValue: string) {
+async function renderSection(typeName: string, requestIdHeader = '') {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   })
   const router = createRouter({
     routeTree: createRootRoute({
-      component: () => <Fixture defaultValue={defaultValue} />,
+      component: () => (
+        <Fixture typeName={typeName} requestIdHeader={requestIdHeader} />
+      ),
     }),
     history: createMemoryHistory({ initialEntries: ['/'] }),
   })
@@ -124,4 +129,38 @@ test('clearing a saved name saves an empty value to restore the default', async 
       value: '',
     })
   )
+})
+
+test('saving a request ID header name sends only that setting, trimmed', async () => {
+  const user = userEvent.setup()
+  await renderSection('xxx_api_error')
+  const input = screen.getByRole('textbox', { name: 'Request ID header' })
+  expect(input).toHaveAttribute('placeholder', 'Default')
+
+  await user.type(input, ' X-xxx-request-id ')
+  await user.click(screen.getByRole('button', { name: 'Save Changes' }))
+
+  await waitFor(() =>
+    expect(api.put).toHaveBeenCalledWith('/api/option/', {
+      key: 'RequestIdHeader',
+      value: 'X-xxx-request-id',
+    })
+  )
+  expect(api.put).toHaveBeenCalledTimes(1)
+})
+
+test('a request ID header that does not end with Request-Id is not saved', async () => {
+  const user = userEvent.setup()
+  await renderSection('', 'X-Example-Request-Id')
+  const input = screen.getByRole('textbox', { name: 'Request ID header' })
+
+  await user.clear(input)
+  await user.type(input, 'Content-Type')
+  await user.click(screen.getByRole('button', { name: 'Save Changes' }))
+
+  expect(
+    await screen.findByText(/must end with Request-Id and use only letters/)
+  ).toBeInTheDocument()
+  expect(input).toHaveAttribute('aria-invalid', 'true')
+  expect(api.put).not.toHaveBeenCalled()
 })

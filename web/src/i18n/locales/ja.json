@@ -8415,6 +8415,9 @@
     "Zoom": "ズーム",
     "Hide the public status endpoint": "公開ステータス API を非表示にする",
     "Opening /api/status directly or reading it from another program answers 404, and only administrators see the version. The pages of this site still need it, so their requests remain visible in browser developer tools. Outside monitors and other sites that read it stop working.": "/api/status を直接開いたり、他のプログラムから読み取ったりすると 404 を返し、バージョンは管理者だけに表示されます。このサイトのページは引き続き使用するため、ブラウザーの開発者ツールではリクエストが見えます。これを読み取る外部の監視や他のサイトは動作しなくなります。",
-    "The type field of errors the gateway itself returns to API clients, such as an invalid key or insufficient quota. Upstream errors keep their own type. Leave empty to use the default name.": "ゲートウェイ自身が API クライアントに返すエラー（無効なキー、残高不足など）の type フィールドの値です。上流から返されたエラーは元のタイプのままです。空欄の場合は デフォルトの名前を使用します。"
+    "The type field of errors the gateway itself returns to API clients, such as an invalid key or insufficient quota. Upstream errors keep their own type. Leave empty to use the default name.": "ゲートウェイ自身が API クライアントに返すエラー（無効なキー、残高不足など）の type フィールドの値です。上流から返されたエラーは元のタイプのままです。空欄の場合は デフォルトの名前を使用します。",
+    "Request ID header": "リクエスト ID ヘッダー",
+    "The header that carries the request ID in every response, for example X-Example-Request-Id. Clients that read the old name must switch to the new one. Leave empty to use the default name.": "すべてのレスポンスでリクエスト ID を伝えるヘッダーの名前です（例: X-Example-Request-Id）。以前の名前を読み取るクライアントは新しい名前に切り替える必要があります。空欄の場合はデフォルトの名前を使用します。",
+    "The header name must end with Request-Id and use only letters, digits and -, up to 64 characters.": "ヘッダー名は Request-Id で終わり、英字、数字、- のみを使用し、64 文字以内にしてください。"
   }
 }

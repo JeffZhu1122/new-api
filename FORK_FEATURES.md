@@ -73,6 +73,7 @@
 56. [特殊域名（空白页）](#56-特殊域名空白页)
 58. [访客看到的网页不带原项目标识](#58-访客看到的网页不带原项目标识)（57 是 `feat/multi-region-backends` 分支上的多地区部署）
 59. [隐藏公开状态接口](#59-隐藏公开状态接口)
+60. [请求 ID 响应头的名字](#60-请求-id-响应头的名字)
 
 ---
 
@@ -133,6 +134,7 @@
 | 56 | 特殊域名（空白页） | 与本文档同一提交 | 没有特殊域名 | 选项 `SpecialDomains` | 系统设置 →「站点与品牌」→「特殊域名」；网页路由最前面的一个处理函数 |
 | 58 | 访客看到的网页不带原项目标识 | 与本文档同一提交 | 始终生效 | 无 | 网页源码、JS、CSS；登录 Cookie 与浏览器存储的名字；默认「关于」页、`/500` 页和页脚；更新检查的地址改由管理员接口提供 |
 | 59 | 隐藏公开状态接口 | 与本文档同一提交 | 关闭，与原来相同 | 选项 `interface.status_api_hidden` | 系统设置 →「站点与品牌」→「界面」；直接访问 `GET /api/status` 时返回 404，返回内容不带版本号和启动时间；`GET /api/status/update_source` 多返回这两项 |
+| 60 | 请求 ID 响应头的名字 | 与本文档同一提交 | 不设置即保持 `X-Oneapi-Request-Id` | 选项 `RequestIdHeader` | 系统设置 →「站点与品牌」→「API 报错」；所有响应里带请求 ID 的响应头换成设置的名字，上游的同名响应头不再转给客户 |
 
 所有功能均**默认保持上游行为**：开关默认关闭、数值默认 0、JSON 默认为空，因此把 fork 部署到现有环境不会改变任何既有请求的处理结果（第 12 节"新建默认禁用"是唯一的例外，它只影响新建和复制操作；第 17 节实时统计默认开启，但只计数，不改变请求的处理结果；它改变了使用日志页 RPM / TPM 的口径，见该节"兼容性"；第 22 节品牌主题层对默认预设直接生效，但只改变前端外观，不改变任何功能、接口与数据）。
 
@@ -931,7 +933,7 @@ token 统计的字段为 `requests`、`input`、`cache_read`、`cache_write`、`
 | `relay/helper/common.go`（`FlushWriter`） | 上游 #7956 起 `FlushWriter` 顺着 `Unwrap` 链找第一个有 `FlushError` 的 writer 并调用它，没有就一直找到连接本身。fork 里会暂存输出的 writer 必须自己实现 `FlushError`（§31 的守卫已实现），否则 flush 会直接发出 200 状态行。上游改这段查找逻辑时要重跑 `TestStreamHelpersKeepAHeldEmptyOutputResponseUnsent` |
 | `controller/channel.go` | `extend_config` 读写、`CopyChannel` 状态、`buildFetchModelsHeaders` |
 | `relay/helper/price.go` | `HandleGroupRatio` 折扣乘法 |
-| `service/http.go` / `relay/channel/api_request.go` | `ShouldCopyUpstreamHeader` 响应头过滤；§34 `UpstreamRequestIdFromHeader`（`DoRequest` 用它取上游请求 ID，取代只认 `X-Oneapi-Request-Id`）；§5 渠道超时用到 `context`，上游自己的代码不再需要它时会删掉 import（2026-10-30 同步时发生过，文本能合并但编译失败） |
+| `service/http.go` / `relay/channel/api_request.go` | `ShouldCopyUpstreamHeader` 响应头过滤；§34 `UpstreamRequestIdFromHeader`（`DoRequest` 用它取上游请求 ID，取代只认 `X-Oneapi-Request-Id`）；§60 两个函数都多认一个设置的名字；§5 渠道超时用到 `context`，上游自己的代码不再需要它时会删掉 import（2026-10-30 同步时发生过，文本能合并但编译失败） |
 | `dto/channel_constraints.go` | §10 的 `FilterInputTokens` 常量与 `ChannelFilter.InputTokens` 字段，紧挨上游的 `FilterTaskPluginEndpoint` / `TaskPluginRelayOnly` |
 | `web/src/hooks/use-sidebar-data.ts` / `__tests__/sidebar-config.test.tsx` | §38 素材库入口（按 `asset_library_enabled` 显示）与其测试；上游给 `useSidebarData` 加了 `badges` 参数和模型定价角标测试 |
 | `web/src/features/dashboard/components/models/log-stat-cards.tsx` | §22 品牌外框 `brand-surface rounded-2xl`；列数跟随上游（缓存用量卡片加入后为 `lg:grid-cols-7`） |
@@ -2134,7 +2136,7 @@ Key 不属于该用户时返回失败。两条规则都在 `middleware/access_to
   - `DEFAULT_LANGUAGE=zh-CN` 时是中文：`渠道请求出错 (渠道 #3 "渠道名"，分组 "default"，状态码 429，上游请求 ID req_xxx，模型 "模型名"): …`、`转发请求出错 (渠道 #3 "渠道名"，分组 "default"，上游请求 ID req_xxx): …`。
 - 日志文件里的 ID 和使用日志「上游请求 ID」字段（`logs.upstream_request_id`）用的是同一个值，可以拿日志文件里的 ID 去日志页搜索，反之亦然。
 - 上游请求 ID 从上游响应头里取，按下面的顺序取第一个有值的：
-  1. `X-Oneapi-Request-Id`：上游是 new-api / one-api，以前只认这一个；
+  1. `X-Oneapi-Request-Id`：上游是 new-api / one-api，以前只认这一个；然后是 §60 设置的名字（上游用了同样的设置时）；
   2. `request-id`：Anthropic；
   3. `x-request-id`：OpenAI 及大多数兼容接口和中转；
   4. `apim-request-id`：Azure；
@@ -3975,7 +3977,7 @@ u("resolution") == "720p" && u("video_input") == "none" ? tier("720p", u("tokens
 
 ### 还能看出来的地方
 
-- 响应头 `X-New-Api-Version`、`X-Oneapi-Request-Id`、`Cache-Version` 没有改，在反向代理里隐藏或改名。
+- 响应头 `X-New-Api-Version`、`Cache-Version` 没有改，在反向代理里隐藏。`X-Oneapi-Request-Id` 可以用 §60 的设置改名。
 - `/api/status` 的字段和版本号（可以用 §59 的开关隐藏）、接口路径、请求 ID 里固定的 `8268d9d6`。
 - JS 里的界面文字和功能名，例如 `New API` 渠道类型、`newapi.ai`。
 - 管理员插件市场的下载地址（`www.newapi.ai` 和 `raw.githubusercontent.com/QuantumNous/new-api-plugins`），去掉就不能安装插件。
@@ -4027,3 +4029,41 @@ u("resolution") == "720p" && u("video_input") == "none" ? tier("720p", u("tokens
 - Go：`controller/theme_compat_test.go` 的 `TestHiddenStatusAnswersOnlyTheSitesOwnPages`，`setting/system_setting/interface_test.go`。
 - 前端：`status-query.test.tsx`、`interface-settings.test.tsx`、`update-checking.test.tsx`、`verification-api.test.ts`。
 - 端到端（SQLite，本机浏览器）：在设置页打开开关后，直接打开返回 404，访客的登录页和模型广场正常，管理员仍能看到版本号和新版本提示，容器健康检查的命令仍成功。
+
+---
+
+## 60. 请求 ID 响应头的名字
+
+### 动机
+
+每个响应都带 `X-Oneapi-Request-Id`，从名字能看出后端是哪个项目。以前只能在反向代理里改名。
+
+### 行为
+
+系统设置 →「站点与品牌」→「API 报错」→「请求 ID 响应头」，存为选项 `RequestIdHeader`。
+
+- 留空（默认）：仍是 `X-Oneapi-Request-Id`。
+- 填了名字：网页、接口、报错和流式响应都用新名字，旧名字不再出现。保存后立即生效，重启后保持；多台后端按 `SYNC_FREQUENCY` 同步。
+- 名字必须以 `Request-Id` 结尾（不分大小写），只能包含字母、数字和 `-`，最多 64 个字符。这样不会误填成 `Content-Type`、`Set-Cookie` 等有用途的响应头。页面和后端各校验一次；数据库里手工写入的非法值不生效。
+- 上游返回同名的响应头时，客户只收到网关自己的请求 ID，上游的值记进使用日志的「上游请求 ID」。上游的 `X-Oneapi-Request-Id` 和以前一样不转发。
+
+### 限制
+
+- 只改名字，不改值。请求 ID 里固定的 `8268d9d6` 还在。
+- 按旧名字读取的客户端会读不到。别的 New API 把本站当上游时，也不会再记下本站的请求 ID。
+- 反向代理里已有的改名规则要删掉。Cloudflare 的规则在旧响应头不存在时，会把同名的新响应头一起删除；Nginx 的 `add_header` 遇到空值不会发出，不影响。
+- 发出时名字按 HTTP 惯例规范大小写，`X-xxx-request-id` 在 HTTP/1.1 里是 `X-Xxx-Request-Id`，HTTP/2 里全是小写。
+- 设成 `X-Request-Id` 时，OpenAI 等上游自己的 `X-Request-Id` 不再转给客户。
+
+### 实现
+
+- `setting/system_setting/request_id_header.go`：校验、读取和写入。每个请求都会读，所以用 `atomic.Pointer`，没有放进配置管理器。
+- `middleware/request-id.go` 用它写响应头。上下文里的键仍是 `common.RequestIdKey`。
+- `service/http.go`：`ShouldCopyUpstreamHeader` 不转发同名响应头，`UpstreamRequestIdFromHeader` 多认这个名字。
+- `model/option.go` 接入校验和加载；前端在 `system-settings/general/api-error-section.tsx`，七个语言文件各 3 个 key。
+
+### 测试
+
+- Go：`middleware/request_id_test.go`（默认名、改名、上游同名、非法值），`service/http_test.go` 的 `TestUpstreamRequestIdFromHeader`。
+- 前端：`api-error-settings.test.tsx`（只保存改过的项、去空格、拒绝非法名字）。
+- 端到端（SQLite，本机浏览器和模拟上游）：在设置页填 `X-xxx-request-id` 保存后，网页、`/api/status`、密钥无效、未知路径、非 JSON、普通和流式请求、上游同名响应头、上游报错共 11 种响应都只带新名字；报错正文里的请求 ID 与响应头一致；重启后保持，清空后恢复默认。

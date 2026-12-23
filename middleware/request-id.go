@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/setting/system_setting"
 	"github.com/gin-gonic/gin"
 )
 
@@ -13,7 +14,7 @@ func RequestId() func(c *gin.Context) {
 		c.Set(common.RequestIdKey, id)
 		ctx := context.WithValue(c.Request.Context(), common.RequestIdKey, id)
 		c.Request = c.Request.WithContext(ctx)
-		c.Header(common.RequestIdKey, id)
+		c.Header(system_setting.RequestIdHeader(), id)
 		c.Next()
 	}
 }
