@@ -24,7 +24,22 @@ export function resolveOAuthSiteUrl(
   return normalized || fallback
 }
 
-export function buildOAuthCallbackUrl(
+/**
+ * One callback URL per server address, the main one first. GitHub sends a
+ * sign-in that names no address to the first one registered.
+ */
+export function buildOAuthCallbackUrls(
+  serverAddress: string,
+  extraServerAddresses: string[],
+  callbackPath: string,
+  fallback: string
+): string[] {
+  return [serverAddress, ...extraServerAddresses].map((address) =>
+    buildOAuthCallbackUrl(address, callbackPath, fallback)
+  )
+}
+
+function buildOAuthCallbackUrl(
   serverAddress: string,
   callbackPath: string,
   fallback: string

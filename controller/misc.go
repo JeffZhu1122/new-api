@@ -71,7 +71,7 @@ func GetStatus(c *gin.Context) {
 		"footer_html":                 common.Footer,
 		"wechat_qrcode":               common.WeChatAccountQRCodeImageURL,
 		"wechat_login":                common.WeChatAuthEnabled,
-		"server_address":              system_setting.ServerAddress,
+		"server_address":              system_setting.ServerAddressFor(c.Request.Host),
 		"turnstile_check":             common.TurnstileCheckEnabled,
 		"turnstile_site_key":          common.TurnstileSiteKey,
 		"docs_link":                   operation_setting.GetGeneralSetting().DocsLink,
@@ -139,6 +139,12 @@ func GetStatus(c *gin.Context) {
 		"home_page_style":            system_setting.EffectiveHomePageStyle(),
 		"home_page_disabled":         system_setting.GetInterfaceSettings().HomePageDisabled,
 		"home_page_link":             system_setting.GetInterfaceSettings().HomePageLink,
+	}
+
+	// Providers that go to a default callback address have to be told to come
+	// back to this one.
+	if address, ok := system_setting.ExtraServerAddressFor(c.Request.Host); ok {
+		data["extra_server_address"] = address
 	}
 
 	// 根据启用状态注入可选内容
@@ -342,10 +348,15 @@ func SendPasswordResetEmail(c *gin.Context) {
 	if !takeMailboxMail(c, common.PasswordResetPurpose, email) {
 		return
 	}
-	dispatchAccountEmail(c, email, deliverPasswordResetEmail)
+	// The worker outlives the request, so the address is settled here. It is one
+	// of the configured addresses whatever Host the request states.
+	serverAddress := system_setting.ServerAddressFor(c.Request.Host)
+	dispatchAccountEmail(c, email, func(email, lang, requestID string) {
+		deliverPasswordResetEmail(email, lang, requestID, serverAddress)
+	})
 }
 
-func deliverPasswordResetEmail(email, lang, requestID string) {
+func deliverPasswordResetEmail(email, lang, requestID, serverAddress string) {
 	user, err := model.GetUniqueUserByEmail(email)
 	if err != nil {
 		if !errors.Is(err, model.ErrEmailNotFound) {
@@ -358,7 +369,7 @@ func deliverPasswordResetEmail(email, lang, requestID string) {
 		return
 	}
 	common.OptionMapRWMutex.RLock()
-	enabled, serverAddress := common.PasswordLoginEnabled, system_setting.ServerAddress
+	enabled := common.PasswordLoginEnabled
 	systemName := map[string]any{"SystemName": common.SystemName}
 	common.OptionMapRWMutex.RUnlock()
 	if !enabled {

@@ -16,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { parseServerAddresses } from '../general/site-addresses'
 import type { AuthSettings } from '../types'
 import { createSectionRegistry } from '../utils/section-registry'
 import { BasicAuthSection } from './basic-auth-section'
@@ -48,6 +49,9 @@ const AUTH_SECTIONS = [
     build: (settings: AuthSettings) => (
       <OAuthSection
         serverAddress={settings.ServerAddress}
+        extraServerAddresses={parseServerAddresses(
+          settings.ExtraServerAddresses
+        )}
         defaultValues={{
           GitHubOAuthEnabled: settings.GitHubOAuthEnabled,
           GitHubClientId: settings.GitHubClientId,
@@ -119,7 +123,12 @@ const AUTH_SECTIONS = [
     id: 'custom-oauth',
     titleKey: 'Custom OAuth',
     build: (settings: AuthSettings) => (
-      <CustomOAuthSection serverAddress={settings.ServerAddress} />
+      <CustomOAuthSection
+        serverAddress={settings.ServerAddress}
+        extraServerAddresses={parseServerAddresses(
+          settings.ExtraServerAddresses
+        )}
+      />
     ),
   },
 ] as const

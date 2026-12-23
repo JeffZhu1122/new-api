@@ -105,7 +105,7 @@ func (*StripeAdaptor) RequestPay(c *gin.Context, req *StripePayRequest) {
 		return
 	}
 
-	checkout, err := createStripeTopUpSession(user.StripeCustomer, user.Email, req.Amount, req.SuccessURL, req.CancelURL)
+	checkout, err := createStripeTopUpSession(c, user.StripeCustomer, user.Email, req.Amount, req.SuccessURL, req.CancelURL)
 	if err != nil {
 		logger.LogError(c.Request.Context(), common.LogText("Stripe failed to create Checkout Session user_id=%d amount=%d error=%q", id, req.Amount, err.Error()))
 		paymentError(c, common.NewMessage("Failed to start payment"))
@@ -376,17 +376,17 @@ func stripeTradeNo(sessionID string) string {
 	return fmt.Sprintf("stripe_%x", common.Sha256Raw([]byte(sessionID))[:16])
 }
 
-func createStripeTopUpSession(customerId, email string, amount int64, successURL, cancelURL string) (*stripe.CheckoutSession, error) {
+func createStripeTopUpSession(c *gin.Context, customerId, email string, amount int64, successURL, cancelURL string) (*stripe.CheckoutSession, error) {
 	if !strings.HasPrefix(setting.StripeApiSecret, "sk_") && !strings.HasPrefix(setting.StripeApiSecret, "rk_") {
 		return nil, errors.New("invalid Stripe API key")
 	}
 
 	// Use custom URLs if provided, otherwise use defaults
 	if successURL == "" {
-		successURL = paymentReturnPath("/usage-logs")
+		successURL = paymentReturnPath(c, "/usage-logs")
 	}
 	if cancelURL == "" {
-		cancelURL = paymentReturnPath("/wallet")
+		cancelURL = paymentReturnPath(c, "/wallet")
 	}
 
 	params := &stripe.CheckoutSessionParams{

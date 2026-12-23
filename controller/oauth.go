@@ -19,6 +19,7 @@ import (
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/oauth"
 	"github.com/QuantumNous/new-api/service"
+	"github.com/QuantumNous/new-api/setting/system_setting"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 )
@@ -157,7 +158,7 @@ func GenerateOAuthCode(c *gin.Context) {
 	flowPayload := oauthFlowPayload{AffiliateCode: request.Aff}
 	bindingStarted := false
 	if request.Provider == "telegram" {
-		telegramFlow, err := oauth.NewTelegramOAuthFlow()
+		telegramFlow, err := oauth.NewTelegramOAuthFlow(system_setting.ServerAddressFor(c.Request.Host))
 		if err != nil {
 			writeSecurityOperationError(c, err)
 			return

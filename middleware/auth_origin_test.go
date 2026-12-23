@@ -6,8 +6,10 @@ import (
 	"testing"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/setting/system_setting"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func runOriginGuardRequest(t *testing.T, origin, referer string) *httptest.ResponseRecorder {
@@ -132,4 +134,42 @@ func TestSessionCookieOriginGuardDoesNotTrustForwardedProtoFromClient(t *testing
 	router.ServeHTTP(response, request)
 
 	assert.Equal(t, http.StatusForbidden, response.Code)
+}
+
+func TestSessionCookieOriginGuardTrustsAServerAddressCallingItself(t *testing.T) {
+	previousSecure := common.SessionCookieSecure
+	previousTrustedURLs := common.SessionCookieTrustedURLs
+	common.SessionCookieSecure = true
+	common.SessionCookieTrustedURLs = nil
+	t.Cleanup(func() {
+		common.SessionCookieSecure = previousSecure
+		common.SessionCookieTrustedURLs = previousTrustedURLs
+		require.NoError(t, system_setting.SetExtraServerAddresses(""))
+	})
+	require.NoError(t, system_setting.SetExtraServerAddresses(`["https://sg.example.com","https://hk.example.com"]`))
+
+	gin.SetMode(gin.TestMode)
+	router := gin.New()
+	router.POST("/api/user/auth/refresh", SessionCookieOriginGuard(), func(c *gin.Context) {
+		c.Status(http.StatusNoContent)
+	})
+	tests := []struct {
+		name, host, origin string
+		expected           int
+	}{
+		{"own address behind a TLS proxy", "sg.example.com", "https://sg.example.com", http.StatusNoContent},
+		{"another server address", "sg.example.com", "https://hk.example.com", http.StatusForbidden},
+		{"address that is not configured", "other.example.com", "https://other.example.com", http.StatusForbidden},
+		{"suffix attack", "sg.example.com", "https://sg.example.com.evil.test", http.StatusForbidden},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			request := httptest.NewRequest(http.MethodPost, "http://gateway/api/user/auth/refresh", nil)
+			request.Host = test.host
+			request.Header.Set("Origin", test.origin)
+			response := httptest.NewRecorder()
+			router.ServeHTTP(response, request)
+			assert.Equal(t, test.expected, response.Code)
+		})
+	}
 }

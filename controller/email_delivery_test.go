@@ -3,6 +3,7 @@ package controller
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -556,4 +557,27 @@ func TestPasswordResetUsesStoredEmailAndSingleUseToken(t *testing.T) {
 	ctx.Request = httptest.NewRequest(http.MethodPost, "/api/user/reset", strings.NewReader(`{"email":normalized,"token":"expired-token-value","password":"`+newPassword+`"}`))
 	ResetPassword(ctx)
 	assert.Contains(t, resp.Body.String(), `"success":false`)
+
+	// 8. The link names the server address the request came in on, and never an
+	// address that is not configured.
+	common.VerificationValidMinutes = previousValidMinutes
+	require.NoError(t, system_setting.SetExtraServerAddresses(`["https://sg.example"]`))
+	t.Cleanup(func() { require.NoError(t, system_setting.SetExtraServerAddresses("")) })
+	for i, tc := range []struct{ host, link string }{
+		{"sg.example", "https://sg.example/user/reset?"},
+		{"evil.example", "https://gateway.example/user/reset?"},
+	} {
+		mailbox := fmt.Sprintf("host%d-%s@example.com", i, run)
+		require.NoError(t, db.Create(&model.User{Username: fmt.Sprintf("host%d", i), Password: originalHash, Email: mailbox, AffCode: fmt.Sprintf("host%d", i), Status: common.UserStatusEnabled}).Error)
+		delivered = nil
+		ctx, _ = gin.CreateTestContext(httptest.NewRecorder())
+		ctx.Request = httptest.NewRequest(http.MethodGet, "/api/reset_password?email="+url.QueryEscape(mailbox), nil)
+		ctx.Request.Host = tc.host
+		ctx.Request.Header.Set("X-Forwarded-Host", "evil.example")
+		SendPasswordResetEmail(ctx)
+		require.NoError(t, WaitForAccountEmails(t.Context()))
+		require.Len(t, delivered, 1)
+		assert.Contains(t, delivered[0].HTML, tc.link)
+		assert.NotContains(t, delivered[0].HTML, "evil.example")
+	}
 }

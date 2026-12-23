@@ -193,6 +193,8 @@ export type SiteSettings = {
   About: string
   HomePageContent: string
   ServerAddress: string
+  ExtraServerAddresses: string
+  SpecialDomains: string
   TaskPublicAddress: string
   'general_setting.docs_link': string
   'legal.user_agreement': string
@@ -216,6 +218,7 @@ export type AuthSettings = {
   EmailAliasRestrictionEnabled: boolean
   EmailDomainWhitelist: string
   ServerAddress: string
+  ExtraServerAddresses: string
   GitHubOAuthEnabled: boolean
   GitHubClientId: string
   GitHubClientSecret: string

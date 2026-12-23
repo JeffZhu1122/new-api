@@ -138,6 +138,8 @@ export interface SystemStatus {
     [key: string]: unknown
   }
   // Allow direct access to common properties
+  /** The server address in use, only when it is not the main one. */
+  extra_server_address?: string
   version?: string
   system_name?: string
   logo?: string

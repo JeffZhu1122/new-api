@@ -9,6 +9,7 @@ import (
 	"github.com/QuantumNous/new-api/middleware"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/service"
+	"github.com/QuantumNous/new-api/setting/system_setting"
 
 	"github.com/gin-gonic/gin"
 )
@@ -36,7 +37,10 @@ func pluginLoginIdentity(c *gin.Context) (service.PluginLoginIdentity, bool) {
 		writeSecurityOperationError(c, service.ErrAuthTokenInvalid)
 		return service.PluginLoginIdentity{}, false
 	}
-	return service.PluginLoginIdentity{UserID: identity.UserID, SessionID: identity.SessionID}, true
+	return service.PluginLoginIdentity{
+		UserID: identity.UserID, SessionID: identity.SessionID,
+		ServerAddress: system_setting.ServerAddressFor(c.Request.Host),
+	}, true
 }
 
 func pluginLoginChannelID(c *gin.Context) (int, bool) {

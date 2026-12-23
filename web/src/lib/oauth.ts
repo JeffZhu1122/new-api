@@ -39,8 +39,28 @@ export function indexCustomOAuthBindings(
 /**
  * Build GitHub OAuth URL
  */
-export function buildGitHubOAuthUrl(clientId: string, state: string): string {
-  return `https://github.com/login/oauth/authorize?client_id=${clientId}&state=${state}&scope=user:email`
+export function buildGitHubOAuthUrl(
+  clientId: string,
+  state: string,
+  extraServerAddress?: string
+): string {
+  const url = `https://github.com/login/oauth/authorize?client_id=${clientId}&state=${state}&scope=user:email`
+  return withRedirectUri(url, 'github', extraServerAddress)
+}
+
+/**
+ * GitHub and LINUX DO send the browser to the first registered callback address
+ * unless the request names one. That is the main server address; a sign-in on
+ * another one has to name its own.
+ */
+function withRedirectUri(
+  url: string,
+  provider: string,
+  extraServerAddress?: string
+): string {
+  if (!extraServerAddress) return url
+  const redirectUri = `${extraServerAddress}/oauth/${provider}`
+  return `${url}&redirect_uri=${encodeURIComponent(redirectUri)}`
 }
 
 /**
@@ -79,8 +99,13 @@ export function buildOIDCOAuthUrl(
 /**
  * Build LinuxDO OAuth URL
  */
-export function buildLinuxDOOAuthUrl(clientId: string, state: string): string {
-  return `https://connect.linux.do/oauth2/authorize?response_type=code&client_id=${clientId}&state=${state}`
+export function buildLinuxDOOAuthUrl(
+  clientId: string,
+  state: string,
+  extraServerAddress?: string
+): string {
+  const url = `https://connect.linux.do/oauth2/authorize?response_type=code&client_id=${clientId}&state=${state}`
+  return withRedirectUri(url, 'linuxdo', extraServerAddress)
 }
 
 export function buildOAuthAuthorizationUrl(
@@ -91,7 +116,11 @@ export function buildOAuthAuthorizationUrl(
   switch (provider) {
     case 'github':
       if (status.github_client_id) {
-        return buildGitHubOAuthUrl(status.github_client_id, state)
+        return buildGitHubOAuthUrl(
+          status.github_client_id,
+          state,
+          status.extra_server_address
+        )
       }
       break
     case 'discord':
@@ -110,7 +139,11 @@ export function buildOAuthAuthorizationUrl(
       break
     case 'linuxdo':
       if (status.linuxdo_client_id) {
-        return buildLinuxDOOAuthUrl(status.linuxdo_client_id, state)
+        return buildLinuxDOOAuthUrl(
+          status.linuxdo_client_id,
+          state,
+          status.extra_server_address
+        )
       }
       break
     default: {

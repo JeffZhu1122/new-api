@@ -32,6 +32,7 @@ import (
 	"github.com/QuantumNous/new-api/pluginkit"
 	"github.com/QuantumNous/new-api/plugins"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
+	"github.com/QuantumNous/new-api/setting/system_setting"
 	"github.com/gin-contrib/gzip"
 	"github.com/gin-gonic/gin"
 	"github.com/glebarez/sqlite"
@@ -1265,6 +1266,46 @@ func TestWebFallbackDoesNotCacheMissingAPIOrAssets(t *testing.T) {
 	assert.Equal(t, http.StatusOK, page.Code)
 	assert.Equal(t, "dashboard", page.Body.String())
 	assert.Equal(t, "no-cache", page.Header().Get("Cache-Control"))
+}
+
+func TestSpecialDomainShowsABlankPageAndKeepsItsAPI(t *testing.T) {
+	require.NoError(t, system_setting.SetSpecialDomains(`[{"domain":"api.example.com","type":"blank"}]`))
+	t.Cleanup(func() { require.NoError(t, system_setting.SetSpecialDomains("")) })
+	visit := func(handler http.Handler, host, path string) *httptest.ResponseRecorder {
+		recorder := httptest.NewRecorder()
+		request := httptest.NewRequest(http.MethodGet, path, nil)
+		request.Host = host
+		handler.ServeHTTP(recorder, request)
+		return recorder
+	}
+	pluginAPI := func(c *gin.Context) {
+		if c.Request.URL.Path == "/plugin/submit" {
+			c.AbortWithStatusJSON(http.StatusOK, gin.H{"plugin": true})
+		}
+	}
+	embedded := gin.New()
+	SetWebRouter(embedded, WebAssets{IndexPage: []byte("dashboard")}, pluginAPI)
+	redirecting := gin.New()
+	setFrontendRedirect(redirecting, "https://console.example.com", pluginAPI)
+
+	for name, handler := range map[string]http.Handler{"embedded frontend": embedded, "FRONTEND_BASE_URL": redirecting} {
+		t.Run(name, func(t *testing.T) {
+			for _, path := range []string{"/", "/sign-in", "/index.html", "/favicon.ico", "/console?x=1"} {
+				page := visit(handler, "api.example.com", path)
+				assert.Equal(t, http.StatusOK, page.Code, path)
+				assert.Equal(t, "text/html; charset=utf-8", page.Header().Get("Content-Type"), path)
+				assert.Equal(t, "no-cache", page.Header().Get("Cache-Control"), path)
+				assert.Equal(t, blankPage, page.Body.String(), path)
+			}
+			assert.Contains(t, visit(handler, "api.example.com", "/plugin/submit").Body.String(), "plugin")
+			missing := visit(handler, "api.example.com", "/v1/missing")
+			assert.Equal(t, http.StatusNotFound, missing.Code)
+			assert.Contains(t, missing.Body.String(), "Invalid URL")
+		})
+	}
+	assert.Equal(t, "dashboard", visit(embedded, "www.example.com", "/sign-in").Body.String())
+	assert.Equal(t, "https://console.example.com/sign-in", visit(redirecting, "www.example.com", "/sign-in").Header().Get("Location"))
+	assert.NotContains(t, blankPage, "script")
 }
 
 func TestSecurityRoutesDisableCachingBeforeAuthentication(t *testing.T) {

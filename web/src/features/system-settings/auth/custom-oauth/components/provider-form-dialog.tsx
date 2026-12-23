@@ -52,7 +52,7 @@ import {
   SettingsSwitchContent,
   SettingsSwitchItem,
 } from '../../../components/settings-form-layout'
-import { buildOAuthCallbackUrl } from '../../oauth-callback-url'
+import { buildOAuthCallbackUrls } from '../../oauth-callback-url'
 import {
   useCreateProvider,
   useUpdateProvider,
@@ -75,6 +75,7 @@ type ProviderFormDialogProps = {
   onOpenChange: (open: boolean) => void
   provider?: CustomOAuthProvider | null
   serverAddress: string
+  extraServerAddresses: string[]
 }
 
 const PROVIDER_FORM_ID = 'custom-oauth-provider-form'
@@ -112,8 +113,9 @@ export function ProviderFormDialog(props: ProviderFormDialogProps) {
   })
   const watchedSlug = useWatch({ control: form.control, name: 'slug' })
   const callbackPath = watchedSlug?.trim() || '{slug}'
-  const callbackUrl = buildOAuthCallbackUrl(
+  const callbackUrls = buildOAuthCallbackUrls(
     props.serverAddress,
+    props.extraServerAddresses,
     callbackPath,
     t('Site URL')
   )
@@ -236,23 +238,28 @@ export function ProviderFormDialog(props: ProviderFormDialogProps) {
                   'This callback URL updates from the slug field and is the value to register with your provider.'
                 )}
               </p>
-              <div className='flex min-w-0 flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between'>
-                <span className='text-muted-foreground shrink-0'>
-                  {t('Authorization callback URL')}
-                </span>
-                <span className='flex min-w-0 items-center gap-2'>
-                  <code className='bg-muted text-foreground min-w-0 rounded px-1.5 py-0.5 text-xs break-all'>
-                    {callbackUrl}
-                  </code>
-                  <CopyButton
-                    value={callbackUrl}
-                    size='icon'
-                    className='size-7'
-                    tooltip={t('Copy callback URL')}
-                    aria-label={t('Copy callback URL')}
-                  />
-                </span>
-              </div>
+              {callbackUrls.map((callbackUrl) => (
+                <div
+                  key={callbackUrl}
+                  className='flex min-w-0 flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between'
+                >
+                  <span className='text-muted-foreground shrink-0'>
+                    {t('Authorization callback URL')}
+                  </span>
+                  <span className='flex min-w-0 items-center gap-2'>
+                    <code className='bg-muted text-foreground min-w-0 rounded px-1.5 py-0.5 text-xs break-all'>
+                      {callbackUrl}
+                    </code>
+                    <CopyButton
+                      value={callbackUrl}
+                      size='icon'
+                      className='size-7'
+                      tooltip={t('Copy callback URL')}
+                      aria-label={t('Copy callback URL')}
+                    />
+                  </span>
+                </div>
+              ))}
             </AlertDescription>
           </Alert>
 

@@ -91,7 +91,11 @@ export function useOAuthLogin(
       const state = await createOAuthFlow('github', 'login')
       rememberOAuthLoginRedirect(state, redirectTo)
 
-      const url = buildGitHubOAuthUrl(status.github_client_id, state)
+      const url = buildGitHubOAuthUrl(
+        status.github_client_id,
+        state,
+        status.extra_server_address
+      )
       window.open(url, '_self')
     } catch (error) {
       handleServerError(
@@ -159,7 +163,11 @@ export function useOAuthLogin(
       const state = await createOAuthFlow('linuxdo', 'login')
       rememberOAuthLoginRedirect(state, redirectTo)
 
-      const url = buildLinuxDOOAuthUrl(status.linuxdo_client_id, state)
+      const url = buildLinuxDOOAuthUrl(
+        status.linuxdo_client_id,
+        state,
+        status.extra_server_address
+      )
       window.open(url, '_self')
     } catch (error) {
       handleServerError(

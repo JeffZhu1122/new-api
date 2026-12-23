@@ -109,6 +109,19 @@ func TestPluginLoginRedirect(t *testing.T) {
 	assert.Equal(t, common.ChannelStatusEnabled, storedChannel(t, f.channel.Id).Status)
 }
 
+func TestPluginLoginRedirectsToTheServerAddressItStartedOn(t *testing.T) {
+	f := newLoginFixture(t, "login-address", "redirect")
+	admin := loginAdmin
+	admin.ServerAddress = "https://sg.example.com"
+
+	started, err := StartPluginLogin(context.Background(), admin, f.channel.Id, nil, false)
+
+	require.NoError(t, err)
+	authorize, err := url.Parse(started.Step.URL)
+	require.NoError(t, err)
+	assert.Equal(t, "https://sg.example.com/oauth/plugin/login-address/callback", authorize.Query().Get("redirect_uri"))
+}
+
 func TestPluginLoginPaste(t *testing.T) {
 	for _, tc := range []struct {
 		name  string

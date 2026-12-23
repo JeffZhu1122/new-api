@@ -23,7 +23,7 @@ import { CopyButton } from '@/components/copy-button'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 
 import { SettingsSection } from '../../components/settings-section'
-import { buildOAuthCallbackUrl } from '../oauth-callback-url'
+import { buildOAuthCallbackUrls } from '../oauth-callback-url'
 import { ProviderFormDialog } from './components/provider-form-dialog'
 import { ProviderTable } from './components/provider-table'
 import { useCustomOAuthProviders } from './hooks/use-custom-oauth-providers'
@@ -31,6 +31,7 @@ import type { CustomOAuthProvider } from './types'
 
 type CustomOAuthSectionProps = {
   serverAddress: string
+  extraServerAddresses: string[]
 }
 
 export function CustomOAuthSection(props: CustomOAuthSectionProps) {
@@ -39,8 +40,9 @@ export function CustomOAuthSection(props: CustomOAuthSectionProps) {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editingProvider, setEditingProvider] =
     useState<CustomOAuthProvider | null>(null)
-  const callbackFormat = buildOAuthCallbackUrl(
+  const callbackFormats = buildOAuthCallbackUrls(
     props.serverAddress,
+    props.extraServerAddresses,
     '{slug}',
     t('Site URL')
   )
@@ -82,23 +84,28 @@ export function CustomOAuthSection(props: CustomOAuthSectionProps) {
               'Use this callback URL pattern when registering a custom OAuth provider.'
             )}
           </p>
-          <div className='flex min-w-0 flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between'>
-            <span className='text-muted-foreground shrink-0'>
-              {t('OAuth callback URL')}
-            </span>
-            <span className='flex min-w-0 items-center gap-2'>
-              <code className='bg-muted text-foreground min-w-0 rounded px-1.5 py-0.5 text-xs break-all'>
-                {callbackFormat}
-              </code>
-              <CopyButton
-                value={callbackFormat}
-                size='icon'
-                className='size-7'
-                tooltip={t('Copy callback URL')}
-                aria-label={t('Copy callback URL')}
-              />
-            </span>
-          </div>
+          {callbackFormats.map((callbackFormat) => (
+            <div
+              key={callbackFormat}
+              className='flex min-w-0 flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between'
+            >
+              <span className='text-muted-foreground shrink-0'>
+                {t('OAuth callback URL')}
+              </span>
+              <span className='flex min-w-0 items-center gap-2'>
+                <code className='bg-muted text-foreground min-w-0 rounded px-1.5 py-0.5 text-xs break-all'>
+                  {callbackFormat}
+                </code>
+                <CopyButton
+                  value={callbackFormat}
+                  size='icon'
+                  className='size-7'
+                  tooltip={t('Copy callback URL')}
+                  aria-label={t('Copy callback URL')}
+                />
+              </span>
+            </div>
+          ))}
         </AlertDescription>
       </Alert>
 
@@ -113,6 +120,7 @@ export function CustomOAuthSection(props: CustomOAuthSectionProps) {
         onOpenChange={handleDialogChange}
         provider={editingProvider}
         serverAddress={props.serverAddress}
+        extraServerAddresses={props.extraServerAddresses}
       />
     </SettingsSection>
   )

@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/setting/system_setting"
 	"github.com/gin-gonic/gin"
 )
 
@@ -72,5 +73,5 @@ func isAllowedSessionOrigin(request *http.Request, origin string) bool {
 			return true
 		}
 	}
-	return false
+	return system_setting.IsServerAddressOrigin(request.Host, origin)
 }

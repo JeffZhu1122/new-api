@@ -35,6 +35,9 @@ const (
 type PluginLoginIdentity struct {
 	UserID    int
 	SessionID string
+	// ServerAddress is the server address the administrator is on, where the
+	// session lives and the vendor has to come back to. Empty is the main one.
+	ServerAddress string
 }
 
 // PluginLoginStepView is the step the browser shows. It never holds the
@@ -102,8 +105,11 @@ var vendorErrorCodePattern = regexp.MustCompile(`^[A-Za-z0-9_.\-]{1,64}$`)
 
 // PluginLoginRedirectURI is the callback address of a plugin's logins. Each
 // plugin has its own, so a callback cannot reach another plugin's flow.
-func PluginLoginRedirectURI(pluginKey string) string {
-	return strings.TrimRight(system_setting.ServerAddress, "/") + "/oauth/plugin/" + pluginKey + "/callback"
+func PluginLoginRedirectURI(serverAddress, pluginKey string) string {
+	if serverAddress == "" {
+		serverAddress = system_setting.ServerAddress
+	}
+	return strings.TrimRight(serverAddress, "/") + "/oauth/plugin/" + pluginKey + "/callback"
 }
 
 // loginPluginOfChannel returns the plugin of a task plugin channel when it
@@ -490,7 +496,7 @@ func (f *pluginLoginFlow) call(ctx context.Context, input any) (PluginLoginStepV
 		Nonce:         f.payload.Nonce,
 		CodeVerifier:  f.payload.CodeVerifier,
 		CodeChallenge: base64.RawURLEncoding.EncodeToString(codeChallenge[:]),
-		RedirectURI:   PluginLoginRedirectURI(f.plugin.Meta.Key),
+		RedirectURI:   PluginLoginRedirectURI(f.identity.ServerAddress, f.plugin.Meta.Key),
 		Session:       f.payload.Session,
 		Config:        f.plugin.ChannelConfigFor(f.channel.GetOtherSettings().PluginConfig),
 	}, f.credential, input)

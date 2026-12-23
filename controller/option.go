@@ -244,6 +244,18 @@ func UpdateOption(c *gin.Context) {
 			return
 		}
 	}
+	if option.Key == system_setting.SpecialDomainsOptionKey {
+		if err := system_setting.ValidateSiteAddressOption(option.Key, option.Value.(string)); err != nil {
+			common.ApiError(c, err)
+			return
+		}
+		// Without this, a site whose server address is not set up could hide its
+		// own console from the administrator who is using it.
+		if system_setting.SpecialDomainsInclude(option.Value.(string), c.Request.Host) {
+			common.ApiErrorT(c, "You are using this domain right now, so it cannot be a special domain. Open the console from another domain first.")
+			return
+		}
+	}
 	switch option.Key {
 	case "GitHubOAuthEnabled":
 		if option.Value == "true" && common.GitHubClientId == "" {

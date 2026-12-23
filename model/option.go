@@ -86,6 +86,8 @@ func InitOptionMap() {
 	common.OptionMap["Logo"] = common.Logo
 	common.OptionMap["ServerAddress"] = ""
 	common.OptionMap["TaskPublicAddress"] = system_setting.TaskPublicAddress
+	common.OptionMap[system_setting.ExtraServerAddressesOptionKey] = "[]"
+	common.OptionMap[system_setting.SpecialDomainsOptionKey] = "[]"
 	common.OptionMap["WorkerUrl"] = system_setting.WorkerUrl
 	common.OptionMap["WorkerValidKey"] = system_setting.WorkerValidKey
 	common.OptionMap["WorkerAllowHttpImageRequestEnabled"] = strconv.FormatBool(system_setting.WorkerAllowHttpImageRequestEnabled)
@@ -262,6 +264,9 @@ func validateOptionValue(key string, value string) error {
 		return err
 	}
 	if err := system_setting.ValidateApiErrorOption(key, value); err != nil {
+		return err
+	}
+	if err := system_setting.ValidateSiteAddressOption(key, value); err != nil {
 		return err
 	}
 	if key == "EmailProvider" || key == "ResendApiKey" || key == "ResendFrom" {
@@ -549,6 +554,10 @@ func updateOptionMap(key string, value string) (err error) {
 		system_setting.ServerAddress = value
 	case "TaskPublicAddress":
 		system_setting.TaskPublicAddress = value
+	case system_setting.ExtraServerAddressesOptionKey:
+		err = system_setting.SetExtraServerAddresses(value)
+	case system_setting.SpecialDomainsOptionKey:
+		err = system_setting.SetSpecialDomains(value)
 	case "WorkerUrl":
 		system_setting.WorkerUrl = value
 	case "WorkerValidKey":

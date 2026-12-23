@@ -52,7 +52,7 @@ import { SettingsPageFormActions } from '../components/settings-page-context'
 import { SettingsSection } from '../components/settings-section'
 import { useUpdateOption } from '../hooks/use-update-option'
 import {
-  buildOAuthCallbackUrl,
+  buildOAuthCallbackUrls,
   resolveOAuthSiteUrl,
 } from './oauth-callback-url'
 
@@ -240,6 +240,7 @@ const normalizeFormValues = (values: OAuthFormValues): FlatOAuthDefaults => ({
 type OAuthSectionProps = {
   defaultValues: FlatOAuthDefaults
   serverAddress: string
+  extraServerAddresses: string[]
 }
 
 export function OAuthSection(props: OAuthSectionProps) {
@@ -247,31 +248,17 @@ export function OAuthSection(props: OAuthSectionProps) {
   const updateOption = useUpdateOption()
   const [activeTab, setActiveTab] = useState('github')
   const siteUrl = resolveOAuthSiteUrl(props.serverAddress, t('Site URL'))
-  const githubCallbackUrl = buildOAuthCallbackUrl(
-    props.serverAddress,
-    'github',
-    t('Site URL')
-  )
-  const discordCallbackUrl = buildOAuthCallbackUrl(
-    props.serverAddress,
-    'discord',
-    t('Site URL')
-  )
-  const oidcCallbackUrl = buildOAuthCallbackUrl(
-    props.serverAddress,
-    'oidc',
-    t('Site URL')
-  )
-  const telegramCallbackUrl = buildOAuthCallbackUrl(
-    props.serverAddress,
-    'telegram',
-    t('Site URL')
-  )
-  const linuxDOCallbackUrl = buildOAuthCallbackUrl(
-    props.serverAddress,
-    'linuxdo',
-    t('Site URL')
-  )
+  const callbackRows = (
+    provider: string,
+    label: string,
+    copyLabel: string
+  ): OAuthSetupGuideRow[] =>
+    buildOAuthCallbackUrls(
+      props.serverAddress,
+      props.extraServerAddresses,
+      provider,
+      t('Site URL')
+    ).map((value) => ({ label, value, copyLabel }))
 
   const formDefaults = useMemo(
     () => buildFormDefaults(props.defaultValues),
@@ -415,11 +402,11 @@ export function OAuthSection(props: OAuthSectionProps) {
                       value: siteUrl,
                       copyLabel: t('Copy homepage URL'),
                     },
-                    {
-                      label: t('Authorization callback URL'),
-                      value: githubCallbackUrl,
-                      copyLabel: t('Copy callback URL'),
-                    },
+                    ...callbackRows(
+                      'github',
+                      t('Authorization callback URL'),
+                      t('Copy callback URL')
+                    ),
                   ]}
                 />
 
@@ -506,11 +493,11 @@ export function OAuthSection(props: OAuthSectionProps) {
                       value: siteUrl,
                       copyLabel: t('Copy homepage URL'),
                     },
-                    {
-                      label: t('Authorization callback URL'),
-                      value: discordCallbackUrl,
-                      copyLabel: t('Copy callback URL'),
-                    },
+                    ...callbackRows(
+                      'discord',
+                      t('Authorization callback URL'),
+                      t('Copy callback URL')
+                    ),
                   ]}
                 />
 
@@ -608,11 +595,11 @@ export function OAuthSection(props: OAuthSectionProps) {
                       value: siteUrl,
                       copyLabel: t('Copy homepage URL'),
                     },
-                    {
-                      label: t('Redirect URL'),
-                      value: oidcCallbackUrl,
-                      copyLabel: t('Copy redirect URL'),
-                    },
+                    ...callbackRows(
+                      'oidc',
+                      t('Redirect URL'),
+                      t('Copy redirect URL')
+                    ),
                   ]}
                 />
 
@@ -829,11 +816,11 @@ export function OAuthSection(props: OAuthSectionProps) {
                     'In BotFather, open Login Widget, register this callback URL, and copy the Client ID and Client Secret. Existing Telegram bindings will continue to work after configuration.'
                   )}
                   rows={[
-                    {
-                      label: t('Authorization callback URL'),
-                      value: telegramCallbackUrl,
-                      copyLabel: t('Copy callback URL'),
-                    },
+                    ...callbackRows(
+                      'telegram',
+                      t('Authorization callback URL'),
+                      t('Copy callback URL')
+                    ),
                   ]}
                 />
                 <FormField
@@ -918,11 +905,11 @@ export function OAuthSection(props: OAuthSectionProps) {
                     'Set these values in the provider application before enabling login.'
                   )}
                   rows={[
-                    {
-                      label: t('Authorization callback URL'),
-                      value: linuxDOCallbackUrl,
-                      copyLabel: t('Copy callback URL'),
-                    },
+                    ...callbackRows(
+                      'linuxdo',
+                      t('Authorization callback URL'),
+                      t('Copy callback URL')
+                    ),
                   ]}
                 >
                   <a

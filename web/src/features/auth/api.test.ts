@@ -21,6 +21,7 @@ import { toast } from 'sonner'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import { api, type RefreshOutcome } from '@/lib/api'
+import { buildOAuthAuthorizationUrl } from '@/lib/oauth'
 import type { AuthBundle } from '@/stores/auth-store'
 
 import { executeLogout, wechatLoginByCode } from './api'
@@ -28,6 +29,46 @@ import { useOAuthLogin } from './hooks/use-oauth-login'
 import { consumeOAuthLoginRedirect } from './lib/oauth-callback-mode'
 
 afterEach(() => vi.restoreAllMocks())
+
+test.each([
+  ['github', undefined, null],
+  ['linuxdo', undefined, null],
+  ['github', 'https://sg.example', 'https://sg.example/oauth/github'],
+  ['linuxdo', 'https://sg.example', 'https://sg.example/oauth/linuxdo'],
+])(
+  '%s sign-in names its callback only on another server address: %s',
+  async (provider, extraServerAddress, redirectUri) => {
+    const status = {
+      github_client_id: 'client',
+      linuxdo_client_id: 'client',
+      extra_server_address: extraServerAddress,
+    }
+    vi.spyOn(window, 'localStorage', 'get').mockReturnValue(
+      window.sessionStorage
+    )
+    vi.spyOn(api, 'post').mockImplementation(async (url) => ({
+      data:
+        url === '/api/oauth/state'
+          ? { success: true, data: { flow_token: 'state' } }
+          : { success: true },
+    }))
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    const { result } = renderHook(() => useOAuthLogin(status, '/'))
+    await act(() =>
+      provider === 'github'
+        ? result.current.handleGitHubLogin()
+        : result.current.handleLinuxDOLogin()
+    )
+
+    const signIn = new URL(String(open.mock.calls[0][0]))
+    expect(signIn.searchParams.get('redirect_uri')).toBe(redirectUri)
+    expect(signIn.searchParams.get('state')).toBe('state')
+    // Linking an account and confirming with a provider build the same link.
+    expect(buildOAuthAuthorizationUrl(provider, 'state', status)).toBe(
+      signIn.toString()
+    )
+  }
+)
 
 test.each([true, false])(
   'starts Telegram OAuth only when configuration is ready: %s',

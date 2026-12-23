@@ -17,10 +17,12 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { zodResolver } from '@hookform/resolvers/zod'
+import { Plus, Trash2 } from 'lucide-react'
 import type { Resolver } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import * as z from 'zod'
 
+import { Button } from '@/components/ui/button'
 import {
   Form,
   FormControl,
@@ -44,11 +46,17 @@ import { SettingsPageFormActions } from '../components/settings-page-context'
 import { SettingsSection } from '../components/settings-section'
 import { useSettingsForm } from '../hooks/use-settings-form'
 import { useUpdateOption } from '../hooks/use-update-option'
+import {
+  findRepeated,
+  normalizeServerAddress,
+  parseServerAddresses,
+} from './site-addresses'
 import { isValidTaskPublicAddress } from './task-public-address'
 
 const _systemInfoSchema = z.object({
   SystemName: z.string().min(1),
   ServerAddress: z.string().optional(),
+  ExtraServerAddresses: z.string(),
   TaskPublicAddress: z.string().refine(isValidTaskPublicAddress),
   Logo: z.string().url().optional().or(z.literal('')),
   Footer: z.string().optional(),
@@ -81,6 +89,9 @@ export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
   const normalizedDefaults: SystemInfoFormValues = {
     SystemName: normalizeValue(defaultValues.SystemName),
     ServerAddress: normalizeValue(defaultValues.ServerAddress),
+    ExtraServerAddresses: JSON.stringify(
+      parseServerAddresses(normalizeValue(defaultValues.ExtraServerAddresses))
+    ),
     TaskPublicAddress: normalizeValue(defaultValues.TaskPublicAddress),
     Logo: normalizeValue(defaultValues.Logo),
     Footer: normalizeValue(defaultValues.Footer),
@@ -95,29 +106,64 @@ export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
     },
   }
 
-  const systemInfoSchemaWithI18n = z.object({
-    SystemName: z.string().min(1, {
-      error: () => t('System name is required'),
-    }),
-    ServerAddress: z.string().optional(),
-    TaskPublicAddress: z.string().refine(isValidTaskPublicAddress, {
-      error: () =>
-        t(
-          'Enter an absolute HTTP(S) URL without credentials, query parameters, or fragments'
-        ),
-    }),
-    Logo: z.string().url().optional().or(z.literal('')),
-    Footer: z.string().optional(),
-    About: z.string().optional(),
-    HomePageContent: z.string().optional(),
-    general_setting: z.object({
-      docs_link: z.string(),
-    }),
-    legal: z.object({
-      user_agreement: z.string().optional(),
-      privacy_policy: z.string().optional(),
-    }),
-  })
+  const systemInfoSchemaWithI18n = z
+    .object({
+      SystemName: z.string().min(1, {
+        error: () => t('System name is required'),
+      }),
+      ServerAddress: z.string().optional(),
+      // A JSON string, as the option stores it; see SpecialDomainsSection.
+      ExtraServerAddresses: z.string(),
+      TaskPublicAddress: z.string().refine(isValidTaskPublicAddress, {
+        error: () =>
+          t(
+            'Enter an absolute HTTP(S) URL without credentials, query parameters, or fragments'
+          ),
+      }),
+      Logo: z.string().url().optional().or(z.literal('')),
+      Footer: z.string().optional(),
+      About: z.string().optional(),
+      HomePageContent: z.string().optional(),
+      general_setting: z.object({
+        docs_link: z.string(),
+      }),
+      legal: z.object({
+        user_agreement: z.string().optional(),
+        privacy_policy: z.string().optional(),
+      }),
+    })
+    .superRefine((values, ctx) => {
+      const typed = parseServerAddresses(values.ExtraServerAddresses).filter(
+        (address) => address.trim()
+      )
+      const invalid = typed.find((address) => !normalizeServerAddress(address))
+      if (invalid !== undefined) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['ExtraServerAddresses'],
+          message: t(
+            '{{address}} is not a valid server address. Enter one like https://example.com, without a path.',
+            { address: invalid }
+          ),
+        })
+        return
+      }
+      // A request names the host it came to, not http or https.
+      const repeated = findRepeated(
+        [values.ServerAddress ?? '', ...typed].flatMap((address) =>
+          URL.canParse(address) ? [new URL(address).host] : []
+        )
+      )
+      if (repeated) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['ExtraServerAddresses'],
+          message: t('{{address}} is listed more than once.', {
+            address: repeated,
+          }),
+        })
+      }
+    })
 
   const { form, handleSubmit, handleReset, isDirty, isSubmitting } =
     useSettingsForm<SystemInfoFormValues>({
@@ -132,6 +178,13 @@ export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
           let v = normalizeValue(value)
           if (key === 'ServerAddress' || key === 'TaskPublicAddress') {
             v = v.replace(/\/+$/, '')
+          }
+          if (key === 'ExtraServerAddresses') {
+            v = JSON.stringify(
+              parseServerAddresses(v).flatMap(
+                (address) => normalizeServerAddress(address) ?? []
+              )
+            )
           }
           await updateOption.mutateAsync({
             key,
@@ -155,7 +208,7 @@ export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
               isResetDisabled={!isDirty}
             />
             <FormDirtyIndicator isDirty={isDirty} />
-            <SettingsFormGrid>
+            <SettingsFormGrid className='items-start'>
               <FormField
                 control={form.control}
                 name='SystemName'
@@ -190,6 +243,80 @@ export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
                     <FormMessage />
                   </FormItem>
                 )}
+              />
+
+              <FormField
+                control={form.control}
+                name='ExtraServerAddresses'
+                render={({ field, fieldState }) => {
+                  const addresses = parseServerAddresses(field.value)
+                  const change = (next: string[]) =>
+                    field.onChange(JSON.stringify(next))
+                  return (
+                    <FormItem>
+                      <FormLabel>{t('Other server addresses')}</FormLabel>
+                      {addresses.map((address, index) => (
+                        <div
+                          // eslint-disable-next-line react/no-array-index-key
+                          key={index}
+                          className='flex min-w-0 items-center gap-2'
+                        >
+                          <Input
+                            aria-label={t('Server address {{number}}', {
+                              number: index + 2,
+                            })}
+                            aria-invalid={
+                              fieldState.invalid &&
+                              address.trim() !== '' &&
+                              !normalizeServerAddress(address)
+                            }
+                            inputMode='url'
+                            placeholder='https://example.com'
+                            autoComplete='off'
+                            spellCheck={false}
+                            value={address}
+                            onBlur={field.onBlur}
+                            onChange={(event) =>
+                              change(
+                                addresses.map((old, i) =>
+                                  i === index ? event.target.value : old
+                                )
+                              )
+                            }
+                          />
+                          <Button
+                            type='button'
+                            variant='ghost'
+                            size='icon'
+                            aria-label={t('Remove')}
+                            onClick={() =>
+                              change(addresses.filter((_, i) => i !== index))
+                            }
+                          >
+                            <Trash2 aria-hidden='true' />
+                          </Button>
+                        </div>
+                      ))}
+                      <div>
+                        <Button
+                          type='button'
+                          variant='outline'
+                          size='sm'
+                          onClick={() => change([...addresses, ''])}
+                        >
+                          <Plus aria-hidden='true' />
+                          {t('Add address')}
+                        </Button>
+                      </div>
+                      <FormDescription>
+                        {t(
+                          'The site works the same on these addresses: sign-in, password reset links, payment returns and the API address shown stay on the address the visitor opened. Webhooks and background emails keep using the server address. Register the callback URL of each address with your sign-in providers.'
+                        )}
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )
+                }}
               />
 
               <FormField

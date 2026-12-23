@@ -69,6 +69,8 @@
 52. [关闭首页或跳转到链接](#52-关闭首页或跳转到链接)
 53. [渠道「拒收图片 / 视频」与「记录图片 / 视频请求」开关](#53-渠道拒收图片--视频与记录图片--视频请求开关)
 54. [视频插件：HappyWan Prime、Seedance 2.6 与 2.5 的 4K](#54-视频插件happywan-primeseedance-26-与-25-的-4k)
+55. [多个服务器地址](#55-多个服务器地址)
+56. [特殊域名（空白页）](#56-特殊域名空白页)
 
 ---
 
@@ -125,6 +127,8 @@
 | 52 | 关闭首页或跳转到链接 | 与本文档同一提交 | 显示首页 | 选项 `interface.home_page_disabled`、`interface.home_page_link` | 系统设置 →「站点与品牌」→「界面」→「首页」：显示首页、打开登录页或跳转到链接；`/api/status` 新增 2 个字段 |
 | 53 | 渠道「拒收图片 / 视频」与「记录图片 / 视频请求」开关 | 与本文档同一提交 | 三个开关都关闭 | `channel_extend.reject_image_input` / `reject_video_input` / `log_media_input`（新列） | Chat Completions、Responses（HTTP 与 WebSocket）、Claude Messages 请求的渠道选择（随机、令牌指定、会话亲和、重试）；WebSocket 锁定渠道的每一轮；服务器日志每次选中渠道多一行 INFO |
 | 54 | 视频插件：HappyWan Prime、Seedance 2.6 与 2.5 的 4K | 与本文档同一提交 | 始终生效 | 无 | 内置 `alibaba` 插件 1.5.2：新增 `happywan-prime`（多 4K 与 HDR，输入视频与输出视频分开计价）；内置 `doubao` 插件 1.7.0：新增 `doubao-seedance-2-6-261215`（720p、1080p、4K），`doubao-seedance-2-5-260628` 增加 4K。规格与价格都按大陆站点的官方文档 |
+| 55 | 多个服务器地址 | 与本文档同一提交 | 只有一个地址，与原来相同 | 选项 `ExtraServerAddresses` | 系统设置 →「站点与品牌」→「系统信息」→「其他服务器地址」；登录回调、重置密码链接、付款返回、页面显示的 API 地址、登录会话的来源校验 |
+| 56 | 特殊域名（空白页） | 与本文档同一提交 | 没有特殊域名 | 选项 `SpecialDomains` | 系统设置 →「站点与品牌」→「特殊域名」；网页路由最前面的一个处理函数 |
 
 所有功能均**默认保持上游行为**：开关默认关闭、数值默认 0、JSON 默认为空，因此把 fork 部署到现有环境不会改变任何既有请求的处理结果（第 12 节"新建默认禁用"是唯一的例外，它只影响新建和复制操作；第 17 节实时统计默认开启，但只计数，不改变请求的处理结果；它改变了使用日志页 RPM / TPM 的口径，见该节"兼容性"；第 22 节品牌主题层对默认预设直接生效，但只改变前端外观，不改变任何功能、接口与数据）。
 
@@ -956,6 +960,12 @@ token 统计的字段为 `requests`、`input`、`cache_read`、`cache_write`、`
 | `web/src/features/auth/components/oauth-providers.tsx` / `oauth-callback-screen.tsx` | "Or continue with"分隔线改为 flex 行，提供方按钮去掉 `h-11`；回调页图标底块与加载图标颜色 |
 | `web/src/components/layout/components/public-header.tsx` / `footer.tsx` | 滚动后整条全宽玻璃页头（本地 `--glass-bg` 覆盖，取代上游的悬浮胶囊）、激活链接下划线、登录按钮、移动菜单背景层与 CTA；页脚默认分支的渐变分隔线、文字 class 与列表 key |
 | `web/index.html` | `<title>` 与 `<meta name="title">` 由上游的 `New API` 改为 `MaaS`（2026-12-23）：首次打开、站点名还没从 `/api/status` 读到时，浏览器标签页显示它；读到后由 `web/src/main.tsx` 换成后台设置的站点名。合并时保留 `MaaS` |
+| `controller/misc.go` / `controller/return_path.go` / `controller/{topup,topup_stripe,topup_waffo,subscription_payment_epay,subscription_payment_stripe}.go` | §55 `server_address`、重置密码链接、付款返回地址按访客所在的地址取（`system_setting.ServerAddressFor(c.Request.Host)`）；`paymentReturnPath` 多一个 `c` 参数。上游新增用到 `system_setting.ServerAddress` 的地方时，要判断它有没有访客：有就换成 `ServerAddressFor`，没有（通知、后台任务）就保持 |
+| `oauth/{oidc,discord,generic,github,linuxdo,telegram}.go` / `controller/oauth.go` / `service/provider_plugin_login.go` / `controller/provider_plugin.go` | §55 换取令牌时的 `redirect_uri` 用访客所在的地址；`NewTelegramOAuthFlow`、`PluginLoginRedirectURI` 多一个地址参数 |
+| `middleware/auth_origin.go` | §55 `isAllowedSessionOrigin` 最后多认一种来源：配置了其他地址时，https 的服务器地址请求它自己 |
+| `router/web-router.go` / `router/main.go` | §56 `serveSpecialDomain` 必须在 `ServeFrontendFiles` 和 `FRONTEND_BASE_URL` 跳转之前；`setFrontendRedirect` 从 `SetRouter` 里拆出来，便于测试 |
+| `model/option.go` / `controller/option.go` | §55 / §56 两个选项的默认值、保存前校验、加载；`UpdateOption` 拒绝把正在使用的域名设为特殊域名 |
+| `web/src/lib/oauth.ts` / `web/src/features/system-settings/auth/{oauth-callback-url.ts,oauth-section.tsx,custom-oauth/**}` / `general/system-info-section.tsx` / `site/section-registry.tsx` | §55 GitHub、LINUX DO 在其他地址上登录时带 `redirect_uri`；回调地址每个服务器地址列一条；「其他服务器地址」与 §56「特殊域名」设置 |
 | `web/src/features/home/index.tsx`（仅默认首页分支的区块顺序）/ `components/sections/{hero,stats,features,how-it-works,cta}.tsx` / `hero-terminal-demo.tsx` | 首页整体重排为与上游不同的版式（居中 hero + 光地平线 + 统计读数 + 应用条、步骤与终端并排的产品演示、左侧粘性标题的功能区、全宽收尾 CTA）；终端是夜岛（`class="dark"` + `data-brand-island`），标签按钮 `type='button'`、代码行 key 改为内容 |
 | `web/src/features/pricing/index.tsx` / `components/{search-bar,pricing-toolbar,pricing-sidebar,loading-skeleton}.tsx` | 定价页头部与 `data-brand-page='pricing'`；搜索框尺寸与内边距；工具栏框体、切换按钮 `h-8`、移动筛选抽屉的 `data-brand-page` 与侧栏 `bg-none`；侧栏框体；加载骨架与新头部同尺寸 |
 | `web/src/features/pricing/__tests__/pricing-controls.test.tsx` | 上游测试文件，新增 2 个用例（切换按钮 `h-8`、移动筛选抽屉的品牌作用域） |
@@ -3821,3 +3831,92 @@ u("resolution") == "720p" && u("video_input") == "none" ? tier("720p", u("tokens
 - 本地端到端（SQLite，模拟的百炼与方舟上游，按官方价格的表达式）：16 个任务走 `/v1/videos`、`/v1/responses` 和两家的原生接口，核对发给上游的参数、预扣与结算金额，以及钱包扣款总和（250.78）等于各任务结算之和；失败的任务全额退款；3 个超出能力的请求返回 400，没有打到上游。同一脚本换成改动前的插件，保存价格表达式就报错。
 - 浏览器（中文界面）：模型广场显示的各档价格与官方价格一致，`happywan-prime` 的定价编辑页有动态范围、分辨率、输入视频单价、视频生成单价四列。
 - 没有覆盖：没有接真实的百炼和方舟；端到端只在 SQLite 上跑（没有改表结构）。
+
+---
+
+## 55. 多个服务器地址
+
+### 动机
+
+「服务器地址」只能填一个。第二个域名解析到同一个网关后，API 能用，但网页上的功能仍只认主地址：第三方登录前后两步的回调地址不一致而失败，或者跳回主地址；重置密码邮件和付款返回都跳到主地址；开了安全 Cookie 时登录保持不住。
+
+### 行为
+
+- 系统设置 →「站点与品牌」→「系统信息」：原来的「服务器地址」是主地址，下面多一个「其他服务器地址」列表，可以添加多个。列表里的地址显示同一个正常网站。
+- 访客从哪个地址进来，下面这些就用哪个地址：第三方登录与绑定的回调、插件登录的回调、重置密码邮件里的链接、付款完成后的返回页、页面上显示的 API 地址和一键导入。
+- 固定用主地址的：支付通知（webhook）、后台任务发的邮件、视频与图片任务的链接。这些没有访客，或者要给上游长期使用。
+- 只认列表里的地址。请求的 `Host` 不在列表里时一律当作主地址，伪造 `Host` 换不来别的链接。`X-Forwarded-Host` 不看。
+- 列表里的 https 地址自动算作可信来源，不用再写进 `SESSION_COOKIE_TRUSTED_URL`。一个地址的网页只能刷新自己地址上的会话，不能刷新另一个地址的。
+- 列表为空时，行为与原来完全一样。
+- 系统设置里的回调地址提示会把每个地址的回调都列出来，逐条登记即可。
+
+校验：每条必须是 `http(s)://域名[:端口]`，不能带路径、参数或通配符；重复的（包括和主地址重复）不能保存；特殊域名（§56）不能同时是服务器地址。
+
+### 部署要求
+
+- 反向代理要把访客的域名原样传给网关（Nginx：`proxy_set_header Host $host;`，用了非标准端口时写 `$http_host`）。没有传的话，所有地址都会被当作主地址。
+- 每个地址都要在第三方登录平台登记回调。GitHub 的 OAuth 应用可以登记多个回调地址，请求没带 `redirect_uri` 时用第一个，所以**主地址的回调要放在第一个**（[官方文档](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps)，2026-12-23 核对）。LINUX DO 能不能登记多个没有核实。
+
+### 实现
+
+- `setting/system_setting/site_address.go`：选项 `ExtraServerAddresses`（JSON 数组）。列表用原子指针整体替换，请求里读它不加锁。`ServerAddressFor(host)` 返回配置里的地址，从不返回 `Host` 本身；`IsServerAddressOrigin(host, origin)` 供会话来源校验使用。
+- `/api/status` 的 `server_address` 是访客所在的地址；只有不在主地址上时才多一个 `extra_server_address`，前端据此给 GitHub 和 LINUX DO 的登录链接加 `redirect_uri`（主地址上的链接与原来一字不差）。
+- 重置密码邮件由后台协程发送，地址在请求里就定下来再传进去。
+
+### OWASP 对照（ASVS 5.0.0，2026-12-23 查阅）
+
+| 要求 | 实现 |
+|---|---|
+| Forgot Password Cheat Sheet：重置链接的域名要写死或对照可信列表 | 链接只会用配置里的地址 |
+| V3.5.1 敏感的跨站请求要验证来自应用自身 | 刷新会话仍要求 `Origin` 等于请求所在的地址，新增的只是「列表里的 https 地址请求自己」 |
+| V4.1.3 用户不能覆盖中间层设置的请求头 | 不读 `X-Forwarded-Host` |
+| V10.2.1 授权码流程防 CSRF | `state` 与发起登录的浏览器绑定没有改动 |
+| V10.4.1 回调地址精确匹配（由登录平台执行） | 换取令牌时重复发起登录时的同一个回调地址 |
+| V3.3.1 会话 Cookie 带 `Secure` | 没有改动；Cookie 仍不带 `Domain`，只属于当前域名 |
+
+### 已知限制
+
+- 每个域名要分别登录。
+- Passkey 不能跨不同的主域名使用；同一主域名下的子域名要在 Passkey 设置里自己加来源。
+
+### 测试
+
+- Go：`setting/system_setting/site_address_test.go`（解析、匹配、校验）、`middleware/auth_origin_test.go`（来源校验）、`controller/email_delivery_test.go`（重置密码，含伪造 `Host`）、`controller/return_path_test.go`（状态、付款返回、Telegram 与订阅付款、插件登录）、`oauth/oidc_test.go`（六种登录方式换取令牌时的回调地址）、`service/provider_plugin_login_test.go`。在副本里撤掉每一处接线，对应用例都失败。
+- 前端：`general/__tests__/site-addresses.test.tsx`、`auth/__tests__/oauth-settings.test.tsx`、`features/auth/api.test.ts`。
+- 端到端（SQLite，两个节点，`main.example`、`sg.example`、`evil.example` 三个域名，模拟的邮件服务器和登录平台）：登录并刷新会话、重置密码邮件、易支付付款地址、自定义登录的完整流程、伪造 `Host`、清空列表后另一个节点同步。
+- 浏览器：在第二个地址上登录后整页刷新仍保持登录，设置页的添加、删除、报错和手机宽度。
+- 没有覆盖：真实的 GitHub、LINUX DO、Telegram 与支付平台；真实的反向代理和 https；MySQL 与 PostgreSQL（没有改表结构，只多两行选项）。
+
+---
+
+## 56. 特殊域名（空白页）
+
+### 动机
+
+有的域名只用来调 API，不想让人打开后看到网站。
+
+### 行为
+
+- 系统设置 →「站点与品牌」→「特殊域名」：每行填一个域名，再在下拉列表里选它的作用。目前只有「空白页」，以后可以再加。
+- **空白页**：这个域名下的所有网页路径（包括 `/sign-in`、图标、脚本文件）都由服务器直接返回一个 76 字节的空白 HTML，没有标题、图标和脚本。浏览器收不到原网站的任何内容，所以不会先闪一下原页面。
+- 该域名上的 API 照常可用；不存在的 `/v1`、`/api` 路径仍返回 JSON 错误。
+- 网站的网页本来就是 `Cache-Control: no-cache`，以前打开过这个域名的浏览器也会重新向服务器要，拿到的就是空白页。
+- 域名不分大小写，不看端口；粘贴完整链接时只取域名。
+- 服务器地址（主地址和 §55 的其他地址）不能设为特殊域名，正在使用的域名也不能，免得管理员进不了后台。
+
+### 实现
+
+- `setting/system_setting/site_address.go`：选项 `SpecialDomains`，格式 `[{"domain":"api.example.com","type":"blank"}]`。`SpecialDomainType(host)` 里服务器地址永远优先。
+- `router/web-router.go` 的 `serveSpecialDomain`：放在前端静态文件和 `FRONTEND_BASE_URL` 跳转之前。
+- 增加新的作用时：在 `specialDomainTypes` 加一个类型、在 `serveSpecialDomain` 里处理它、在 `special-domains-section.tsx` 的 `typeItems` 加一个选项。
+
+### 已知限制
+
+- 空白页只隐藏网页。直接请求该域名的 `/api/status` 仍能看到站点名等公开信息。
+- 前面有 CDN 并且强制缓存 HTML 时，要自己清一次 CDN 缓存。
+
+### 测试
+
+- `router/plugin_router_test.go` 的 `TestSpecialDomainShowsABlankPageAndKeepsItsAPI`：内置前端与 `FRONTEND_BASE_URL` 两种部署。
+- 端到端：首页、登录页、控制台、图标、`robots.txt`、脚本文件都是空白页，`/v1/models` 正常；清空后立即恢复，另一个节点同步。
+- 浏览器：先正常打开过的域名设为空白页后，重新打开同一个网址，直接从服务器收到空白页，没有加载任何其他文件。

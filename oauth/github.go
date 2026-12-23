@@ -13,6 +13,7 @@ import (
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/logger"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/setting/system_setting"
 	"github.com/gin-gonic/gin"
 )
 
@@ -58,6 +59,11 @@ func (p *GitHubProvider) ExchangeToken(ctx context.Context, code string, c *gin.
 		"client_id":     common.GitHubClientId,
 		"client_secret": common.GitHubClientSecret,
 		"code":          code,
+	}
+	// Only a sign-in from an extra server address names its callback address;
+	// see buildGitHubOAuthUrl in the frontend.
+	if address, ok := system_setting.ExtraServerAddressFor(c.Request.Host); ok {
+		values["redirect_uri"] = address + "/oauth/github"
 	}
 	jsonData, err := json.Marshal(values)
 	if err != nil {

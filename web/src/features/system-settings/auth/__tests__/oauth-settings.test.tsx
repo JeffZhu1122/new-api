@@ -30,7 +30,7 @@ import { createInstance, type i18n } from 'i18next'
 import { useState, type ComponentProps } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { toast } from 'sonner'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, test, vi } from 'vitest'
 
 import zhTW from '@/i18n/locales/zh-TW.json'
 import zh from '@/i18n/locales/zh.json'
@@ -69,7 +69,10 @@ const defaults: ComponentProps<typeof OAuthSection>['defaultValues'] = {
 
 let testI18n: i18n
 
-function Fixture(props: { values?: Partial<typeof defaults> }) {
+function Fixture(props: {
+  values?: Partial<typeof defaults>
+  extraServerAddresses?: string[]
+}) {
   const [container, setContainer] = useState<HTMLDivElement | null>(null)
   const [client] = useState(
     () => new QueryClient({ defaultOptions: { mutations: { retry: false } } })
@@ -83,6 +86,7 @@ function Fixture(props: { values?: Partial<typeof defaults> }) {
           <OAuthSection
             defaultValues={{ ...defaults, ...props.values }}
             serverAddress='https://gateway.example.com'
+            extraServerAddresses={props.extraServerAddresses ?? []}
           />
         </SettingsPageProvider>
       </QueryClientProvider>
@@ -90,9 +94,14 @@ function Fixture(props: { values?: Partial<typeof defaults> }) {
   )
 }
 
-async function renderSettings(values?: Partial<typeof defaults>) {
+async function renderSettings(
+  values?: Partial<typeof defaults>,
+  extraServerAddresses?: string[]
+) {
   const route = createRootRoute({
-    component: () => <Fixture values={values} />,
+    component: () => (
+      <Fixture values={values} extraServerAddresses={extraServerAddresses} />
+    ),
   })
   const router = createRouter({
     routeTree: route,
@@ -336,4 +345,27 @@ describe('OAuth settings saves', () => {
       })
     )
   })
+})
+
+test('lists the callback URL of every server address, the main one first', async () => {
+  const user = userEvent.setup()
+  await renderSettings({}, ['https://sg.example.com'])
+
+  for (const [tab, provider] of [
+    ['GitHub', 'github'],
+    ['Discord', 'discord'],
+    ['OIDC', 'oidc'],
+    ['Telegram', 'telegram'],
+    ['LinuxDO', 'linuxdo'],
+  ]) {
+    await user.click(screen.getByRole('tab', { name: tab }))
+    expect(
+      screen
+        .getAllByText((text) => text.endsWith(`/oauth/${provider}`))
+        .map((element) => element.textContent)
+    ).toEqual([
+      `https://gateway.example.com/oauth/${provider}`,
+      `https://sg.example.com/oauth/${provider}`,
+    ])
+  }
 })

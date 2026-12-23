@@ -18,6 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { ApiErrorSection } from '../general/api-error-section'
 import { InterfaceSection } from '../general/interface-section'
+import { SpecialDomainsSection } from '../general/special-domains-section'
 import { SystemInfoSection } from '../general/system-info-section'
 import {
   parseHeaderNavModules,
@@ -44,6 +45,7 @@ const SITE_SECTIONS = [
           About: settings.About,
           HomePageContent: settings.HomePageContent,
           ServerAddress: settings.ServerAddress,
+          ExtraServerAddresses: settings.ExtraServerAddresses,
           TaskPublicAddress: settings.TaskPublicAddress,
           general_setting: {
             docs_link: settings['general_setting.docs_link'],
@@ -54,6 +56,13 @@ const SITE_SECTIONS = [
           },
         }}
       />
+    ),
+  },
+  {
+    id: 'special-domains',
+    titleKey: 'Special domains',
+    build: (settings: SiteSettings) => (
+      <SpecialDomainsSection defaultValue={settings.SpecialDomains} />
     ),
   },
   {
