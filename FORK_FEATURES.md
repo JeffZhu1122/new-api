@@ -3547,7 +3547,7 @@ Jev 是 TypeSafe 的决策模型（System One），不生成文字：给它一�
   - `service/error.go`；
   - `middleware/task_plugin.go` 只改了注释。
 - 前端：
-  - `system-settings/general/api-error-section.tsx`：Zod 校验与后端相同，保存时去掉首尾空格；
+  - `system-settings/general/api-error-section.tsx`：Zod 校验与后端相同，保存时去掉首尾空格；留空时输入框显示「默认」，页面和语言文件都不写出 `new_api_error`，因为访客也会下载这些脚本（2026-12-24）；
   - `site/section-registry.tsx` 注册，`types.ts` 和 `site/index.tsx` 加字段与默认值；
   - 七个语言文件各 4 个 key，用脚本写入后跑 `sync-i18n.mjs`，`footer.newapi` 的转义保持不变。
 - 没有表结构变化：选项存在已有的 `options` 表里。
@@ -3564,7 +3564,8 @@ Jev 是 TypeSafe 的决策模型（System One），不生成文字：给它一�
   - 取值校验表：开头字符、空格、点号、中文、长度 64 与 65；
   - 经配置管理器写入名字后，网关报错的 OpenAI 与 Claude 格式 `type`、空消息兜底都换成新名字，`GetErrorType()` 仍是 `new_api_error`，上游报错的 `type` 不变；
   - 手工写入的非法值回落为 `new_api_error`。
-- `web/src/features/system-settings/general/__tests__/api-error-settings.test.tsx`（3 项）：
+- `web/src/features/system-settings/general/__tests__/api-error-settings.test.tsx`（4 项）：
+  - 留空时显示为默认，不写出内置名字；
   - 保存时去掉首尾空格；
   - 非法名字显示规则、`aria-invalid` 且不保存；
   - 清空后保存空值。
@@ -3976,7 +3977,7 @@ u("resolution") == "720p" && u("video_input") == "none" ? tier("720p", u("tokens
 
 - 响应头 `X-New-Api-Version`、`X-Oneapi-Request-Id`、`Cache-Version` 没有改，在反向代理里隐藏或改名。
 - `/api/status` 的字段和版本号（可以用 §59 的开关隐藏）、接口路径、请求 ID 里固定的 `8268d9d6`。
-- JS 里的界面文字和功能名，例如 `New API` 渠道类型、`new_api_error`。
+- JS 里的界面文字和功能名，例如 `New API` 渠道类型、`newapi.ai`。
 - 管理员插件市场的下载地址（`www.newapi.ai` 和 `raw.githubusercontent.com/QuantumNous/new-api-plugins`），去掉就不能安装插件。
 - 演示站模式的页脚链接，以及没有设置文档链接时的 `docs.newapi.pro`。
 - 默认图标 `/logo.png`、`/favicon.ico`。

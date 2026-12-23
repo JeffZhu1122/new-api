@@ -39,9 +39,6 @@ import { SettingsSection } from '../components/settings-section'
 import { useSettingsForm } from '../hooks/use-settings-form'
 import { useUpdateOption } from '../hooks/use-update-option'
 
-/** The built-in type name; an empty setting keeps it. */
-const DEFAULT_ERROR_TYPE = 'new_api_error'
-
 // Same rule as the backend: a letter, then letters, digits, _ or -, up to 64.
 const apiErrorSchema = z.object({
   api_error: z.object({
@@ -100,14 +97,16 @@ export function ApiErrorSection(props: ApiErrorSectionProps) {
                   <FormControl>
                     <Input
                       {...field}
-                      placeholder={DEFAULT_ERROR_TYPE}
+                      // The built-in name gives away the software, and every
+                      // visitor can download this script.
+                      placeholder={t('Default')}
                       autoComplete='off'
                       spellCheck={false}
                     />
                   </FormControl>
                   <FormDescription>
                     {t(
-                      'The type field of errors the gateway itself returns to API clients, such as an invalid key or insufficient quota. Upstream errors keep their own type. Leave empty to use new_api_error.'
+                      'The type field of errors the gateway itself returns to API clients, such as an invalid key or insufficient quota. Upstream errors keep their own type. Leave empty to use the default name.'
                     )}
                   </FormDescription>
                   <FormMessage />

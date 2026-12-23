@@ -7212,7 +7212,6 @@
     "The token has no group, so it is billed as the user group vip, using the base ratio of vip.": "У токена нет группы, поэтому вызов тарифицируется по группе пользователя vip с базовым коэффициентом vip.",
     "The two roles of a group": "Две роли группы",
     "The two-factor setup has expired or changed. Start setup again.": "Настройка двухфакторной аутентификации истекла или изменилась. Начните заново.",
-    "The type field of errors the gateway itself returns to API clients, such as an invalid key or insufficient quota. Upstream errors keep their own type. Leave empty to use new_api_error.": "Значение поля type в ошибках, которые шлюз сам возвращает клиентам API, например при неверном ключе или нехватке квоты. Ошибки вышестоящих сервисов сохраняют свой тип. Оставьте пустым, чтобы использовать new_api_error.",
     "The unique identifier for this model": "Уникальный идентификатор для этой модели",
     "The unique name for this vendor": "Уникальное имя для этого поставщика",
     "The upstream channel that served the requests": "Вышестоящий канал, обслуживший запросы",
@@ -8415,6 +8414,7 @@
     "Zhipu V4": "Zhipu V4",
     "Zoom": "Zoom",
     "Hide the public status endpoint": "Скрыть публичный эндпоинт статуса",
-    "Opening /api/status directly or reading it from another program answers 404, and only administrators see the version. The pages of this site still need it, so their requests remain visible in browser developer tools. Outside monitors and other sites that read it stop working.": "При прямом открытии /api/status или чтении из другой программы возвращается 404, а версию видят только администраторы. Страницам этого сайта он по-прежнему нужен, поэтому их запросы видны в инструментах разработчика браузера. Внешний мониторинг и другие сайты, которые его читают, перестанут работать."
+    "Opening /api/status directly or reading it from another program answers 404, and only administrators see the version. The pages of this site still need it, so their requests remain visible in browser developer tools. Outside monitors and other sites that read it stop working.": "При прямом открытии /api/status или чтении из другой программы возвращается 404, а версию видят только администраторы. Страницам этого сайта он по-прежнему нужен, поэтому их запросы видны в инструментах разработчика браузера. Внешний мониторинг и другие сайты, которые его читают, перестанут работать.",
+    "The type field of errors the gateway itself returns to API clients, such as an invalid key or insufficient quota. Upstream errors keep their own type. Leave empty to use the default name.": "Значение поля type в ошибках, которые шлюз сам возвращает клиентам API, например при неверном ключе или нехватке квоты. Ошибки вышестоящих сервисов сохраняют свой тип. Оставьте пустым, чтобы использовать имя по умолчанию."
   }
 }

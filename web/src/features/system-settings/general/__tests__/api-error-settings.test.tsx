@@ -74,7 +74,6 @@ afterEach(() => {
 test('saving a new error type name sends it trimmed', async () => {
   const user = userEvent.setup()
   const input = await renderSection('')
-  expect(input).toHaveAttribute('placeholder', 'new_api_error')
 
   await user.type(input, ' xxx_api_error ')
   await user.click(screen.getByRole('button', { name: 'Save Changes' }))
@@ -84,6 +83,17 @@ test('saving a new error type name sends it trimmed', async () => {
       key: 'api_error.type_name',
       value: 'xxx_api_error',
     })
+  )
+})
+
+test('an empty name reads as the default without spelling it out', async () => {
+  // Visitors download the scripts of this page too, so the built-in name, which
+  // gives away the software, stays out of them.
+  const input = await renderSection('')
+
+  expect(input).toHaveAttribute('placeholder', 'Default')
+  expect(input).toHaveAccessibleDescription(
+    /Leave empty to use the default name\.$/
   )
 })
 
@@ -101,7 +111,7 @@ test('an invalid error type name shows the rule and is not saved', async () => {
   expect(api.put).not.toHaveBeenCalled()
 })
 
-test('clearing a saved name saves an empty value to restore new_api_error', async () => {
+test('clearing a saved name saves an empty value to restore the default', async () => {
   const user = userEvent.setup()
   const input = await renderSection('xxx_api_error')
 

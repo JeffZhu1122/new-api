@@ -7212,7 +7212,6 @@
     "The token has no group, so it is billed as the user group vip, using the base ratio of vip.": "トークンにグループがないため、ユーザーグループ vip として課金され、vip の基本倍率が使われます。",
     "The two roles of a group": "グループの2つの役割",
     "The two-factor setup has expired or changed. Start setup again.": "二段階認証の設定が期限切れか変更されています。設定をやり直してください。",
-    "The type field of errors the gateway itself returns to API clients, such as an invalid key or insufficient quota. Upstream errors keep their own type. Leave empty to use new_api_error.": "ゲートウェイ自身が API クライアントに返すエラー（無効なキー、残高不足など）の type フィールドの値です。上流から返されたエラーは元のタイプのままです。空欄の場合は new_api_error を使用します。",
     "The unique identifier for this model": "このモデルの一意の識別子",
     "The unique name for this vendor": "このベンダーの一意の名前",
     "The upstream channel that served the requests": "リクエストを処理した上流チャネル",
@@ -8415,6 +8414,7 @@
     "Zhipu V4": "Zhipu V 4",
     "Zoom": "ズーム",
     "Hide the public status endpoint": "公開ステータス API を非表示にする",
-    "Opening /api/status directly or reading it from another program answers 404, and only administrators see the version. The pages of this site still need it, so their requests remain visible in browser developer tools. Outside monitors and other sites that read it stop working.": "/api/status を直接開いたり、他のプログラムから読み取ったりすると 404 を返し、バージョンは管理者だけに表示されます。このサイトのページは引き続き使用するため、ブラウザーの開発者ツールではリクエストが見えます。これを読み取る外部の監視や他のサイトは動作しなくなります。"
+    "Opening /api/status directly or reading it from another program answers 404, and only administrators see the version. The pages of this site still need it, so their requests remain visible in browser developer tools. Outside monitors and other sites that read it stop working.": "/api/status を直接開いたり、他のプログラムから読み取ったりすると 404 を返し、バージョンは管理者だけに表示されます。このサイトのページは引き続き使用するため、ブラウザーの開発者ツールではリクエストが見えます。これを読み取る外部の監視や他のサイトは動作しなくなります。",
+    "The type field of errors the gateway itself returns to API clients, such as an invalid key or insufficient quota. Upstream errors keep their own type. Leave empty to use the default name.": "ゲートウェイ自身が API クライアントに返すエラー（無効なキー、残高不足など）の type フィールドの値です。上流から返されたエラーは元のタイプのままです。空欄の場合は デフォルトの名前を使用します。"
   }
 }

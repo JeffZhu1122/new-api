@@ -7212,7 +7212,6 @@
     "The token has no group, so it is billed as the user group vip, using the base ratio of vip.": "Token không có nhóm, nên được tính phí theo nhóm người dùng vip, dùng hệ số cơ bản của vip.",
     "The two roles of a group": "Hai vai trò của một nhóm",
     "The two-factor setup has expired or changed. Start setup again.": "Thiết lập xác thực hai yếu tố đã hết hạn hoặc thay đổi. Vui lòng thiết lập lại.",
-    "The type field of errors the gateway itself returns to API clients, such as an invalid key or insufficient quota. Upstream errors keep their own type. Leave empty to use new_api_error.": "Giá trị trường type trong các lỗi do chính cổng trả về cho máy khách API, ví dụ khóa không hợp lệ hoặc hạn mức không đủ. Lỗi từ thượng nguồn giữ nguyên loại của chúng. Để trống để dùng new_api_error.",
     "The unique identifier for this model": "Mã định danh duy nhất cho mô hình này",
     "The unique name for this vendor": "Tên duy nhất cho nhà cung cấp này",
     "The upstream channel that served the requests": "Kênh thượng nguồn đã phục vụ các yêu cầu",
@@ -8415,6 +8414,7 @@
     "Zhipu V4": "Zhipu V4",
     "Zoom": "Zoom",
     "Hide the public status endpoint": "Ẩn điểm cuối trạng thái công khai",
-    "Opening /api/status directly or reading it from another program answers 404, and only administrators see the version. The pages of this site still need it, so their requests remain visible in browser developer tools. Outside monitors and other sites that read it stop working.": "Mở trực tiếp /api/status hoặc đọc từ chương trình khác sẽ trả về 404, và chỉ quản trị viên thấy phiên bản. Các trang của website này vẫn cần nó, nên các yêu cầu vẫn hiện trong công cụ dành cho nhà phát triển của trình duyệt. Hệ thống giám sát bên ngoài và các website khác đọc nó sẽ ngừng hoạt động."
+    "Opening /api/status directly or reading it from another program answers 404, and only administrators see the version. The pages of this site still need it, so their requests remain visible in browser developer tools. Outside monitors and other sites that read it stop working.": "Mở trực tiếp /api/status hoặc đọc từ chương trình khác sẽ trả về 404, và chỉ quản trị viên thấy phiên bản. Các trang của website này vẫn cần nó, nên các yêu cầu vẫn hiện trong công cụ dành cho nhà phát triển của trình duyệt. Hệ thống giám sát bên ngoài và các website khác đọc nó sẽ ngừng hoạt động.",
+    "The type field of errors the gateway itself returns to API clients, such as an invalid key or insufficient quota. Upstream errors keep their own type. Leave empty to use the default name.": "Giá trị trường type trong các lỗi do chính cổng trả về cho máy khách API, ví dụ khóa không hợp lệ hoặc hạn mức không đủ. Lỗi từ thượng nguồn giữ nguyên loại của chúng. Để trống để dùng tên mặc định."
   }
 }

@@ -7212,7 +7212,6 @@
     "The token has no group, so it is billed as the user group vip, using the base ratio of vip.": "令牌未设置分组，因此按用户分组 vip 计费，使用 vip 的基础倍率。",
     "The two roles of a group": "分组的两种角色",
     "The two-factor setup has expired or changed. Start setup again.": "两步验证设置已过期或变更，请重新设置。",
-    "The type field of errors the gateway itself returns to API clients, such as an invalid key or insufficient quota. Upstream errors keep their own type. Leave empty to use new_api_error.": "网关自身返回给 API 调用方的报错（例如密钥无效、额度不足）中 type 字段的值。上游返回的报错保留原来的类型。留空则使用 new_api_error。",
     "The unique identifier for this model": "此模型的唯一标识符",
     "The unique name for this vendor": "此供应商的唯一名称",
     "The upstream channel that served the requests": "处理请求的上游渠道",
@@ -8415,6 +8414,7 @@
     "Zhipu V4": "智谱 V4",
     "Zoom": "缩放",
     "Hide the public status endpoint": "隐藏公开状态接口",
-    "Opening /api/status directly or reading it from another program answers 404, and only administrators see the version. The pages of this site still need it, so their requests remain visible in browser developer tools. Outside monitors and other sites that read it stop working.": "直接打开 /api/status 或用其他程序读取时返回 404，版本号只有管理员能看到。本站页面仍要读取它，所以在浏览器开发者工具里还能看到这些请求。读取它的外部监控和其他站点会停止工作。"
+    "Opening /api/status directly or reading it from another program answers 404, and only administrators see the version. The pages of this site still need it, so their requests remain visible in browser developer tools. Outside monitors and other sites that read it stop working.": "直接打开 /api/status 或用其他程序读取时返回 404，版本号只有管理员能看到。本站页面仍要读取它，所以在浏览器开发者工具里还能看到这些请求。读取它的外部监控和其他站点会停止工作。",
+    "The type field of errors the gateway itself returns to API clients, such as an invalid key or insufficient quota. Upstream errors keep their own type. Leave empty to use the default name.": "网关自身返回给 API 调用方的报错（例如密钥无效、额度不足）中 type 字段的值。上游返回的报错保留原来的类型。留空则使用默认名称。"
   }
 }
