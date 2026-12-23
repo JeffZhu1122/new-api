@@ -321,10 +321,8 @@ async function performRefreshWithBrowserLock(
     if (typeof navigator === 'undefined' || !navigator.locks) {
       return runRefresh(refreshEpoch)
     }
-    return navigator.locks.request(
-      'new-api:auth-refresh',
-      { mode: 'exclusive' },
-      () => runRefresh(refreshEpoch)
+    return navigator.locks.request('auth-refresh', { mode: 'exclusive' }, () =>
+      runRefresh(refreshEpoch)
     )
   } catch (error: unknown) {
     useAuthStore.getState().auth.setBootstrapState('idle')

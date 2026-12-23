@@ -48,7 +48,7 @@ func TestAuthLogoutRejectsRefreshCookieSessionMismatch(t *testing.T) {
 	c.Request = httptest.NewRequest(http.MethodPost, "/api/user/auth/logout", nil)
 	c.Request.Header.Set("Authorization", "Bearer "+sessionA.AccessToken)
 	c.Request.Header.Set("X-Auth-Session", sessionA.Session.SID)
-	c.Request.AddCookie(&http.Cookie{Name: service.RefreshCookieName, Value: sessionB.RefreshToken})
+	c.Request.AddCookie(&http.Cookie{Name: "auth_id", Value: sessionB.RefreshToken})
 
 	AuthLogout(c)
 
@@ -152,4 +152,142 @@ func TestSessionLimitDoesNotRecordRejectedLoginAsSuccessful(t *testing.T) {
 	var stored model.User
 	require.NoError(t, db.First(&stored, user.Id).Error)
 	assert.Equal(t, previousLastLoginAt, stored.LastLoginAt)
+}
+
+// Sessions signed in before the cookies were renamed still hold the old names.
+// These tests pin those literals because browsers out there send them.
+func TestLoginSessionCookiesKeepOldSessionsWithoutNamingTheProject(t *testing.T) {
+	previousDB := model.DB
+	previousRedis := common.RedisEnabled
+	previousSecret := common.SessionSecret
+	previousSecure := common.SessionCookieSecure
+	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
+	require.NoError(t, err)
+	require.NoError(t, db.AutoMigrate(&model.User{}, &model.UserSession{}))
+	model.DB = db
+	common.RedisEnabled = false
+	common.SessionSecret = "auth-cookie-rename-test-secret"
+	common.SessionCookieSecure = false
+	t.Cleanup(func() {
+		model.DB = previousDB
+		common.RedisEnabled = previousRedis
+		common.SessionSecret = previousSecret
+		common.SessionCookieSecure = previousSecure
+	})
+	user := &model.User{
+		Username: "cookie-rename-user", Password: "unused", Role: common.RoleCommonUser,
+		Status: common.UserStatusEnabled, Group: "default", AuthVersion: 1,
+	}
+	require.NoError(t, db.Create(user).Error)
+	signIn := func(t *testing.T) *service.AuthBundle {
+		bundle, err := service.CreateLoginSession(user.Id, "password", "127.0.0.1", "agent")
+		require.NoError(t, err)
+		return bundle
+	}
+	gin.SetMode(gin.TestMode)
+	call := func(handler gin.HandlerFunc, cookies ...*http.Cookie) (*httptest.ResponseRecorder, map[string]*http.Cookie) {
+		recorder := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(recorder)
+		c.Request = httptest.NewRequest(http.MethodPost, "/api/user/auth/refresh", nil)
+		for _, cookie := range cookies {
+			c.Request.AddCookie(cookie)
+		}
+		handler(c)
+		set := make(map[string]*http.Cookie)
+		for _, cookie := range recorder.Result().Cookies() {
+			set[cookie.Name] = cookie
+		}
+		return recorder, set
+	}
+	refreshedSID := func(t *testing.T, recorder *httptest.ResponseRecorder) string {
+		var body struct {
+			Data struct {
+				Session service.LoginSessionView `json:"session"`
+			} `json:"data"`
+		}
+		require.NoError(t, common.Unmarshal(recorder.Body.Bytes(), &body))
+		return body.Data.Session.SID
+	}
+
+	t.Run("an old cookie still refreshes and is replaced", func(t *testing.T) {
+		session := signIn(t)
+		recorder, set := call(RefreshAuth,
+			&http.Cookie{Name: "new_api_refresh", Value: session.RefreshToken},
+			&http.Cookie{Name: "new_api_has_session", Value: "1"})
+
+		require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+		assert.Equal(t, session.Session.SID, refreshedSID(t, recorder))
+		require.Contains(t, set, "auth_id")
+		assert.NotEmpty(t, set["auth_id"].Value)
+		assert.True(t, set["auth_id"].HttpOnly)
+		assert.Equal(t, http.SameSiteStrictMode, set["auth_id"].SameSite)
+		assert.Equal(t, "/api/user/auth", set["auth_id"].Path)
+		require.Contains(t, set, "auth_hint")
+		assert.Equal(t, "1", set["auth_hint"].Value)
+		assert.False(t, set["auth_hint"].HttpOnly)
+		require.Contains(t, set, "new_api_refresh")
+		assert.Negative(t, set["new_api_refresh"].MaxAge)
+		assert.Equal(t, "/api/user/auth", set["new_api_refresh"].Path)
+		require.Contains(t, set, "new_api_has_session")
+		assert.Negative(t, set["new_api_has_session"].MaxAge)
+		assert.Equal(t, "/", set["new_api_has_session"].Path)
+
+		next, set := call(RefreshAuth, &http.Cookie{Name: "auth_id", Value: set["auth_id"].Value})
+		require.Equal(t, http.StatusOK, next.Code, next.Body.String())
+		assert.Equal(t, session.Session.SID, refreshedSID(t, next))
+		assert.NotContains(t, set, "new_api_refresh")
+	})
+
+	t.Run("the current cookie wins over an old one", func(t *testing.T) {
+		old, current := signIn(t), signIn(t)
+		recorder, _ := call(RefreshAuth,
+			&http.Cookie{Name: "new_api_refresh", Value: old.RefreshToken},
+			&http.Cookie{Name: "auth_id", Value: current.RefreshToken})
+
+		require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+		assert.Equal(t, current.Session.SID, refreshedSID(t, recorder))
+	})
+
+	t.Run("signing out with an old cookie ends the session", func(t *testing.T) {
+		session := signIn(t)
+		recorder, set := call(AuthLogout, &http.Cookie{Name: "new_api_refresh", Value: session.RefreshToken})
+
+		require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+		require.Contains(t, set, "new_api_refresh")
+		assert.Negative(t, set["new_api_refresh"].MaxAge)
+		stored, err := model.GetUserSessionBySID(session.Session.SID)
+		require.NoError(t, err)
+		assert.Equal(t, model.UserSessionStatusRevoked, stored.Status)
+
+		replay, _ := call(RefreshAuth, &http.Cookie{Name: "new_api_refresh", Value: session.RefreshToken})
+		assert.Equal(t, http.StatusUnauthorized, replay.Code)
+	})
+
+	t.Run("a visitor is not told the old names", func(t *testing.T) {
+		recorder, set := call(RefreshAuth)
+
+		assert.Equal(t, http.StatusUnauthorized, recorder.Code)
+		assert.Contains(t, set, "auth_id")
+		for name := range set {
+			assert.NotContains(t, name, "new_api")
+		}
+	})
+
+	t.Run("secure cookies carry the __Secure- prefix", func(t *testing.T) {
+		common.SessionCookieSecure = true
+		defer func() { common.SessionCookieSecure = false }()
+		session := signIn(t)
+		recorder, set := call(RefreshAuth, &http.Cookie{Name: "__Secure-auth_id", Value: session.RefreshToken})
+
+		require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+		for _, name := range []string{"__Secure-auth_id", "__Secure-auth_hint"} {
+			require.Contains(t, set, name)
+			assert.True(t, set[name].Secure)
+			assert.Empty(t, set[name].Domain)
+		}
+
+		// Anything on a sibling domain can set the name without the prefix.
+		planted, _ := call(RefreshAuth, &http.Cookie{Name: "auth_id", Value: signIn(t).RefreshToken})
+		assert.Equal(t, http.StatusUnauthorized, planted.Code)
+	})
 }

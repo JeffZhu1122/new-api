@@ -98,7 +98,7 @@ describe('home page style', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('leaves the project attribution out of the modern home page footer', async () => {
+  it('links to no other site from the modern home page footer', async () => {
     const { container } = await renderHome({ home_page_style: 'modern' })
 
     await screen.findByRole('heading', {
@@ -107,11 +107,7 @@ describe('home page style', () => {
     })
     const footer = container.querySelector('footer') as HTMLElement
     expect(within(footer).getByText(/^© \d{4} New API\./)).toBeInTheDocument()
-    expect(
-      container.querySelector(
-        'a[href="https://github.com/QuantumNous/new-api"]'
-      )
-    ).toBeNull()
+    expect(footer.querySelector('a[href^="http"]')).toBeNull()
   })
 
   it('lists only open models, those outside mainland China first', async () => {

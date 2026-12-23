@@ -71,6 +71,7 @@
 54. [视频插件：HappyWan Prime、Seedance 2.6 与 2.5 的 4K](#54-视频插件happywan-primeseedance-26-与-25-的-4k)
 55. [多个服务器地址](#55-多个服务器地址)
 56. [特殊域名（空白页）](#56-特殊域名空白页)
+58. [访客看到的网页不带原项目标识](#58-访客看到的网页不带原项目标识)（57 是 `feat/multi-region-backends` 分支上的多地区部署）
 
 ---
 
@@ -129,6 +130,7 @@
 | 54 | 视频插件：HappyWan Prime、Seedance 2.6 与 2.5 的 4K | 与本文档同一提交 | 始终生效 | 无 | 内置 `alibaba` 插件 1.5.2：新增 `happywan-prime`（多 4K 与 HDR，输入视频与输出视频分开计价）；内置 `doubao` 插件 1.7.0：新增 `doubao-seedance-2-6-261215`（720p、1080p、4K），`doubao-seedance-2-5-260628` 增加 4K。规格与价格都按大陆站点的官方文档 |
 | 55 | 多个服务器地址 | 与本文档同一提交 | 只有一个地址，与原来相同 | 选项 `ExtraServerAddresses` | 系统设置 →「站点与品牌」→「系统信息」→「其他服务器地址」；登录回调、重置密码链接、付款返回、页面显示的 API 地址、登录会话的来源校验 |
 | 56 | 特殊域名（空白页） | 与本文档同一提交 | 没有特殊域名 | 选项 `SpecialDomains` | 系统设置 →「站点与品牌」→「特殊域名」；网页路由最前面的一个处理函数 |
+| 58 | 访客看到的网页不带原项目标识 | 与本文档同一提交 | 始终生效 | 无 | 网页源码、JS、CSS；登录 Cookie 与浏览器存储的名字；默认「关于」页、`/500` 页和页脚；更新检查的地址改由管理员接口提供 |
 
 所有功能均**默认保持上游行为**：开关默认关闭、数值默认 0、JSON 默认为空，因此把 fork 部署到现有环境不会改变任何既有请求的处理结果（第 12 节"新建默认禁用"是唯一的例外，它只影响新建和复制操作；第 17 节实时统计默认开启，但只计数，不改变请求的处理结果；它改变了使用日志页 RPM / TPM 的口径，见该节"兼容性"；第 22 节品牌主题层对默认预设直接生效，但只改变前端外观，不改变任何功能、接口与数据）。
 
@@ -1468,7 +1470,7 @@ token 统计的字段为 `requests`、`input`、`cache_read`、`cache_write`、`
 - **基础**：`web/src/styles/index.css`（3 行 import）、`web/src/components/ui/button.tsx`（`data-variant` / `data-size`）、`web/src/components/config-drawer.tsx`（默认预设色块）、`web/package.json` / `web/bun.lock`（字体依赖）。
 - **公共页**：
   - `components/layout/components/public-header.tsx`：滚动后不再收成悬浮胶囊，而是整条 `<header>` 变为全宽玻璃条（`brand-glass` + 底部细线阴影，内容仍是 `max-w-7xl`，导航文字不再被截断，页面内容也不会从胶囊两侧露出），并在本地把 `--glass-bg` 指向 `--glass-bg-strong`（浅色 88%、深色 84% 卡片色；`simple-large` 与高对比度下仍为实色）；激活链接加极光下划线；桌面登录按钮与移动菜单 CTA 用 `brand-cta`；移动菜单遮罩加 `<BrandBackdrop variant='dawn' />`。滚动判定、链接、菜单开关与滚动锁定不变。
-  - `components/layout/components/footer.tsx`：只改默认分支（渐变分隔线、底部光晕、文字去掉透明度）；`footerHtml` 分支、`LegalLinks`、`ProjectAttribution` 不变。
+  - `components/layout/components/footer.tsx`：只改默认分支（渐变分隔线、底部光晕、文字去掉透明度）；`footerHtml` 分支、`LegalLinks` 不变（`ProjectAttribution` 后来按 §58 删除）。
   - 首页版式（刻意与上游不同）：`features/home/index.tsx` 默认分支的区块顺序改为 Hero → HowItWorks → Features → CTA → Footer（统计在 Hero 内渲染），自定义首页的 iframe / HTML / Markdown 分支与上游一致、不加背景。`hero.tsx` 为居中标题栈（`<BrandBackdrop variant='hero-center' rings='sonar' flutes />`，标题 `text-[clamp(2.5rem,6.2vw,4.75rem)]`），下方是 `.brand-horizon` 光地平线，统计读数（`stats.tsx`，无卡片、细线分隔）与常用应用条放在地平线上；`how-it-works.tsx` 左侧为竖向步骤轨道（`.brand-connector--y` 流光），右侧为 lg 起粘性的 API 终端（原 hero 右栏的终端移到这里，内容与交互不变）；`features.tsx` 左侧粘性标题与 4 项小功能列表，右侧 2×2 等宽功能卡（去掉 bento 跨列）；`cta.tsx` 改为全宽区块，背景上下边缘渐隐。其余：副标题与说明 `break-keep wrap-break-word text-pretty`；CTA 与 hero 按钮行 `flex-wrap`；终端页脚 `flex-wrap`，"stream · sse"不换行并靠右；步骤编号徽标 `bg-primary` 加光晕；功能卡片编号在 DOM 中仍位于标题之前（视觉上靠右）。
 - **认证**：
   - `features/auth/auth-layout.tsx` 是全部认证页的唯一入口，DOM 顺序为"首页链接 → 表单卡片 → 品牌面板"（栅格把面板放在视觉左侧；面板 `aria-hidden` 且无可聚焦元素，键盘与读屏只经过表单）；`h-svh` 改为 `min-h-svh`，卡片不加 `overflow-hidden`，375px 下 Turnstile 不被裁切。卡片 `max-w-[480px]`，在 `sm:p-8` 下恢复原 `sm:w-[480px]` 的 416px 文字宽度；卡片内 `<p>` 用零特异性的 `[:where(&_p)]:text-pretty`，以后 `<p>` 上的 `truncate` / `whitespace-nowrap` 仍能覆盖它。lg 起页面背景层只铺右半页（`lg:start-1/2`，起点在品牌面板下面），用 80px 渐显遮罩消除中线接缝，并把 mesh 峰值移到卡片右上角后面（`--mesh-p1` / `--mesh-s1`，mesh 不透明度 100%），让卡片的玻璃有颜色可模糊。
@@ -3406,7 +3408,7 @@ Jev 是 TypeSafe 的决策模型（System One），不生成文字：给它一�
     - 线条图：Llama、Mistral、Gemma、gpt-oss、DeepSeek、Qwen。
     - 模型系列：Llama（Meta）、Mistral（Mistral AI）、Gemma（Google）、gpt-oss（OpenAI），然后是 DeepSeek、Qwen（Alibaba Cloud）、Kimi（Moonshot AI）、GLM（Z.ai）。
     - 文案不提闭源模型。介绍接口时只说兼容 OpenAI 格式的接口，指的是请求格式，不是模型。
-  - 页脚不显示上游项目署名（「© 年份 New API. … Designed and developed by the project contributors.」及原项目链接）。fork 所有者称已取得 QuantumNous 的商业授权（2026-12-20）。实现是 `Footer` 新增 `showProjectAttribution`（默认 `true`），只有现代首页传 `false`。经典首页和其他页面照旧显示；填了自定义页脚时，只显示自定义内容和用户协议、隐私政策链接。
+  - 页脚不显示上游项目署名和原项目链接，见 §58。
 - 选「现代」时，登录、注册、找回密码等认证页面（`AuthLayout`）也用这套样式：
   - 表单直接放在白底上，没有毛玻璃卡片和页面背景。主按钮是墨色胶囊，去掉了渐变和光晕。
   - 左侧品牌面板（宽屏才显示）换成首页同款的深色卡片：上方是同一张线条图，下方是小标签、大标题和介绍。整个面板对读屏隐藏，里面没有标题和可操作的元素。
@@ -3920,3 +3922,65 @@ u("resolution") == "720p" && u("video_input") == "none" ? tier("720p", u("tokens
 - `router/plugin_router_test.go` 的 `TestSpecialDomainShowsABlankPageAndKeepsItsAPI`：内置前端与 `FRONTEND_BASE_URL` 两种部署。
 - 端到端：首页、登录页、控制台、图标、`robots.txt`、脚本文件都是空白页，`/v1/models` 正常；清空后立即恢复，另一个节点同步。
 - 浏览器：先正常打开过的域名设为空白页后，重新打开同一个网址，直接从服务器收到空白页，没有加载任何其他文件。
+
+---
+
+## 58. 访客看到的网页不带原项目标识
+
+### 动机
+
+没有登录的人可以从网页源码、JS、Cookie 和默认页面看出网站用的是 New API。fork 所有者称 QuantumNous 的商业授权允许去掉这些内容（2026-12-20，范围在 2026-12-24 扩大），`AGENTS.md` 的「Protected project information」写明了例外的范围。
+
+### 行为
+
+| 位置 | 原来 | 现在 |
+|---|---|---|
+| 网页源码 | `<!--Umami QuantumNous-->`、`<!--Google Analytics QuantumNous-->` | 没有注释；设置了 `UMAMI_WEBSITE_ID`、`GOOGLE_ANALYTICS_ID` 时统计脚本照常插入 |
+| 构建标记 | `build-id`、`data-build-rev`、`data-app-channel`、`window.__APP_BUILD__`、CSS 变量 `--app-rev` 等，含上游写死的值 | 删除（没有其他代码使用） |
+| 脚本加载器 | `rspackChunknewapi_web` | `rspackChunkweb` |
+| 登录 Cookie | `new_api_refresh`、`new_api_has_session` | `auth_id`、`auth_hint`；`SESSION_COOKIE_SECURE=true` 时带 `__Secure-` 前缀 |
+| 第三方登录 Cookie | `new_api_oauth_login` | `oauth_login`；`SESSION_COOKIE_SECURE=true` 时带 `__Host-` 前缀，和原来一样 |
+| 浏览器存储 | `newapi:theme:v1:*`、`newapi:default:cache-version` | `theme:v1:*`、`default:cache-version` |
+| `/500` 页面 | 「反馈问题」按钮和 GitHub 说明 | 只有「返回」和「返回主页」 |
+| 「关于」页（没填内容时） | 原项目介绍和链接 | 只提示没有设置内容 |
+| 页脚 | 经典首页显示原项目署名和链接 | 所有页面都不显示，去掉了 `showProjectAttribution` |
+| 更新检查 | GitHub 地址写在首屏加载的 JS 里 | 由 `GET /api/status/update_source` 提供，只有管理员的浏览器会话能读；版本页面的链接用 GitHub 返回的 `html_url` |
+
+### 升级时
+
+- **已登录的用户不用重新登录。** 服务端先读新 Cookie，没有时读旧的；下一次刷新会话时换成新名字，并删除旧 Cookie。退出登录对旧 Cookie 同样有效。
+- 旧 Cookie 的名字只在请求带着它时才会出现在响应里，新访客看不到。
+- 主题等设置在第一次打开网页时搬到新名字下，不会重置。
+- 升级时正在进行的第三方登录（最长 10 分钟）要重新点一次。
+- 退回旧版本时，已经换成新 Cookie 的用户要重新登录，主题恢复默认。
+- 同一个域名后面有多个节点时要一起升级：旧节点不认新 Cookie。
+
+### OWASP 对照（ASVS 5.0.0，2026-12-24 查阅）
+
+| 要求 | 实现 |
+|---|---|
+| Session Management Cheat Sheet「Session ID Name Fingerprinting」：名字不透露用途和所用软件 | `auth_id`、`auth_hint`、`oauth_login` |
+| V3.3.1 Cookie 带 `Secure`，并用 `__Host-` 或 `__Secure-` 前缀 | `SESSION_COOKIE_SECURE=true` 时满足。默认关闭，关闭时不满足，和原来一样 |
+| V3.3.2、V3.3.4 `SameSite`、`HttpOnly` | 没有改动 |
+| V7.2.4、V7.4.1 换发会话、退出后不能再用 | 旧 Cookie 走同样的换发和撤销，有测试 |
+
+没有满足的：
+
+- V3.3.3（二级）要求 `__Host-` 前缀，而它要求 `Path=/`。那样 Refresh Token 会随每个请求发出，所以保留 `Path=/api/user/auth`，用 `__Secure-`。
+- 过渡期内安全模式也认不带前缀的旧 Cookie，和升级前相同。会话最长 30 天，2027-01-24 之后可以删掉 `legacyRefreshCookieName` 和 `legacySessionHintCookieName`。
+
+### 还能看出来的地方
+
+- 响应头 `X-New-Api-Version`、`X-Oneapi-Request-Id`、`Cache-Version` 没有改，在反向代理里隐藏或改名。
+- `/api/status` 的字段和版本号、接口路径、请求 ID 里固定的 `8268d9d6`。
+- JS 里的界面文字和功能名，例如 `New API` 渠道类型、`new_api_error`。
+- 管理员插件市场的下载地址（`www.newapi.ai` 和 `raw.githubusercontent.com/QuantumNous/new-api-plugins`），去掉就不能安装插件。
+- 演示站模式的页脚链接，以及没有设置文档链接时的 `docs.newapi.pro`。
+- 默认图标 `/logo.png`、`/favicon.ico`。
+
+### 测试
+
+- Go：`controller/auth_session_test.go` 的 `TestLoginSessionCookiesKeepOldSessionsWithoutNamingTheProject`（旧 Cookie 换发、新 Cookie 优先、用旧 Cookie 退出后不能重放、访客看不到旧名字、`__Secure-` 前缀）。
+- 前端：`theme-preferences.test.tsx`、`theme-boot-script.test.ts`、`session-hint.test.ts`、`update-checking.test.tsx`、`releases.test.ts`、`general-error.test.tsx`、`about.test.tsx`、`footer.test.tsx`。
+- 端到端（SQLite，本机浏览器）：在旧版登录并设置主题，同一个数据库和地址换成新版后仍是登录状态、主题不变；更新检查能查到新版本；退出后会话失效；以访客身份检查首页、`/about`、`/500` 和网页源码。
+- 没有覆盖：真实的 HTTPS 反向代理、真实的第三方登录平台。

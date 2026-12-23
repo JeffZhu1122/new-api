@@ -97,7 +97,6 @@ export function ModernHome(props: ModernHomeProps) {
         </div>
       </div>
       <Footer
-        showProjectAttribution={false}
         layout='row'
         className='modern-footer'
         contentClassName='max-w-[83rem] px-4 md:px-6'

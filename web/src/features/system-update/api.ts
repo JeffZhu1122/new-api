@@ -16,6 +16,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { api } from '@/lib/api'
+
 import { selectLatestRelease, type SystemRelease } from './releases'
 
 export type UpdateCheckErrorCode =
@@ -41,14 +43,20 @@ export async function fetchLatestSystemRelease(
   const timeout = setTimeout(cancel, 10_000)
 
   try {
-    const response = await fetch(
-      'https://api.github.com/repos/QuantumNous/new-api/releases?per_page=100',
-      {
-        credentials: 'omit',
-        headers: { Accept: 'application/vnd.github+json' },
-        signal: controller.signal,
-      }
+    // Only administrators can read the address, so it is not in the scripts
+    // every visitor downloads.
+    const source = await api.get<{ data?: { releases_url?: string } }>(
+      '/api/status/update_source',
+      { signal: controller.signal }
     )
+    const releasesUrl = source.data.data?.releases_url
+    if (!releasesUrl) throw new UpdateCheckError('network')
+
+    const response = await fetch(releasesUrl, {
+      credentials: 'omit',
+      headers: { Accept: 'application/vnd.github+json' },
+      signal: controller.signal,
+    })
     if (response.status === 403 || response.status === 429) {
       throw new UpdateCheckError('rate-limit')
     }

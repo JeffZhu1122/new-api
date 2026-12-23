@@ -31,7 +31,7 @@ const oauthAuthFlowTTL = 10 * time.Minute
 // dashboard session; a sign-in has no session yet, and with nothing in its
 // place a callback URL produced in one browser could be opened in another to
 // sign that browser in to the first one's account.
-const oauthLoginCookieName = "new_api_oauth_login"
+const oauthLoginCookieName = "oauth_login"
 
 // oauthLoginHostCookieName is the same cookie under the __Host- prefix, which
 // is what a deployment with secure cookies uses. Browsers take a __Host-

@@ -28,12 +28,12 @@ import { ThemeProvider, useTheme } from '@/context/theme-provider'
 import { initializeFrontendCache } from '@/lib/frontend-cache'
 
 const savedPreferences = {
-  'newapi:theme:v1:mode': 'dark',
-  'newapi:theme:v1:preset': 'rose-garden',
-  'newapi:theme:v1:font': 'serif',
-  'newapi:theme:v1:radius': 'lg',
-  'newapi:theme:v1:scale': 'sm',
-  'newapi:theme:v1:content-layout': 'centered',
+  'theme:v1:mode': 'dark',
+  'theme:v1:preset': 'rose-garden',
+  'theme:v1:font': 'serif',
+  'theme:v1:radius': 'lg',
+  'theme:v1:scale': 'sm',
+  'theme:v1:content-layout': 'centered',
 }
 
 function ThemeControls() {
@@ -250,6 +250,40 @@ describe('theme preference persistence', () => {
     }
     expect(localStorage.getItem('stale-ui-cache')).toBeNull()
   })
+
+  it('keeps settings saved under the old key names and drops the old names', () => {
+    for (const [key, value] of Object.entries(savedPreferences)) {
+      localStorage.setItem(`newapi:${key}`, value)
+    }
+    localStorage.setItem('newapi:default:cache-version', 'default-v1')
+    localStorage.setItem('app:rev', 'old-build')
+    localStorage.setItem('page-size', '50')
+
+    initializeFrontendCache()
+    render(<ThemeFixture />)
+
+    expect(screen.getByLabelText('Theme mode')).toHaveTextContent('dark')
+    expect(document.body).toHaveAttribute('data-theme-preset', 'rose-garden')
+    for (const [key, value] of Object.entries(savedPreferences)) {
+      expect(localStorage.getItem(key)).toBe(value)
+    }
+    // The cache version moved too, so other settings are not cleared.
+    expect(localStorage.getItem('page-size')).toBe('50')
+    expect(localStorage.getItem('app:rev')).toBeNull()
+    expect(
+      Object.keys(localStorage).filter((key) => key.startsWith('newapi'))
+    ).toEqual([])
+  })
+
+  it('prefers a setting saved under the current name over an old one', () => {
+    localStorage.setItem('newapi:theme:v1:mode', 'light')
+    localStorage.setItem('theme:v1:mode', 'dark')
+
+    initializeFrontendCache()
+
+    expect(localStorage.getItem('theme:v1:mode')).toBe('dark')
+    expect(localStorage.getItem('newapi:theme:v1:mode')).toBeNull()
+  })
 })
 
 describe('theme font selection', () => {
@@ -262,7 +296,7 @@ describe('theme font selection', () => {
     render(<ThemeFixture />)
 
     expect(document.body).toHaveAttribute('data-theme-font', 'sans')
-    expect(localStorage.getItem('newapi:theme:v1:font')).toBe('sans')
+    expect(localStorage.getItem('theme:v1:font')).toBe('sans')
 
     await user.click(screen.getByRole('button', { name: 'Anthropic preset' }))
 
@@ -270,14 +304,14 @@ describe('theme font selection', () => {
   })
 
   it('restores the browser font after selecting Auto and remounting', async () => {
-    localStorage.setItem('newapi:theme:v1:font', 'sans')
+    localStorage.setItem('theme:v1:font', 'sans')
     const user = userEvent.setup()
     const first = render(<ThemeFixture />)
 
     await user.click(screen.getByRole('button', { name: 'Auto font' }))
 
     expect(document.body).toHaveAttribute('data-theme-font', 'system')
-    expect(localStorage.getItem('newapi:theme:v1:font')).toBeNull()
+    expect(localStorage.getItem('theme:v1:font')).toBeNull()
 
     first.unmount()
     render(<ThemeFixture />)
@@ -296,6 +330,6 @@ describe('theme font selection', () => {
     await user.click(screen.getByRole('button', { name: 'Default preset' }))
 
     expect(document.body).toHaveAttribute('data-theme-font', 'system')
-    expect(localStorage.getItem('newapi:theme:v1:font')).toBeNull()
+    expect(localStorage.getItem('theme:v1:font')).toBeNull()
   })
 })

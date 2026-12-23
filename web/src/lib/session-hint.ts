@@ -22,9 +22,9 @@ For commercial licensing, please contact support@quantumnous.com
  *
  * The Refresh Cookie is `HttpOnly` and scoped to `/api/user/auth`, so a page at
  * `/` cannot read it and cannot tell an anonymous visitor from a returning one.
- * The server therefore writes `new_api_has_session=1` alongside it — same
- * expiry, `Path=/`, not `HttpOnly` — purely so the frontend can skip a refresh
- * that is certain to fail.
+ * The server therefore writes `auth_hint=1` alongside it — same expiry,
+ * `Path=/`, not `HttpOnly` — purely so the frontend can skip a refresh that is
+ * certain to fail.
  *
  * This is an optimization, never an authorization signal. A present hint means
  * "a Refresh Cookie was issued at some point"; it can be stale after a
@@ -34,18 +34,13 @@ For commercial licensing, please contact support@quantumnous.com
  * "not worth a request right now", not as "signed out", and must still be able
  * to reach the server when authentication actually matters.
  */
-export const SESSION_HINT_COOKIE_NAME = 'new_api_has_session'
+const SESSION_HINT_COOKIE = /^(__Secure-)?auth_hint$/
 
-/** Read a cookie value out of a `document.cookie`-shaped string. */
-export function readCookie(cookieHeader: string, name: string): string | null {
-  for (const part of cookieHeader.split(';')) {
-    const separator = part.indexOf('=')
-    if (separator < 0) continue
-    if (part.slice(0, separator).trim() !== name) continue
-    return part.slice(separator + 1).trim()
-  }
-  return null
-}
+/**
+ * The hint's name before 2026-12-24, matched by its ending. The next refresh
+ * replaces it, so people signed in back then stay signed in.
+ */
+const LEGACY_SESSION_HINT_COOKIE = /_has_session$/
 
 /**
  * Whether the server currently claims a login session exists.
@@ -56,7 +51,10 @@ export function readCookie(cookieHeader: string, name: string): string | null {
  */
 export function hasSessionHint(): boolean {
   if (typeof document === 'undefined') return true
-  return (
-    readCookie(document.cookie, SESSION_HINT_COOKIE_NAME) !== null
-  )
+  return document.cookie.split(';').some((cookie) => {
+    const name = cookie.split('=', 1)[0].trim()
+    return (
+      SESSION_HINT_COOKIE.test(name) || LEGACY_SESSION_HINT_COOKIE.test(name)
+    )
+  })
 }

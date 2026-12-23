@@ -26,7 +26,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatTimestampToDate } from '@/lib/format'
 
-import { getSystemReleaseUrl, parseSystemVersion } from './releases'
+import { parseSystemVersion } from './releases'
 import {
   getUpdateErrorMessage,
   type useSystemUpdate,
@@ -50,7 +50,7 @@ export function SystemUpdateDialog(props: SystemUpdateDialogProps) {
   const update = props.update
   const release = update.release
   const snapshot = update.snapshot
-  const releaseUrl = release ? getSystemReleaseUrl(release) : null
+  const releaseUrl = release?.html_url
   const isPrerelease =
     release &&
     (release.prerelease ||
@@ -176,7 +176,7 @@ export function SystemUpdateDialog(props: SystemUpdateDialogProps) {
       {props.open && release && (
         <Suspense fallback={<Skeleton className='h-24 w-full' />}>
           {release.body ? (
-            <ReleaseMarkdown baseUrl={releaseUrl ?? undefined}>
+            <ReleaseMarkdown baseUrl={releaseUrl}>
               {release.body}
             </ReleaseMarkdown>
           ) : (

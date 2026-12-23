@@ -53,7 +53,9 @@ const release = {
   prerelease: true,
   published_at: '2026-09-08T13:01:00Z',
   body: 'Release notes for administrators.',
+  html_url: 'https://github.com/example/gateway/releases/tag/v1.0.0-rc.36',
 }
+const releasesUrl = 'https://api.github.com/repos/example/gateway/releases'
 const fetchMock = vi.fn<typeof fetch>()
 let client: QueryClient
 
@@ -86,9 +88,16 @@ beforeEach(() => {
   respondWithRelease()
   client = createAppQueryClient()
   client.setQueryData(STATUS_QUERY_KEY, { version: 'v1.0.0-rc.35' })
-  vi.spyOn(api, 'get').mockResolvedValue({
-    data: { success: true, data: { version: 'v1.0.0-rc.35' } },
-  })
+  // The browser learns the address from the administrator-only endpoint.
+  vi.spyOn(api, 'get').mockImplementation(async (url) => ({
+    data: {
+      success: true,
+      data:
+        url === '/api/status/update_source'
+          ? { releases_url: releasesUrl }
+          : { version: 'v1.0.0-rc.35' },
+    },
+  }))
 })
 
 afterEach(() => {
@@ -120,6 +129,7 @@ describe('administrator update entry', () => {
         { wrapper: Wrapper }
       )
       expect(screen.queryByRole('button')).not.toBeInTheDocument()
+      expect(api.get).not.toHaveBeenCalled()
       expect(fetchMock).not.toHaveBeenCalled()
     }
   )
@@ -136,9 +146,7 @@ describe('administrator update entry', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
       expect(fetchMock).toHaveBeenCalledTimes(1)
       const [url, options] = fetchMock.mock.calls[0]
-      expect(String(url)).toBe(
-        'https://api.github.com/repos/QuantumNous/new-api/releases?per_page=100'
-      )
+      expect(String(url)).toBe(releasesUrl)
       expect(options?.credentials).toBe('omit')
       expect(options?.headers).toEqual({
         Accept: 'application/vnd.github+json',
@@ -188,10 +196,7 @@ describe('administrator update entry', () => {
     ).not.toBeInTheDocument()
     expect(
       within(dialog).getByRole('link', { name: 'Go to GitHub' })
-    ).toHaveAttribute(
-      'href',
-      'https://github.com/QuantumNous/new-api/releases/tag/v1.0.0-rc.36'
-    )
+    ).toHaveAttribute('href', release.html_url)
     await user.keyboard('{Escape}')
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -388,6 +393,7 @@ describe('version label presentation', () => {
     expect(
       within(trigger).queryByText('Check for updates')
     ).not.toBeInTheDocument()
+    await waitFor(() => expect(finishRequest).toBeDefined())
     await act(async () => {
       finishRequest?.(new Response(JSON.stringify([release])))
     })

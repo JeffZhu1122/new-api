@@ -24,6 +24,10 @@ export const systemReleaseSchema = z.object({
   body: z.string().nullable().optional(),
   published_at: z.iso.datetime().nullable().optional(),
   prerelease: z.boolean(),
+  html_url: z
+    .url({ protocol: /^https$/ })
+    .optional()
+    .catch(undefined),
 })
 
 export type SystemRelease = z.infer<typeof systemReleaseSchema>
@@ -108,8 +112,4 @@ export function selectLatestRelease(payload: unknown): SystemRelease | null {
   }
   if (!validPayload) throw new Error('Unexpected release payload')
   return latest
-}
-
-export function getSystemReleaseUrl(release: SystemRelease): string {
-  return `https://github.com/QuantumNous/new-api/releases/tag/${encodeURIComponent(release.tag_name)}`
 }

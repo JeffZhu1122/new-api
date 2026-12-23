@@ -26,6 +26,14 @@ import (
 	"golang.org/x/sync/semaphore"
 )
 
+// GetSystemUpdateSource tells administrators where their browser looks for new
+// releases. The address stays out of the scripts every visitor can download.
+func GetSystemUpdateSource(c *gin.Context) {
+	common.ApiSuccess(c, gin.H{
+		"releases_url": "https://api.github.com/repos/QuantumNous/new-api/releases?per_page=100",
+	})
+}
+
 func TestStatus(c *gin.Context) {
 	err := model.PingDB()
 	if err != nil {

@@ -13,11 +13,26 @@ import (
 	"github.com/google/uuid"
 )
 
-const RefreshCookieName = "new_api_refresh"
+// The names say nothing about the software behind the site (OWASP Session
+// Management Cheat Sheet, "Session ID Name Fingerprinting"). With secure cookies
+// both carry the __Secure- prefix (ASVS 5.0.0 V3.3.1). The stricter __Host-
+// prefix would need Path=/, which would send the Refresh Token along with every
+// request to the site instead of only those under refreshCookiePath.
+const (
+	refreshCookieName  = "auth_id"
+	refreshCookiePath  = "/api/user/auth"
+	secureCookiePrefix = "__Secure-"
 
-// SessionHintCookieName is the script-readable companion to RefreshCookieName.
-// See writeSessionHintCookie for why it exists and what it is not.
-const SessionHintCookieName = "new_api_has_session"
+	// sessionHintCookieName is the script-readable companion to
+	// refreshCookieName. See writeSessionHintCookie for why it exists and what
+	// it is not. The frontend reads it in web/src/lib/session-hint.ts.
+	sessionHintCookieName = "auth_hint"
+
+	// The names used before 2026-12-24. Browsers that signed in under them are
+	// moved to the current ones by their next refresh.
+	legacyRefreshCookieName     = "new_api_refresh"
+	legacySessionHintCookieName = "new_api_has_session"
+)
 
 // SessionHintCookieValue is the only value the hint ever carries.
 const SessionHintCookieValue = "1"
@@ -322,6 +337,25 @@ func ListLoginSessions(userID int, currentSID string) ([]LoginSessionView, error
 	return views, nil
 }
 
+// sessionCookieName returns name as the current cookie mode writes it.
+func sessionCookieName(name string) string {
+	if common.SessionCookieSecure {
+		return secureCookiePrefix + name
+	}
+	return name
+}
+
+// ReadRefreshCookie returns the Refresh Token the browser sent, or "". The name
+// used before the cookie was renamed still counts, so nobody has to sign in
+// again.
+func ReadRefreshCookie(c *gin.Context) string {
+	if token, err := c.Cookie(sessionCookieName(refreshCookieName)); err == nil && token != "" {
+		return token
+	}
+	token, _ := c.Cookie(legacyRefreshCookieName)
+	return token
+}
+
 func WriteRefreshCookie(c *gin.Context, rawToken string) {
 	expiresAt := time.Now().Add(LoginSessionTTL)
 	if sid, _, ok := splitRefreshToken(rawToken); ok {
@@ -331,9 +365,9 @@ func WriteRefreshCookie(c *gin.Context, rawToken string) {
 	}
 	maxAge := max(int(time.Until(expiresAt)/time.Second), 1)
 	http.SetCookie(c.Writer, &http.Cookie{
-		Name:     RefreshCookieName,
+		Name:     sessionCookieName(refreshCookieName),
 		Value:    rawToken,
-		Path:     "/api/user/auth",
+		Path:     refreshCookiePath,
 		MaxAge:   maxAge,
 		Expires:  expiresAt,
 		HttpOnly: true,
@@ -341,20 +375,38 @@ func WriteRefreshCookie(c *gin.Context, rawToken string) {
 		SameSite: http.SameSiteStrictMode,
 	})
 	writeSessionHintCookie(c, maxAge, expiresAt)
+	expireLegacySessionCookies(c)
 }
 
 func ClearRefreshCookie(c *gin.Context) {
+	expireCookie(c, sessionCookieName(refreshCookieName), refreshCookiePath, true)
+	expireCookie(c, sessionCookieName(sessionHintCookieName), "/", false)
+	expireLegacySessionCookies(c)
+}
+
+// expireLegacySessionCookies removes the cookies written under the old names.
+// It answers only a browser that sent one, so that nobody else learns the names.
+func expireLegacySessionCookies(c *gin.Context) {
+	_, refreshErr := c.Request.Cookie(legacyRefreshCookieName)
+	_, hintErr := c.Request.Cookie(legacySessionHintCookieName)
+	if refreshErr != nil && hintErr != nil {
+		return
+	}
+	expireCookie(c, legacyRefreshCookieName, refreshCookiePath, true)
+	expireCookie(c, legacySessionHintCookieName, "/", false)
+}
+
+func expireCookie(c *gin.Context, name, path string, httpOnly bool) {
 	http.SetCookie(c.Writer, &http.Cookie{
-		Name:     RefreshCookieName,
+		Name:     name,
 		Value:    "",
-		Path:     "/api/user/auth",
+		Path:     path,
 		MaxAge:   -1,
 		Expires:  time.Unix(1, 0),
-		HttpOnly: true,
+		HttpOnly: httpOnly,
 		Secure:   common.SessionCookieSecure,
 		SameSite: http.SameSiteStrictMode,
 	})
-	clearSessionHintCookie(c)
 }
 
 // writeSessionHintCookie mirrors the Refresh Cookie's lifetime with a
@@ -371,29 +423,16 @@ func ClearRefreshCookie(c *gin.Context) {
 // the forger the round trip it was meant to avoid.
 //
 // It must be written and cleared in lockstep with the Refresh Cookie, which is
-// why it lives inside these two helpers rather than at their call sites: both
+// why only WriteRefreshCookie and ClearRefreshCookie touch it: both
 // cookies then ride the same response with the same expiry, and no login path
 // can set one without the other.
 func writeSessionHintCookie(c *gin.Context, maxAge int, expiresAt time.Time) {
 	http.SetCookie(c.Writer, &http.Cookie{
-		Name:     SessionHintCookieName,
+		Name:     sessionCookieName(sessionHintCookieName),
 		Value:    SessionHintCookieValue,
 		Path:     "/",
 		MaxAge:   maxAge,
 		Expires:  expiresAt,
-		HttpOnly: false,
-		Secure:   common.SessionCookieSecure,
-		SameSite: http.SameSiteStrictMode,
-	})
-}
-
-func clearSessionHintCookie(c *gin.Context) {
-	http.SetCookie(c.Writer, &http.Cookie{
-		Name:     SessionHintCookieName,
-		Value:    "",
-		Path:     "/",
-		MaxAge:   -1,
-		Expires:  time.Unix(1, 0),
 		HttpOnly: false,
 		Secure:   common.SessionCookieSecure,
 		SameSite: http.SameSiteStrictMode,

@@ -56,7 +56,6 @@ afterEach(() => {
 async function renderFooter(
   status: Record<string, unknown> = {},
   footerProps: {
-    showProjectAttribution?: boolean
     contentClassName?: string
     layout?: 'columns' | 'row'
   } = {}
@@ -77,15 +76,11 @@ async function renderFooter(
 }
 
 describe('Footer', () => {
-  it('in the default footer keeps the project attribution link opening in a new tab', async () => {
-    await renderFooter()
+  it('names only the site, with no link to the software behind it', async () => {
+    const { container } = await renderFooter()
 
-    const attribution = await screen.findByRole('link', { name: 'New API' })
-    expect(attribution).toHaveAttribute(
-      'href',
-      'https://github.com/QuantumNous/new-api'
-    )
-    expect(attribution).toHaveAttribute('target', '_blank')
+    expect(await screen.findByText(/^© \d{4} New API\./)).toBeInTheDocument()
+    expect(container.querySelector('a[href^="http"]')).toBeNull()
   })
 
   it('with legal pages enabled links both from the copyright row', async () => {
@@ -123,37 +118,22 @@ describe('Footer', () => {
     expect(screen.getByText('bad link')).not.toHaveAttribute('href')
   })
 
-  it('with the project attribution turned off renders no attribution link', async () => {
-    await renderFooter({}, { showProjectAttribution: false })
-
-    expect(await screen.findByText(/^© \d{4} New API\./)).toBeInTheDocument()
-    expect(
-      screen.queryByRole('link', { name: 'New API' })
-    ).not.toBeInTheDocument()
-  })
-
-  it('with custom footer HTML and the attribution turned off keeps only the custom footer', async () => {
+  it('with custom footer HTML shows only the custom footer', async () => {
     useSystemConfigStore.getState().setConfig({
       footerHtml: '<span>Shimmer footer</span>',
     })
-    const { container } = await renderFooter(
-      {},
-      { showProjectAttribution: false }
-    )
+    const { container } = await renderFooter()
 
     expect(await screen.findByText('Shimmer footer')).toBeInTheDocument()
-    expect(
-      screen.queryByRole('link', { name: 'New API' })
-    ).not.toBeInTheDocument()
-    expect(container.querySelector('footer')?.textContent).not.toContain(
-      'Designed and developed'
+    expect(container.querySelector('footer')).toHaveTextContent(
+      /^Shimmer footer$/
     )
   })
 
   it('with a content class applies it to the column holding the brand and copyright', async () => {
     const { container } = await renderFooter(
       {},
-      { showProjectAttribution: false, contentClassName: 'max-w-[83rem]' }
+      { contentClassName: 'max-w-[83rem]' }
     )
 
     const copyright = await screen.findByText(/^© \d{4} New API\./)
@@ -172,10 +152,7 @@ describe('Footer', () => {
   })
 
   it('in one row puts the brand and the copyright side by side', async () => {
-    const { container } = await renderFooter(
-      {},
-      { showProjectAttribution: false, layout: 'row' }
-    )
+    const { container } = await renderFooter({}, { layout: 'row' })
 
     const copyright = await screen.findByText(/^© \d{4} New API\./)
     const brand = screen.getByRole('img', { name: 'New API' }).closest('a')
@@ -188,7 +165,7 @@ describe('Footer', () => {
     expect(container.querySelector('footer .border-t')).toBeNull()
   })
 
-  it('in one row keeps the legal links and the attribution after the copyright', async () => {
+  it('in one row keeps the legal links after the copyright', async () => {
     await renderFooter({ user_agreement_enabled: true }, { layout: 'row' })
 
     const copyright = await screen.findByText(/^© \d{4} New API\./)
@@ -196,7 +173,6 @@ describe('Footer', () => {
     expect(line).toContainElement(
       screen.getByRole('link', { name: 'User Agreement' })
     )
-    expect(line).toContainElement(screen.getByRole('link', { name: 'New API' }))
   })
 
   it('in one row with link columns falls back to the column layout', async () => {
@@ -213,7 +189,7 @@ describe('Footer', () => {
   it('with legal pages disabled renders no legal links', async () => {
     await renderFooter()
 
-    await screen.findByRole('link', { name: 'New API' })
+    await screen.findByText(/^© \d{4} New API\./)
     expect(
       screen.queryByRole('link', { name: 'User Agreement' })
     ).not.toBeInTheDocument()

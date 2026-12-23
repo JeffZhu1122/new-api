@@ -166,3 +166,17 @@ test('a chunk failure with blocked session storage shows the error without riski
   expect(screen.queryByText('500')).not.toBeInTheDocument()
   expect(reload).not.toHaveBeenCalled()
 })
+
+test('the error page leads back into the site and links to no other one', async () => {
+  const router = createTestRouter(new Error('Render failed'))
+  render(<RouterProvider router={router} />)
+  await screen.findByText('Current page')
+  await act(() => router.navigate({ to: '/wallet' }))
+
+  expect(
+    await screen.findByRole('button', { name: 'Back to Home' })
+  ).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Go Back' })).toBeVisible()
+  expect(screen.queryByRole('link')).not.toBeInTheDocument()
+  expect(screen.queryByText(/GitHub/)).not.toBeInTheDocument()
+})

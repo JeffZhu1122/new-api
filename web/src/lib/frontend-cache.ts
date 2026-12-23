@@ -19,7 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { THEME_STORAGE_KEYS } from '@/lib/theme-storage'
 
 const FRONTEND_CACHE_VERSION = 'default-v1'
-const FRONTEND_CACHE_VERSION_KEY = 'newapi:default:cache-version'
+const FRONTEND_CACHE_VERSION_KEY = 'default:cache-version'
 const PRESERVED_LOCAL_STORAGE_KEYS = new Set([
   FRONTEND_CACHE_VERSION_KEY,
   ...Object.values(THEME_STORAGE_KEYS),
@@ -33,6 +33,8 @@ export function initializeFrontendCache(): void {
   if (typeof window === 'undefined') return
 
   try {
+    renameLegacyStorageKeys()
+
     const currentVersion = window.localStorage.getItem(
       FRONTEND_CACHE_VERSION_KEY
     )
@@ -46,6 +48,26 @@ export function initializeFrontendCache(): void {
   } catch {
     // Storage can be unavailable in private mode; the app should still boot.
   }
+}
+
+/**
+ * Settings saved before 2026-12-24 have the project name in front of their key.
+ * Moves them to the current keys, so nobody loses their theme or has the rest
+ * of their settings cleared, and removes a build marker no longer written.
+ */
+function renameLegacyStorageKeys(): void {
+  for (const legacyKey of Object.keys(window.localStorage)) {
+    const key = legacyKey.match(
+      /^[a-z]+:(theme:v1:.+|default:cache-version)$/
+    )?.[1]
+    if (!key) continue
+    const value = window.localStorage.getItem(legacyKey)
+    window.localStorage.removeItem(legacyKey)
+    if (value !== null && window.localStorage.getItem(key) === null) {
+      window.localStorage.setItem(key, value)
+    }
+  }
+  window.localStorage.removeItem('app:rev')
 }
 
 function clearLocalUiCache(): void {

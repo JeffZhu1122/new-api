@@ -76,6 +76,15 @@ describe('index.html theme boot script', () => {
     expect(document.documentElement).not.toHaveClass('dark')
   })
 
+  it('applies a preference still saved under the old key name', () => {
+    mockSystemDarkMode(false)
+    localStorage.setItem('newapi:theme:v1:mode', 'dark')
+
+    runBootScript()
+
+    expect(document.documentElement).toHaveClass('dark')
+  })
+
   it('follows the system dark mode when no preference is saved', () => {
     mockSystemDarkMode(true)
 

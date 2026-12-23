@@ -89,6 +89,8 @@ export default defineConfig(({ envMode }) => {
     },
     tools: {
       rspack: {
+        // Names the chunk loader in every script; the default is the package name.
+        output: { uniqueName: 'web' },
         plugins: [
           tanstackRouter({
             target: 'react',

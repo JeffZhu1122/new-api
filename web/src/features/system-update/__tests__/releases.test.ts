@@ -57,6 +57,21 @@ describe('system release ordering', () => {
     expect(selectLatestRelease(releases)?.tag_name).toBe('v1.0.0-rc.36')
   })
 
+  test.each([
+    ['https://github.com/a/b/releases/tag/v1.0.0', true],
+    ['javascript:alert(1)', false],
+    [undefined, false],
+  ])(
+    'keeps the release page %s only when it is an https address',
+    (url, kept) => {
+      const release = selectLatestRelease([
+        { tag_name: 'v1.0.0', draft: false, prerelease: false, html_url: url },
+      ])
+      expect(release?.tag_name).toBe('v1.0.0')
+      expect(release?.html_url).toBe(kept ? url : undefined)
+    }
+  )
+
   test('returns no release for an empty list or a list containing only drafts', () => {
     expect(selectLatestRelease([])).toBeNull()
     expect(

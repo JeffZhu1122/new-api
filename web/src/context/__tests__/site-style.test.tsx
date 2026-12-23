@@ -80,7 +80,7 @@ describe('site style mark', () => {
   })
 
   it('leaves the mark off when a saved color preset is in use', () => {
-    localStorage.setItem('newapi:theme:v1:preset', 'rose-garden')
+    localStorage.setItem('theme:v1:preset', 'rose-garden')
 
     renderWithSiteStyle('modern')
 

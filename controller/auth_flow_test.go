@@ -732,7 +732,7 @@ func TestOAuthSignInCookieUsesTheHostPrefixWithSecureCookies(t *testing.T) {
 	issued := recorder.Result().Cookies()
 	require.Len(t, issued, 1)
 	browser := issued[0]
-	assert.Equal(t, "__Host-new_api_oauth_login", browser.Name)
+	assert.Equal(t, "__Host-oauth_login", browser.Name)
 	assert.Equal(t, "/", browser.Path)
 	assert.Empty(t, browser.Domain)
 	assert.True(t, browser.Secure)

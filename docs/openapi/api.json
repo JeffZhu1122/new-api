@@ -5619,8 +5619,8 @@
       "RefreshCookie": {
         "type": "apiKey",
         "in": "cookie",
-        "name": "new_api_refresh",
-        "description": "仅 refresh/logout 使用的 HttpOnly、SameSite=Strict Cookie"
+        "name": "auth_id",
+        "description": "仅 refresh/logout 使用的 HttpOnly、SameSite=Strict Cookie；SESSION_COOKIE_SECURE=true 时名为 __Secure-auth_id"
       },
       "SecurityProof": {
         "type": "apiKey",

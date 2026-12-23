@@ -21,7 +21,15 @@
       ;(function () {
         var theme = 'system'
         try {
-          theme = localStorage.getItem('newapi:theme:v1:mode') || 'system'
+          var key = 'theme:v1:mode'
+          // Before frontend-cache.ts renames it, the key may have a prefix.
+          var oldKey = Object.keys(localStorage).find(function (name) {
+            return name.endsWith(':' + key)
+          })
+          theme =
+            localStorage.getItem(key) ||
+            localStorage.getItem(oldKey) ||
+            'system'
         } catch (e) {}
         if (theme !== 'dark' && theme !== 'light') {
           theme = window.matchMedia('(prefers-color-scheme: dark)').matches
