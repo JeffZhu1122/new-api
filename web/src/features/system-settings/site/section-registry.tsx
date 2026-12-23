@@ -76,6 +76,7 @@ const SITE_SECTIONS = [
           chinese_disabled: settings['interface.chinese_disabled'],
           home_page_disabled: settings['interface.home_page_disabled'],
           home_page_link: settings['interface.home_page_link'],
+          status_api_hidden: settings['interface.status_api_hidden'],
         }}
       />
     ),

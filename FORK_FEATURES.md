@@ -72,6 +72,7 @@
 55. [多个服务器地址](#55-多个服务器地址)
 56. [特殊域名（空白页）](#56-特殊域名空白页)
 58. [访客看到的网页不带原项目标识](#58-访客看到的网页不带原项目标识)（57 是 `feat/multi-region-backends` 分支上的多地区部署）
+59. [隐藏公开状态接口](#59-隐藏公开状态接口)
 
 ---
 
@@ -131,6 +132,7 @@
 | 55 | 多个服务器地址 | 与本文档同一提交 | 只有一个地址，与原来相同 | 选项 `ExtraServerAddresses` | 系统设置 →「站点与品牌」→「系统信息」→「其他服务器地址」；登录回调、重置密码链接、付款返回、页面显示的 API 地址、登录会话的来源校验 |
 | 56 | 特殊域名（空白页） | 与本文档同一提交 | 没有特殊域名 | 选项 `SpecialDomains` | 系统设置 →「站点与品牌」→「特殊域名」；网页路由最前面的一个处理函数 |
 | 58 | 访客看到的网页不带原项目标识 | 与本文档同一提交 | 始终生效 | 无 | 网页源码、JS、CSS；登录 Cookie 与浏览器存储的名字；默认「关于」页、`/500` 页和页脚；更新检查的地址改由管理员接口提供 |
+| 59 | 隐藏公开状态接口 | 与本文档同一提交 | 关闭，与原来相同 | 选项 `interface.status_api_hidden` | 系统设置 →「站点与品牌」→「界面」；直接访问 `GET /api/status` 时返回 404，返回内容不带版本号和启动时间；`GET /api/status/update_source` 多返回这两项 |
 
 所有功能均**默认保持上游行为**：开关默认关闭、数值默认 0、JSON 默认为空，因此把 fork 部署到现有环境不会改变任何既有请求的处理结果（第 12 节"新建默认禁用"是唯一的例外，它只影响新建和复制操作；第 17 节实时统计默认开启，但只计数，不改变请求的处理结果；它改变了使用日志页 RPM / TPM 的口径，见该节"兼容性"；第 22 节品牌主题层对默认预设直接生效，但只改变前端外观，不改变任何功能、接口与数据）。
 
@@ -3944,6 +3946,7 @@ u("resolution") == "720p" && u("video_input") == "none" ? tier("720p", u("tokens
 | `/500` 页面 | 「反馈问题」按钮和 GitHub 说明 | 只有「返回」和「返回主页」 |
 | 「关于」页（没填内容时） | 原项目介绍和链接 | 只提示没有设置内容 |
 | 页脚 | 经典首页显示原项目署名和链接 | 所有页面都不显示，去掉了 `showProjectAttribution` |
+| 网页简介 | `Unified AI API gateway and admin dashboard.`，和上游相同 | `Use leading AI models through one API, with usage and billing in one place.` |
 | 更新检查 | GitHub 地址写在首屏加载的 JS 里 | 由 `GET /api/status/update_source` 提供，只有管理员的浏览器会话能读；版本页面的链接用 GitHub 返回的 `html_url` |
 
 ### 升级时
@@ -3972,7 +3975,7 @@ u("resolution") == "720p" && u("video_input") == "none" ? tier("720p", u("tokens
 ### 还能看出来的地方
 
 - 响应头 `X-New-Api-Version`、`X-Oneapi-Request-Id`、`Cache-Version` 没有改，在反向代理里隐藏或改名。
-- `/api/status` 的字段和版本号、接口路径、请求 ID 里固定的 `8268d9d6`。
+- `/api/status` 的字段和版本号（可以用 §59 的开关隐藏）、接口路径、请求 ID 里固定的 `8268d9d6`。
 - JS 里的界面文字和功能名，例如 `New API` 渠道类型、`new_api_error`。
 - 管理员插件市场的下载地址（`www.newapi.ai` 和 `raw.githubusercontent.com/QuantumNous/new-api-plugins`），去掉就不能安装插件。
 - 演示站模式的页脚链接，以及没有设置文档链接时的 `docs.newapi.pro`。
@@ -3984,3 +3987,42 @@ u("resolution") == "720p" && u("video_input") == "none" ? tier("720p", u("tokens
 - 前端：`theme-preferences.test.tsx`、`theme-boot-script.test.ts`、`session-hint.test.ts`、`update-checking.test.tsx`、`releases.test.ts`、`general-error.test.tsx`、`about.test.tsx`、`footer.test.tsx`。
 - 端到端（SQLite，本机浏览器）：在旧版登录并设置主题，同一个数据库和地址换成新版后仍是登录状态、主题不变；更新检查能查到新版本；退出后会话失效；以访客身份检查首页、`/about`、`/500` 和网页源码。
 - 没有覆盖：真实的 HTTPS 反向代理、真实的第三方登录平台。
+
+---
+
+## 59. 隐藏公开状态接口
+
+### 动机
+
+任何人不登录就能打开 `/api/status`，从字段看出是 New API，从版本号里的提交号找到公开仓库。网页要靠它读取站点名和登录方式，不能整个关掉，所以做成隐藏。
+
+### 行为
+
+开关在 系统设置 →「站点与品牌」→「界面」→「隐藏公开状态接口」，默认关闭。打开后：
+
+| 谁在读 | 结果 |
+|---|---|
+| 直接打开地址、`curl`、其他程序和站点 | 404，正文和不存在的接口一样 |
+| 本站网页（请求带 `X-Requested-With: XMLHttpRequest`） | 正常返回，但没有 `version` 和 `start_time` |
+| 容器自带的健康检查（从本机直接访问 `localhost`，没有 `X-Forwarded-For` 和 `X-Real-IP`） | 正常返回，同样没有这两项 |
+
+管理员页面上的版本号、启动时间和更新检查照常显示，改从 `GET /api/status/update_source` 读取，它只接受管理员的浏览器会话。
+
+### 限制
+
+- 这是隐藏，不是访问控制。请求头可以照抄，网页自己的请求在浏览器开发者工具里也看得到。返回内容本来就是公开的，没有密钥。
+- 会受影响：读取 `/api/status` 的外部监控，把本站当上游的 New API 渠道查余额，以及读取它的第三方客户端。模型调用不受影响。
+- 反向代理和网关在同一台机器，把 `Host` 改成 `127.0.0.1`，又不传 `X-Forwarded-For` 和 `X-Real-IP` 时，访客会被当成健康检查，开关不起作用。经过 Cloudflare 时总会带 `X-Forwarded-For`。
+- 响应头 `X-New-Api-Version` 仍带版本号，要在反向代理里隐藏。
+- 升级后再打开开关时，没有刷新过的旧页面读不到状态，刷新后恢复。
+
+### 实现
+
+- `controller/misc.go`：`mayReadHiddenStatus`、`GetStatus`、`GetSystemUpdateSource`。
+- `web/src/lib/http-client.ts` 的 `ownPageHeaders`，用于 `lib/api.ts` 和第三方登录验证；`features/system-update/use-server-info.ts` 给管理员读版本号。
+
+### 测试
+
+- Go：`controller/theme_compat_test.go` 的 `TestHiddenStatusAnswersOnlyTheSitesOwnPages`，`setting/system_setting/interface_test.go`。
+- 前端：`status-query.test.tsx`、`interface-settings.test.tsx`、`update-checking.test.tsx`、`verification-api.test.ts`。
+- 端到端（SQLite，本机浏览器）：在设置页打开开关后，直接打开返回 404，访客的登录页和模型广场正常，管理员仍能看到版本号和新版本提示，容器健康检查的命令仍成功。

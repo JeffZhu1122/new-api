@@ -44,6 +44,10 @@ type InterfaceSettings struct {
 	// HomePageLink is an absolute http(s) address "/" leads to while the home
 	// page is off. Empty means sign-in.
 	HomePageLink string `json:"home_page_link"`
+	// StatusAPIHidden makes GET /api/status answer like an unknown path unless
+	// the request comes from the site's own pages, and leaves the version out
+	// of it. The pages need the endpoint to load, so it cannot be turned off.
+	StatusAPIHidden bool `json:"status_api_hidden"`
 }
 
 var interfaceSettings = InterfaceSettings{

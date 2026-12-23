@@ -8413,6 +8413,8 @@
     "Zhipu": "Zhipu",
     "Zhipu GLM": "Zhipu GLM",
     "Zhipu V4": "Zhipu V 4",
-    "Zoom": "ズーム"
+    "Zoom": "ズーム",
+    "Hide the public status endpoint": "公開ステータス API を非表示にする",
+    "Opening /api/status directly or reading it from another program answers 404, and only administrators see the version. The pages of this site still need it, so their requests remain visible in browser developer tools. Outside monitors and other sites that read it stop working.": "/api/status を直接開いたり、他のプログラムから読み取ったりすると 404 を返し、バージョンは管理者だけに表示されます。このサイトのページは引き続き使用するため、ブラウザーの開発者ツールではリクエストが見えます。これを読み取る外部の監視や他のサイトは動作しなくなります。"
   }
 }

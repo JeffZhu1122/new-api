@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -26,10 +27,13 @@ import (
 	"golang.org/x/sync/semaphore"
 )
 
-// GetSystemUpdateSource tells administrators where their browser looks for new
-// releases. The address stays out of the scripts every visitor can download.
+// GetSystemUpdateSource tells administrators which version runs, since when,
+// and where their browser looks for new releases. The address stays out of the
+// scripts every visitor can download.
 func GetSystemUpdateSource(c *gin.Context) {
 	common.ApiSuccess(c, gin.H{
+		"version":      common.Version,
+		"start_time":   common.StartTime,
 		"releases_url": "https://api.github.com/repos/QuantumNous/new-api/releases?per_page=100",
 	})
 }
@@ -50,7 +54,28 @@ func TestStatus(c *gin.Context) {
 	return
 }
 
+// mayReadHiddenStatus reports whether a request gets an answer from the hidden
+// /api/status: one marked by the site's own pages (ownPageHeaders in
+// web/src/lib/http-client.ts), or the container health check, which asks
+// localhost directly. Anyone can copy the mark. It keeps the endpoint out of
+// sight and does not protect what it returns.
+func mayReadHiddenStatus(c *gin.Context) bool {
+	if c.GetHeader("X-Requested-With") == "XMLHttpRequest" {
+		return true
+	}
+	if c.GetHeader("X-Forwarded-For") != "" || c.GetHeader("X-Real-IP") != "" || !net.ParseIP(c.RemoteIP()).IsLoopback() {
+		return false
+	}
+	host := (&url.URL{Host: c.Request.Host}).Hostname()
+	return host == "localhost" || net.ParseIP(host).IsLoopback()
+}
+
 func GetStatus(c *gin.Context) {
+	hidden := system_setting.GetInterfaceSettings().StatusAPIHidden
+	if hidden && !mayReadHiddenStatus(c) {
+		RelayNotFound(c)
+		return
+	}
 
 	cs := console_setting.GetConsoleSetting()
 	passkeySetting := system_setting.PasskeySettingsSnapshot()
@@ -147,6 +172,12 @@ func GetStatus(c *gin.Context) {
 		"home_page_style":            system_setting.EffectiveHomePageStyle(),
 		"home_page_disabled":         system_setting.GetInterfaceSettings().HomePageDisabled,
 		"home_page_link":             system_setting.GetInterfaceSettings().HomePageLink,
+	}
+
+	// Administrators read these from GetSystemUpdateSource instead.
+	if hidden {
+		delete(data, "version")
+		delete(data, "start_time")
 	}
 
 	// Providers that go to a default callback address have to be told to come

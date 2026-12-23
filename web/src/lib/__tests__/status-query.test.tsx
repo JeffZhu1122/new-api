@@ -39,7 +39,10 @@ import { useSystemConfigStore } from '@/stores/system-config-store'
  * independent consumers asking for status must cost one `/api/status` request.
  */
 
-type ApiMethod = (url: string) => Promise<{ data: unknown }>
+type ApiMethod = (
+  url: string,
+  config?: { headers?: unknown }
+) => Promise<{ data: unknown }>
 type MockableApi = { get: ApiMethod }
 
 const apiClient = api as unknown as MockableApi
@@ -143,6 +146,18 @@ describe('shared status query deduplication', () => {
       expect(statusRequests).toHaveLength(1)
     }
   )
+
+  test('marks the request as coming from the site, so a hidden status still answers', async () => {
+    const headers: unknown[] = []
+    apiClient.get = async (_url, config) => {
+      headers.push(config?.headers)
+      return { data: { success: true, data: { system_name: 'marked' } } }
+    }
+
+    await ensureStatus(createQueryClient())
+
+    expect(headers).toEqual([{ 'X-Requested-With': 'XMLHttpRequest' }])
+  })
 
   test('resolves a later consumer from the warm cache without a second request', async () => {
     stubStatusEndpoint('warm')

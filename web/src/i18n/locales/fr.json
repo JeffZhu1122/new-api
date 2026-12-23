@@ -8413,6 +8413,8 @@
     "Zhipu": "Zhipu",
     "Zhipu GLM": "Zhipu GLM",
     "Zhipu V4": "Zhipu V4",
-    "Zoom": "Zoom"
+    "Zoom": "Zoom",
+    "Hide the public status endpoint": "Masquer le point d'accès d'état public",
+    "Opening /api/status directly or reading it from another program answers 404, and only administrators see the version. The pages of this site still need it, so their requests remain visible in browser developer tools. Outside monitors and other sites that read it stop working.": "Ouvrir /api/status directement ou le lire depuis un autre programme renvoie une erreur 404, et seuls les administrateurs voient la version. Les pages de ce site en ont toujours besoin : leurs requêtes restent visibles dans les outils de développement du navigateur. Les outils de surveillance externes et les autres sites qui le lisent cessent de fonctionner."
   }
 }

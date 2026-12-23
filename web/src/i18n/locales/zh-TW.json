@@ -8413,6 +8413,8 @@
     "Zhipu": "智譜",
     "Zhipu GLM": "智譜GLM",
     "Zhipu V4": "智譜 V4",
-    "Zoom": "縮放"
+    "Zoom": "縮放",
+    "Hide the public status endpoint": "隱藏公開狀態介面",
+    "Opening /api/status directly or reading it from another program answers 404, and only administrators see the version. The pages of this site still need it, so their requests remain visible in browser developer tools. Outside monitors and other sites that read it stop working.": "直接開啟 /api/status 或以其他程式讀取時回傳 404，版本號只有管理員能看到。本站頁面仍需讀取它，因此在瀏覽器開發者工具中仍能看到這些請求。讀取它的外部監控和其他站點會停止運作。"
   }
 }

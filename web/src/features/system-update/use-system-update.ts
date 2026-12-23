@@ -27,7 +27,6 @@ import type { TFunction } from 'i18next'
 import { useEffect, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useStatus } from '@/hooks/use-status'
 import { handleServerError } from '@/lib/handle-server-error'
 import { ROLE } from '@/lib/roles'
 import { statusQueryOptions } from '@/lib/status-query'
@@ -45,6 +44,7 @@ import {
   useSystemUpdateStore,
   type SystemUpdateSnapshot,
 } from './store'
+import { useServerInfo } from './use-server-info'
 
 export const SYSTEM_UPDATE_INTERVAL = 60 * 60 * 1000
 export const SYSTEM_UPDATE_QUERY_KEY = ['system-update'] as const
@@ -135,7 +135,7 @@ export function useSystemUpdate() {
   const isAdmin = (user?.role ?? 0) >= ROLE.ADMIN
   const visible = useSyncExternalStore(focusManager.subscribe, isPageVisible)
   const online = useSyncExternalStore(onlineManager.subscribe, isBrowserOnline)
-  const { status } = useStatus()
+  const serverInfo = useServerInfo()
   const queryClient = useQueryClient()
   const query = useQuery({
     ...systemUpdateQueryOptions,
@@ -148,7 +148,7 @@ export function useSystemUpdate() {
     }
   }, [isAdmin, queryClient])
 
-  const version = status?.version?.trim()
+  const version = serverInfo.version?.trim()
   const currentVersion =
     version === 'v0.0.0' || version === '0.0.0'
       ? undefined

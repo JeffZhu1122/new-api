@@ -38,6 +38,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { UpdateCheckerSection } from '@/features/system-settings/maintenance/update-checker-section'
 import { api } from '@/lib/api'
+import { formatTimestamp } from '@/lib/format'
 import { createAppQueryClient } from '@/lib/query-client'
 import { ROLE } from '@/lib/roles'
 import { STATUS_QUERY_KEY } from '@/lib/status-query'
@@ -609,6 +610,52 @@ describe('version notification preferences', () => {
       expect(hook.result.current.shouldNotify).toBe(true)
     }
   )
+})
+
+describe('hidden public status', () => {
+  function hideStatus(): void {
+    client.setQueryData(STATUS_QUERY_KEY, { system_name: 'Site' })
+    vi.mocked(api.get).mockImplementation(async (url) => ({
+      data: {
+        success: true,
+        data:
+          url === '/api/status/update_source'
+            ? {
+                releases_url: releasesUrl,
+                version: 'v1.0.0-rc.35',
+                start_time: 1_700_000_000,
+              }
+            : { system_name: 'Site' },
+      },
+    }))
+  }
+
+  test('administrators still see the version, the start time and updates', async () => {
+    hideStatus()
+    render(<UpdateCheckerSection />, { wrapper: Wrapper })
+
+    expect(await screen.findByText('v1.0.0-rc.35')).toBeInTheDocument()
+    expect(screen.getByText(formatTimestamp(1_700_000_000))).toBeInTheDocument()
+    expect(
+      await screen.findByRole('button', {
+        name: /New version available: v1\.0\.0-rc\.36/,
+      })
+    ).toBeInTheDocument()
+  })
+
+  test('other users do not ask for the version', async () => {
+    hideStatus()
+    useAuthStore
+      .getState()
+      .auth.setUser({ id: 2, username: 'user', role: ROLE.USER })
+    const hook = renderHook(useSystemUpdate, { wrapper: Wrapper })
+
+    expect(hook.result.current.currentVersion).toBeUndefined()
+    expect(api.get).not.toHaveBeenCalledWith(
+      '/api/status/update_source',
+      expect.anything()
+    )
+  })
 })
 
 describe('update cache and scheduling', () => {

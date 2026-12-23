@@ -55,6 +55,7 @@ const STATUS_RELATED_KEYS = new Set([
   'interface.chinese_disabled',
   'interface.home_page_disabled',
   'interface.home_page_link',
+  'interface.status_api_hidden',
 ])
 
 export function useUpdateOption() {

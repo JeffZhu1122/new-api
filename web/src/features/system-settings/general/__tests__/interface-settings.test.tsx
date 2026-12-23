@@ -40,6 +40,7 @@ type Defaults = {
   home_page_style: string
   default_language: string
   chinese_disabled: boolean
+  status_api_hidden?: boolean
 }
 
 function Fixture(props: { defaults: Defaults }) {
@@ -48,7 +49,9 @@ function Fixture(props: { defaults: Defaults }) {
     <>
       <div ref={setContainer} />
       <SettingsPageProvider actionsContainer={container}>
-        <InterfaceSection defaultValues={props.defaults} />
+        <InterfaceSection
+          defaultValues={{ status_api_hidden: false, ...props.defaults }}
+        />
       </SettingsPageProvider>
     </>
   )
@@ -133,6 +136,29 @@ test('DISABLE_CHINESE shows Chinese as off and locks the switch', async () => {
   expect(
     screen.getByText(/Turned off by the DISABLE_CHINESE environment variable/)
   ).toBeInTheDocument()
+})
+
+test('hiding the status endpoint saves only that option', async () => {
+  const user = userEvent.setup()
+  await renderSection({
+    home_page_disabled: false,
+    home_page_link: '',
+    home_page_style: 'classic',
+    default_language: '',
+    chinese_disabled: false,
+  })
+  const toggle = screen.getByRole('switch', {
+    name: 'Hide the public status endpoint',
+  })
+  expect(toggle).not.toBeChecked()
+
+  await user.click(toggle)
+  await user.click(screen.getByRole('button', { name: 'Save Changes' }))
+
+  await waitFor(() => expect(api.put).toHaveBeenCalled())
+  expect(vi.mocked(api.put).mock.calls).toEqual([
+    ['/api/option/', { key: 'interface.status_api_hidden', value: true }],
+  ])
 })
 
 async function chooseHomePage(

@@ -142,6 +142,13 @@ it.each([false, true])(
         expect.objectContaining({ singleUseAuthorization: true })
       )
     )
+    // Without the mark a hidden status answers 404 and the sign-in cannot start.
+    expect(get).toHaveBeenCalledWith(
+      '/api/status',
+      expect.objectContaining({
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+      })
+    )
     const signal = get.mock.calls.find(
       ([url]) => url === '/api/oauth/telegram'
     )?.[1]?.signal

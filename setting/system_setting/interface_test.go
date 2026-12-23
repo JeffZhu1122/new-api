@@ -67,6 +67,7 @@ func TestInterfaceOptionsApplyThroughConfigManager(t *testing.T) {
 		"home_page_style":    HomePageStyleModern,
 		"home_page_disabled": "true",
 		"home_page_link":     "https://example.com",
+		"status_api_hidden":  "true",
 	}))
 
 	assert.Equal(t, "ja", GetInterfaceSettings().DefaultLanguage)
@@ -74,6 +75,7 @@ func TestInterfaceOptionsApplyThroughConfigManager(t *testing.T) {
 	assert.Equal(t, HomePageStyleModern, EffectiveHomePageStyle())
 	assert.True(t, GetInterfaceSettings().HomePageDisabled)
 	assert.Equal(t, "https://example.com", GetInterfaceSettings().HomePageLink)
+	assert.True(t, GetInterfaceSettings().StatusAPIHidden)
 }
 
 func TestChineseDisabledByEnvOverridesOption(t *testing.T) {

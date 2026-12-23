@@ -55,6 +55,12 @@ export const api = axios.create({
   },
 })
 
+/**
+ * Marks a request as made by the site's own pages. While
+ * `interface.status_api_hidden` is on, `/api/status` answers 404 without it.
+ */
+export const ownPageHeaders = { 'X-Requested-With': 'XMLHttpRequest' }
+
 const inFlightGet = new Map<string, Promise<unknown>>()
 const originalGet = api.get.bind(api)
 

@@ -8413,6 +8413,8 @@
     "Zhipu": "Zhipu",
     "Zhipu GLM": "Zhipu GLM",
     "Zhipu V4": "Zhipu V4",
-    "Zoom": "Zoom"
+    "Zoom": "Zoom",
+    "Hide the public status endpoint": "Ẩn điểm cuối trạng thái công khai",
+    "Opening /api/status directly or reading it from another program answers 404, and only administrators see the version. The pages of this site still need it, so their requests remain visible in browser developer tools. Outside monitors and other sites that read it stop working.": "Mở trực tiếp /api/status hoặc đọc từ chương trình khác sẽ trả về 404, và chỉ quản trị viên thấy phiên bản. Các trang của website này vẫn cần nó, nên các yêu cầu vẫn hiện trong công cụ dành cho nhà phát triển của trình duyệt. Hệ thống giám sát bên ngoài và các website khác đọc nó sẽ ngừng hoạt động."
   }
 }

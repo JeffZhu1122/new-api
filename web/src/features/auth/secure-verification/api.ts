@@ -17,6 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { api, isAuthBundle } from '@/lib/api'
+import { ownPageHeaders } from '@/lib/http-client'
 import { buildOAuthAuthorizationUrl } from '@/lib/oauth'
 import { isPasskeySupported } from '@/lib/passkey'
 import {
@@ -317,6 +318,7 @@ async function verifyOAuth(
         authResult<SystemStatus>(
           api.get('/api/status', {
             ...authRequestOptions,
+            headers: ownPageHeaders,
             signal: popupSignal,
             disableDuplicate: true,
           })

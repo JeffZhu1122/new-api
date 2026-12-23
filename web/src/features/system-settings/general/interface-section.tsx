@@ -74,6 +74,7 @@ const interfaceSchema = z.object({
       home_page_style: z.string(),
       default_language: z.string(),
       chinese_disabled: z.boolean(),
+      status_api_hidden: z.boolean(),
     })
     .superRefine((value, ctx) => {
       if (value.home_page_mode !== 'link') return
@@ -104,6 +105,7 @@ type InterfaceSectionProps = {
     home_page_style: string
     default_language: string
     chinese_disabled: boolean
+    status_api_hidden: boolean
   }
 }
 
@@ -133,6 +135,7 @@ export function InterfaceSection(props: InterfaceSectionProps) {
           default_language:
             props.defaultValues.default_language || FOLLOW_BROWSER,
           chinese_disabled: props.defaultValues.chinese_disabled,
+          status_api_hidden: props.defaultValues.status_api_hidden,
         },
       },
       onSubmit: async (data, changedFields) => {
@@ -369,6 +372,20 @@ export function InterfaceSection(props: InterfaceSectionProps) {
                 checked={chineseDisabled}
                 onCheckedChange={handleChineseDisabledChange}
                 disabled={chineseDisabledByEnv}
+              />
+
+              <SettingsSwitchField
+                controlId='interface-status-api-hidden'
+                label={t('Hide the public status endpoint')}
+                description={t(
+                  'Opening /api/status directly or reading it from another program answers 404, and only administrators see the version. The pages of this site still need it, so their requests remain visible in browser developer tools. Outside monitors and other sites that read it stop working.'
+                )}
+                checked={form.watch('interface.status_api_hidden')}
+                onCheckedChange={(checked) =>
+                  form.setValue('interface.status_api_hidden', checked, {
+                    shouldDirty: true,
+                  })
+                }
               />
             </SettingsFormGrid>
           </SettingsForm>
