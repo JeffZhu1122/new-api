@@ -16,7 +16,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -26,16 +25,11 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useStatus } from '@/hooks/use-status'
 import { ROLE } from '@/lib/roles'
-import { requireServerSuccess } from '@/lib/server-error-message'
 import { useAuthStore } from '@/stores/auth-store'
 
-import { getUserOverview } from '../../api'
 import { useDashboardContentVisibility } from '../../hooks/use-status-data'
-import {
-  DEFAULT_OVERVIEW_RANGE,
-  getOverviewPeriod,
-  OVERVIEW_RANGES,
-} from '../../lib/overview'
+import { useUserOverview } from '../../hooks/use-user-overview'
+import { DEFAULT_OVERVIEW_RANGE, OVERVIEW_RANGES } from '../../lib/overview'
 import { AccountFigures } from './account-figures'
 import { AnnouncementsPanel } from './announcements-panel'
 import { ApiInfoPanel } from './api-info-panel'
@@ -63,21 +57,7 @@ export function OverviewDashboard() {
   const ranges = OVERVIEW_RANGES.filter((item) => item.days <= maxDays)
   const activeRange = ranges.some((item) => item.id === range) ? range : '24h'
 
-  const overviewQuery = useQuery({
-    queryKey: ['dashboard', 'overview', user?.id, activeRange],
-    queryFn: async () => {
-      const period = getOverviewPeriod(activeRange)
-      const response = requireServerSuccess(
-        await getUserOverview({
-          start_timestamp: period.start,
-          end_timestamp: period.end,
-        })
-      )
-      return { period, overview: response.data }
-    },
-    placeholderData: keepPreviousData,
-    staleTime: 60 * 1000,
-  })
+  const overviewQuery = useUserOverview(activeRange)
   const period = overviewQuery.data?.period
   const overview = overviewQuery.data?.overview
   const usage = overview?.usage
@@ -146,7 +126,7 @@ export function OverviewDashboard() {
           {overview && (
             <div className={PANEL_ROW_CLASS}>
               <RecentRequestsPanel />
-              <div className='flex flex-col gap-4'>
+              <div className='flex flex-col gap-4 [&>*:last-child]:flex-1'>
                 <KeysPanel keys={overview.keys} />
                 {hasTasks && <TasksPanel tasks={tasks} />}
               </div>
@@ -154,8 +134,8 @@ export function OverviewDashboard() {
           )}
 
           {/* Panels without content render nothing, and the rest share the
-              row between them. */}
-          <div className='grid grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] gap-4 empty:hidden'>
+              rows between them. Each row fills up, the last one included. */}
+          <div className='flex flex-wrap gap-4 empty:hidden [&>*]:min-w-0 [&>*]:flex-[1_1_min(100%,20rem)]'>
             {overview && overview.subscriptions.length > 0 && (
               <SubscriptionsPanel subscriptions={overview.subscriptions} />
             )}
