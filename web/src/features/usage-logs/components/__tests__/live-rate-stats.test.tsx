@@ -25,6 +25,7 @@ import {
   RouterProvider,
 } from '@tanstack/react-router'
 import { cleanup, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import { api } from '@/lib/api'
@@ -87,6 +88,13 @@ function badgeValue(label: string) {
   return screen.getByText(label).parentElement
 }
 
+/** The TPM opens into its parts; each part's value follows its label. */
+async function openTokenSplit() {
+  await userEvent.click(await screen.findByRole('button', { name: /^TPM/ }))
+  await screen.findByText('Input TPM')
+  return (label: string) => screen.getByText(label).nextElementSibling
+}
+
 it('shows the live token split from a rate-only poll with the same filters', async () => {
   const get = renderStats({
     rpm: 12,
@@ -98,13 +106,14 @@ it('shows the live token split from a rate-only poll with the same filters', asy
     rate_source: 'redis',
   })
 
-  expect(await screen.findByText('Input TPM')).toBeInTheDocument()
+  await screen.findByText('RPM')
   await vi.waitFor(() => expect(badgeValue('RPM')).toHaveTextContent('12'))
   expect(badgeValue('TPM')).toHaveTextContent('1,500')
-  expect(badgeValue('Input TPM')).toHaveTextContent('1,000')
-  expect(badgeValue('Cache read TPM')).toHaveTextContent('300')
-  expect(badgeValue('Cache write TPM')).toHaveTextContent('100')
-  expect(badgeValue('Output TPM')).toHaveTextContent('100')
+  const part = await openTokenSplit()
+  expect(part('Input TPM')).toHaveTextContent('1,000')
+  expect(part('Cache read TPM')).toHaveTextContent('300')
+  expect(part('Cache write TPM')).toHaveTextContent('100')
+  expect(part('Output TPM')).toHaveTextContent('100')
 
   const urls = get.mock.calls.map(([url]) => String(url))
   const ratePoll = urls.find((url) => url.includes('rate_only=true'))
@@ -116,9 +125,10 @@ it('shows the live token split from a rate-only poll with the same filters', asy
 it('shows dashes when the live statistics are unavailable', async () => {
   renderStats({ rpm: 0, tpm: 0, rate_source: 'unavailable' })
 
-  expect(await screen.findByText('Output TPM')).toBeInTheDocument()
+  await screen.findByText('RPM')
   await vi.waitFor(() => expect(badgeValue('RPM')).toHaveTextContent('-'))
-  expect(badgeValue('Input TPM')).toHaveTextContent('-')
+  const part = await openTokenSplit()
+  expect(part('Input TPM')).toHaveTextContent('-')
 })
 
 it('notes counts that cover this server instance only', async () => {
@@ -139,5 +149,6 @@ it('explains the dashes when a metric filter narrows the logs', async () => {
     )
   ).toBeInTheDocument()
   expect(badgeValue('RPM')).toHaveTextContent('-')
-  expect(badgeValue('Output TPM')).toHaveTextContent('-')
+  const part = await openTokenSplit()
+  expect(part('Output TPM')).toHaveTextContent('-')
 })

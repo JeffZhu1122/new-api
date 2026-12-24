@@ -564,7 +564,7 @@ it('administrator scope uses the admin endpoint and exposes the username filter'
     data: { success: true, data: { items: [], total: 0 } },
   })
   renderViewer('all')
-  await userEvent.click(screen.getByRole('button', { name: 'Expand' }))
+  await userEvent.click(screen.getByRole('button', { name: 'More filters' }))
   fireEvent.change(screen.getByLabelText('Username'), {
     target: { value: 'alice' },
   })

@@ -20,11 +20,11 @@ import { useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
+import { QuotaDetailsPopover } from '@/components/quota-details-popover'
 import { Skeleton } from '@/components/ui/skeleton'
 import { toIntlLocale } from '@/i18n/languages'
 import { formatLogQuota, formatNumber } from '@/lib/format'
 import { requireServerSuccess } from '@/lib/server-error-message'
-import { cn } from '@/lib/utils'
 
 import { getLogStats, getUserLogStats } from '../api'
 import { DEFAULT_LOG_STATS } from '../constants'
@@ -33,18 +33,11 @@ import { useLogsViewScope, useUsageLogsContext } from './usage-logs-provider'
 
 const route = getRouteApi('/_authenticated/usage-logs/$section')
 
-function StatBadge(props: {
-  label: string
-  value: string | number
-  accent: string
-}) {
+function Stat(props: { label: string; value: string }) {
   return (
-    <span className='border-border/60 bg-muted/25 inline-flex h-7 items-center gap-2 rounded-md border px-2.5 text-xs shadow-xs'>
-      <span className={cn('h-3.5 w-0.5 rounded-full', props.accent)} />
+    <span className='inline-flex items-baseline gap-1.5'>
       <span className='text-muted-foreground'>{props.label}</span>
-      <span className='text-foreground/85 font-mono font-semibold tabular-nums'>
-        {props.value}
-      </span>
+      <span className='font-medium tabular-nums'>{props.value}</span>
     </span>
   )
 }
@@ -98,53 +91,36 @@ export function CommonLogsStats() {
   const rateValue = (value: number | undefined) =>
     rateAvailable ? formatNumber(value ?? 0, locale) : '-'
 
-  if (isLoading) {
-    return (
-      <div className='flex items-center gap-2'>
-        <Skeleton className='h-7 w-[150px] rounded-md' />
-        <Skeleton className='h-7 w-[100px] rounded-md' />
-        <Skeleton className='h-7 w-[120px] rounded-md' />
-      </div>
-    )
-  }
+  if (isLoading) return <Skeleton className='h-5 w-72' />
 
+  const tpm = rateValue(rate?.tpm)
   return (
-    <div className='flex flex-wrap items-center gap-2'>
-      <StatBadge
+    <div className='flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 text-sm'>
+      <Stat
         label={t('Usage')}
         value={sensitiveVisible ? formatLogQuota(stats?.quota || 0) : '••••'}
-        accent='bg-sky-500/70'
       />
-      <StatBadge
-        label={t('RPM')}
-        value={rateValue(rate?.rpm)}
-        accent='bg-rose-500/65'
-      />
-      <StatBadge
-        label={t('TPM')}
-        value={rateValue(rate?.tpm)}
-        accent='bg-slate-400/70'
-      />
-      <StatBadge
-        label={t('Input TPM')}
-        value={rateValue(rate?.tpm_input)}
-        accent='bg-emerald-500/60'
-      />
-      <StatBadge
-        label={t('Cache read TPM')}
-        value={rateValue(rate?.tpm_cache_read)}
-        accent='bg-amber-500/60'
-      />
-      <StatBadge
-        label={t('Cache write TPM')}
-        value={rateValue(rate?.tpm_cache_write)}
-        accent='bg-orange-500/60'
-      />
-      <StatBadge
-        label={t('Output TPM')}
-        value={rateValue(rate?.tpm_output)}
-        accent='bg-violet-500/60'
-      />
+      <Stat label={t('RPM')} value={rateValue(rate?.rpm)} />
+      <QuotaDetailsPopover
+        title={t('Tokens per minute')}
+        triggerLabel={`${t('TPM')} ${tpm}`}
+        details={[
+          { label: t('Input TPM'), value: rateValue(rate?.tpm_input) },
+          {
+            label: t('Cache read TPM'),
+            value: rateValue(rate?.tpm_cache_read),
+          },
+          {
+            label: t('Cache write TPM'),
+            value: rateValue(rate?.tpm_cache_write),
+          },
+          { label: t('Output TPM'), value: rateValue(rate?.tpm_output) },
+        ]}
+        className='w-auto'
+        triggerClassName='w-auto underline decoration-dotted underline-offset-4'
+      >
+        <Stat label={t('TPM')} value={tpm} />
+      </QuotaDetailsPopover>
       {rate?.rate_source === 'memory' && (
         <span className='text-muted-foreground text-xs'>
           {t('Counted on this server instance only.')}

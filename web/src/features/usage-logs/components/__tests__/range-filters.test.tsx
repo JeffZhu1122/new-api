@@ -89,7 +89,7 @@ afterEach(() => {
 it('searches by input and output token bounds and counts each range once', async () => {
   const router = await renderFilter()
   const user = userEvent.setup()
-  await user.click(screen.getByRole('button', { name: /Expand/ }))
+  await user.click(screen.getByRole('button', { name: /More filters/ }))
 
   await user.type(screen.getByLabelText('Min input tokens'), '1000')
   await user.type(screen.getByLabelText('Max input tokens'), '20000')
@@ -106,9 +106,9 @@ it('searches by input and output token bounds and counts each range once', async
   )
   expect(router.state.location.search).not.toHaveProperty('outputTokensMin')
   // Two ranges are two active filters, not four.
-  expect(screen.getByRole('button', { name: /Collapse/ })).toHaveTextContent(
-    '2'
-  )
+  expect(
+    screen.getByRole('button', { name: /More filters/ })
+  ).toHaveTextContent('2')
 })
 
 it('fills the token boxes from the URL', async () => {
@@ -116,7 +116,7 @@ it('fills the token boxes from the URL', async () => {
     '/usage-logs/common?inputTokensMin=100&outputTokensMin=0&outputTokensMax=50'
   )
   const user = userEvent.setup()
-  await user.click(screen.getByRole('button', { name: /Expand/ }))
+  await user.click(screen.getByRole('button', { name: /More filters/ }))
 
   expect(screen.getByLabelText('Min input tokens')).toHaveValue(100)
   expect(screen.getByLabelText('Max input tokens')).toHaveValue(null)
@@ -129,7 +129,7 @@ it('refuses a minimum above the maximum before searching', async () => {
   const error = vi.spyOn(toast, 'error')
   const router = await renderFilter()
   const user = userEvent.setup()
-  await user.click(screen.getByRole('button', { name: /Expand/ }))
+  await user.click(screen.getByRole('button', { name: /More filters/ }))
 
   await user.type(screen.getByLabelText('Min output tokens'), '900')
   await user.type(screen.getByLabelText('Max output tokens'), '100')
@@ -144,7 +144,7 @@ it('refuses a minimum above the maximum before searching', async () => {
 it('searches by use time, a fraction of a second of TTFT and picked or typed status codes', async () => {
   const router = await renderFilter()
   const user = userEvent.setup()
-  await user.click(screen.getByRole('button', { name: /Expand/ }))
+  await user.click(screen.getByRole('button', { name: /More filters/ }))
 
   await user.type(screen.getByLabelText('Min use time (s)'), '5')
   await user.type(screen.getByLabelText('Max TTFT (s)'), '2.5')
@@ -162,9 +162,9 @@ it('searches by use time, a fraction of a second of TTFT and picked or typed sta
       statusCodes: [429, 418],
     })
   )
-  expect(screen.getByRole('button', { name: /Collapse/ })).toHaveTextContent(
-    '3'
-  )
+  expect(
+    screen.getByRole('button', { name: /More filters/ })
+  ).toHaveTextContent('3')
 })
 
 it('shows the status codes of the URL as chosen', async () => {
@@ -172,21 +172,21 @@ it('shows the status codes of the URL as chosen', async () => {
     `/usage-logs/common?statusCodes=${encodeURIComponent('[429,502]')}&ttftMin=1.5`
   )
   const user = userEvent.setup()
-  await user.click(screen.getByRole('button', { name: /Expand/ }))
+  await user.click(screen.getByRole('button', { name: /More filters/ }))
 
   expect(screen.getByLabelText('Min TTFT (s)')).toHaveValue(1.5)
   for (const code of ['429', '502']) {
     expect(screen.getByText(code)).toBeVisible()
   }
-  expect(screen.getByRole('button', { name: /Collapse/ })).toHaveTextContent(
-    '2'
-  )
+  expect(
+    screen.getByRole('button', { name: /More filters/ })
+  ).toHaveTextContent('2')
 })
 
 it('searches by stream mode and counts it as an expanded filter', async () => {
   const router = await renderFilter()
   const user = userEvent.setup()
-  await user.click(screen.getByRole('button', { name: /Expand/ }))
+  await user.click(screen.getByRole('button', { name: /More filters/ }))
 
   await user.click(screen.getByRole('combobox', { name: 'Stream mode' }))
   await user.click(
@@ -200,28 +200,28 @@ it('searches by stream mode and counts it as an expanded filter', async () => {
       stream: 'non_stream',
     })
   )
-  expect(screen.getByRole('button', { name: /Collapse/ })).toHaveTextContent(
-    '1'
-  )
+  expect(
+    screen.getByRole('button', { name: /More filters/ })
+  ).toHaveTextContent('1')
 })
 
 it('shows the stream mode of the URL as chosen', async () => {
   await renderFilter('/usage-logs/common?stream=stream')
   const user = userEvent.setup()
-  await user.click(screen.getByRole('button', { name: /Expand/ }))
+  await user.click(screen.getByRole('button', { name: /More filters/ }))
 
   expect(
     screen.getByRole('combobox', { name: 'Stream mode' })
   ).toHaveTextContent('Stream requests')
-  expect(screen.getByRole('button', { name: /Collapse/ })).toHaveTextContent(
-    '1'
-  )
+  expect(
+    screen.getByRole('button', { name: /More filters/ })
+  ).toHaveTextContent('1')
 })
 
 it('searches by response model and mismatch, counting each as an expanded filter', async () => {
   const router = await renderFilter()
   const user = userEvent.setup()
-  await user.click(screen.getByRole('button', { name: /Expand/ }))
+  await user.click(screen.getByRole('button', { name: /More filters/ }))
 
   await user.type(
     screen.getByRole('textbox', { name: 'Response model (fuzzy)' }),
@@ -244,9 +244,9 @@ it('searches by response model and mismatch, counting each as an expanded filter
       responseModelMismatch: true,
     })
   )
-  expect(screen.getByRole('button', { name: /Collapse/ })).toHaveTextContent(
-    '2'
-  )
+  expect(
+    screen.getByRole('button', { name: /More filters/ })
+  ).toHaveTextContent('2')
 })
 
 it('shows the response model filters of the URL and clears the mismatch', async () => {
@@ -254,7 +254,7 @@ it('shows the response model filters of the URL and clears the mismatch', async 
     '/usage-logs/common?responseModel=glm&responseModelMismatch=true'
   )
   const user = userEvent.setup()
-  await user.click(screen.getByRole('button', { name: /Expand/ }))
+  await user.click(screen.getByRole('button', { name: /More filters/ }))
 
   expect(
     screen.getByRole('textbox', { name: 'Response model (fuzzy)' })
@@ -282,7 +282,7 @@ it('shows the response model filters of the URL and clears the mismatch', async 
 it('searches a user by request processing, without the rule box, counting it as an expanded filter', async () => {
   const router = await renderFilter()
   const user = userEvent.setup()
-  await user.click(screen.getByRole('button', { name: /Expand/ }))
+  await user.click(screen.getByRole('button', { name: /More filters/ }))
 
   expect(
     screen.queryByRole('textbox', { name: 'Request processing rule' })
@@ -301,16 +301,16 @@ it('searches a user by request processing, without the rule box, counting it as 
       requestPlugin: 'flagged',
     })
   )
-  expect(screen.getByRole('button', { name: /Collapse/ })).toHaveTextContent(
-    '1'
-  )
+  expect(
+    screen.getByRole('button', { name: /More filters/ })
+  ).toHaveTextContent('1')
 })
 
 it('searches an administrator by request processing rule', async () => {
   useAuthStore.getState().auth.setUser({ id: 1, username: 'admin', role: 10 })
   const router = await renderFilter()
   const user = userEvent.setup()
-  await user.click(screen.getByRole('button', { name: /Expand/ }))
+  await user.click(screen.getByRole('button', { name: /More filters/ }))
 
   await user.type(
     screen.getByRole('textbox', { name: 'Request processing rule' }),
@@ -324,15 +324,15 @@ it('searches an administrator by request processing rule', async () => {
       requestPluginRule: 'jev.%',
     })
   )
-  expect(screen.getByRole('button', { name: /Collapse/ })).toHaveTextContent(
-    '1'
-  )
+  expect(
+    screen.getByRole('button', { name: /More filters/ })
+  ).toHaveTextContent('1')
 })
 
 it('shows the request processing of the URL and searches every log again after choosing all', async () => {
   const router = await renderFilter('/usage-logs/common?requestPlugin=rejected')
   const user = userEvent.setup()
-  await user.click(screen.getByRole('button', { name: /Expand/ }))
+  await user.click(screen.getByRole('button', { name: /More filters/ }))
 
   expect(
     screen.getByRole('combobox', { name: 'Request processing' })
@@ -351,7 +351,7 @@ it('shows the request processing of the URL and searches every log again after c
 it('searches every log again after choosing all stream modes', async () => {
   const router = await renderFilter('/usage-logs/common?stream=non_stream')
   const user = userEvent.setup()
-  await user.click(screen.getByRole('button', { name: /Expand/ }))
+  await user.click(screen.getByRole('button', { name: /More filters/ }))
 
   await user.click(screen.getByRole('combobox', { name: 'Stream mode' }))
   await user.click(await screen.findByRole('option', { name: 'Stream: All' }))

@@ -686,6 +686,7 @@ export function useCommonLogsColumns(
           if (!isDisplayableLogType(log.type)) return null
 
           const modelInfo = formatModelName(log)
+          if (!modelInfo.name) return null
           const requestPlugins = parseLogOther(log.other)?.request_plugins
 
           return (
@@ -727,6 +728,7 @@ export function useCommonLogsColumns(
             />
           )
         },
+        size: 100,
         meta: { label: t('Stream') },
       },
       {
@@ -793,6 +795,7 @@ export function useCommonLogsColumns(
             />
           )
         },
+        size: 125,
       },
 
       {
@@ -814,6 +817,7 @@ export function useCommonLogsColumns(
             />
           )
         },
+        size: 140,
       },
 
       {
