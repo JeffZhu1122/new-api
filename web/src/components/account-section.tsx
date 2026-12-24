@@ -76,7 +76,7 @@ export function AccountRow(props: {
 }) {
   return (
     <div className='flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3.5 sm:px-5'>
-      <div className='min-w-0 flex-1 basis-56 space-y-0.5'>
+      <div className='min-w-0 flex-1 basis-44 space-y-0.5'>
         <div className='flex flex-wrap items-center gap-x-2 gap-y-1'>
           <span className='text-sm font-medium'>{props.title}</span>
           {props.badges}

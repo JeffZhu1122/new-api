@@ -70,7 +70,7 @@ export function LogsFilterField(props: LogsFilterFieldProps) {
   return (
     <div
       className={cn(
-        'min-w-0 [&_[data-slot=select-trigger]]:w-full [&_[data-slot=select-trigger]]:text-sm [&_[data-slot=select-value]]:leading-5',
+        'min-w-0 [&_[data-slot=input-group]]:h-8 [&_[data-slot=select-trigger]]:w-full [&_[data-slot=select-trigger]]:text-sm [&_[data-slot=select-value]]:leading-5',
         props.wide && 'sm:col-span-2',
         props.className
       )}
@@ -138,6 +138,17 @@ export function LogsFilterToolbar<TData>(props: LogsFilterToolbarProps<TData>) {
       />
     </Button>
   ) : null
+
+  const tools = (
+    <>
+      {props.actionStart}
+      {props.actionEnd}
+      <DataTableViewOptions table={props.table} />
+    </>
+  )
+  // The tools share the row of the figures. Without figures they join the
+  // buttons above instead of taking a row of their own.
+  const hasStats = props.stats != null
 
   if (isMobile && props.mobilePinnedFilters != null) {
     return (
@@ -266,6 +277,7 @@ export function LogsFilterToolbar<TData>(props: LogsFilterToolbarProps<TData>) {
             {props.searchLoading && <Loader2 className='animate-spin' />}
             {t('Search')}
           </Button>
+          {!hasStats && tools}
         </div>
       </div>
 
@@ -275,14 +287,14 @@ export function LogsFilterToolbar<TData>(props: LogsFilterToolbarProps<TData>) {
         </div>
       )}
 
-      <div className='flex flex-wrap items-center gap-2'>
-        {props.stats}
-        <div className='ms-auto flex flex-wrap items-center justify-end gap-1.5'>
-          {props.actionStart}
-          {props.actionEnd}
-          <DataTableViewOptions table={props.table} />
+      {hasStats && (
+        <div className='flex flex-wrap items-center gap-2'>
+          {props.stats}
+          <div className='ms-auto flex flex-wrap items-center justify-end gap-1.5'>
+            {tools}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   )
 }

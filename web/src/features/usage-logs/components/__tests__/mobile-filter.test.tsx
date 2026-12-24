@@ -252,6 +252,36 @@ it('places the end action between Search and View on desktop', () => {
   expect(names.slice(-4)).toEqual(['Reset', 'Search', 'Export', 'View'])
 })
 
+it.each([
+  { stats: undefined, shared: true },
+  { stats: <span>Usage</span>, shared: false },
+])(
+  'keeps the desktop tools beside Search only without figures ($shared)',
+  ({ stats, shared }) => {
+    function DesktopFixture() {
+      const table = useReactTable({
+        data: [],
+        columns: [],
+        getCoreRowModel: getCoreRowModel(),
+      })
+      return (
+        <LogsFilterToolbar
+          table={table}
+          primaryFilters={null}
+          stats={stats}
+          hasActiveFilters={false}
+          onReset={() => {}}
+          onSearch={() => {}}
+        />
+      )
+    }
+    render(<DesktopFixture />)
+    const row = screen.getByRole('button', { name: 'Search' }).parentElement
+    const view = screen.getByRole('button', { name: 'View' })
+    expect(row?.contains(view)).toBe(shared)
+  }
+)
+
 it('collapses only date and statistics while keeping the right-hand quick actions visible', async () => {
   await renderMobileFilter()
   const user = userEvent.setup()

@@ -70,6 +70,9 @@ func TestUserOverviewDatabaseMatrix(t *testing.T) {
 			require.NoError(t, db.Create(&model.Task{TaskID: "older", UserId: owner, Status: model.TaskStatusSuccess, CreatedAt: start - 1, Data: []byte("{}")}).Error)
 			require.NoError(t, db.Create(&model.Task{TaskID: "foreign", UserId: other, Status: model.TaskStatusSuccess, CreatedAt: now, Data: []byte("{}")}).Error)
 			require.NoError(t, db.Create(&model.SubscriptionPlan{Id: 1, Title: "Pro"}).Error)
+			// Plans are cached by ID across databases and other tests.
+			model.InvalidateSubscriptionPlanCache(1)
+			t.Cleanup(func() { model.InvalidateSubscriptionPlanCache(1) })
 			require.NoError(t, db.Create(&[]model.UserSubscription{
 				{UserId: owner, PlanId: 1, AmountTotal: 100, AmountUsed: 40, Status: "active", EndTime: now + day, NextResetTime: now + hour},
 				{UserId: owner, PlanId: 1, Status: "active", EndTime: now - day},

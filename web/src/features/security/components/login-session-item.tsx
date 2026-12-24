@@ -43,7 +43,7 @@ export function LoginSessionItem({ session, onRevoke }: LoginSessionItemProps) {
       : 0
 
   return (
-    <div className='flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:px-5'>
+    <div className='flex items-center gap-3 px-4 py-3.5 sm:px-5'>
       <div className='bg-muted flex size-10 shrink-0 items-center justify-center rounded-lg'>
         <HugeiconsIcon icon={LaptopIcon} className='size-5' strokeWidth={2} />
       </div>
