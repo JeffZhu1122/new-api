@@ -38,6 +38,10 @@ import { getAssetLibraryConfig } from './api'
 import { AdminGroupsPanel } from './components/admin-groups-panel'
 import { GroupsPanel } from './components/groups-panel'
 
+// Same look as the tabs between pages (SectionTabs).
+const TAB_CLASS =
+  'h-full flex-none px-0.5 group-data-horizontal/tabs:after:bottom-0'
+
 export function AssetLibrary() {
   const { t } = useTranslation()
   const { status } = useStatus()
@@ -71,18 +75,10 @@ export function AssetLibrary() {
       <SectionPageLayout.Title>{t('Asset Library')}</SectionPageLayout.Title>
       <SectionPageLayout.Content>
         <div className='flex h-full min-h-0 flex-col gap-4'>
-          <div className='grid gap-3 rounded-lg border p-4 text-sm md:grid-cols-[1fr_auto]'>
-            <div className='min-w-0 space-y-1.5'>
-              <p className='font-medium'>
-                {t('Same API as Volcengine Ark assets')}
-              </p>
-              <p className='text-muted-foreground'>
-                {t(
-                  'Call the Ark asset actions with the same Action, Version and JSON body at this address, using your API key as Bearer token. Use an Active asset in Seedance requests as asset://<asset ID>.'
-                )}
-              </p>
-              <div className='flex min-w-0 items-center gap-1'>
-                <code className='bg-muted min-w-0 rounded px-1.5 py-0.5 font-mono text-xs break-all'>
+          <div className='space-y-1.5'>
+            <div className='flex flex-wrap items-center gap-x-6 gap-y-2'>
+              <div className='flex min-w-0 items-center gap-1 text-sm'>
+                <code className='bg-muted min-w-0 rounded-md px-2 py-1 font-mono text-xs break-all'>
                   {endpoint}
                 </code>
                 <CopyButton
@@ -92,23 +88,30 @@ export function AssetLibrary() {
                   aria-label={t('Copy API address')}
                 />
               </div>
+              {config && (
+                <div className='text-muted-foreground flex flex-wrap gap-x-4 text-xs tabular-nums'>
+                  <span>
+                    {t('Asset groups: {{used}} / {{limit}}', {
+                      used: config.group_count,
+                      limit: config.max_groups_per_user || '∞',
+                    })}
+                  </span>
+                  <span>
+                    {t('Assets: {{used}} / {{limit}}', {
+                      used: config.asset_count,
+                      limit: config.max_assets_per_user || '∞',
+                    })}
+                  </span>
+                </div>
+              )}
             </div>
-            {config && (
-              <div className='text-muted-foreground space-y-1 text-xs md:text-right'>
-                <p>
-                  {t('Asset groups: {{used}} / {{limit}}', {
-                    used: config.group_count,
-                    limit: config.max_groups_per_user || '∞',
-                  })}
-                </p>
-                <p>
-                  {t('Assets: {{used}} / {{limit}}', {
-                    used: config.asset_count,
-                    limit: config.max_assets_per_user || '∞',
-                  })}
-                </p>
-              </div>
-            )}
+            <p className='text-muted-foreground max-w-4xl text-xs text-pretty'>
+              {t('Same API as Volcengine Ark assets')}
+              {' · '}
+              {t(
+                'Call the Ark asset actions with the same Action, Version and JSON body at this address, using your API key as Bearer token. Use an Active asset in Seedance requests as asset://<asset ID>.'
+              )}
+            </p>
           </div>
           {config && !config.allowed && !canViewAll && (
             <EmptyState
@@ -123,19 +126,24 @@ export function AssetLibrary() {
               onValueChange={setTab}
               className='flex min-h-0 flex-1 flex-col gap-3'
             >
-              <TabsList className='max-w-full flex-wrap justify-start group-data-horizontal/tabs:h-auto'>
+              <TabsList
+                variant='line'
+                className='no-scrollbar w-full justify-start gap-4 overflow-x-auto border-b p-0 group-data-horizontal/tabs:h-9'
+              >
                 {config.allowed && (
                   <>
-                    <TabsTrigger value='AIGC'>
+                    <TabsTrigger value='AIGC' className={TAB_CLASS}>
                       {t('Virtual avatars')}
                     </TabsTrigger>
-                    <TabsTrigger value='LivenessFace'>
+                    <TabsTrigger value='LivenessFace' className={TAB_CLASS}>
                       {t('Real people')}
                     </TabsTrigger>
                   </>
                 )}
                 {canViewAll && (
-                  <TabsTrigger value='all'>{t('All users')}</TabsTrigger>
+                  <TabsTrigger value='all' className={TAB_CLASS}>
+                    {t('All users')}
+                  </TabsTrigger>
                 )}
               </TabsList>
               {config.allowed && (

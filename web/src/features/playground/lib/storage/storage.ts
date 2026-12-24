@@ -353,6 +353,28 @@ export function saveParameterEnabled(
 }
 
 /**
+ * Whether the parameter panel stays open beside the conversation. It does
+ * until the user closes it.
+ */
+export function loadParametersOpen(): boolean {
+  try {
+    return (
+      unwrapStoredValue(readStoredValue(STORAGE_KEYS.PARAMETERS_OPEN)) !== false
+    )
+  } catch {
+    return true
+  }
+}
+
+export function saveParametersOpen(open: boolean): void {
+  try {
+    writeStoredValue(STORAGE_KEYS.PARAMETERS_OPEN, open)
+  } catch {
+    // The choice simply is not remembered.
+  }
+}
+
+/**
  * Load messages from localStorage
  */
 export function loadMessages(): Message[] | null {

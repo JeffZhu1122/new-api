@@ -70,6 +70,7 @@ export const STORAGE_KEYS = {
   CONFIG: 'playground_config',
   MESSAGES: 'playground_messages',
   PARAMETER_ENABLED: 'playground_parameter_enabled',
+  PARAMETERS_OPEN: 'playground_parameters_open',
 } as const
 
 // Error messages

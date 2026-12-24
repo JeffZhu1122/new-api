@@ -44,7 +44,7 @@ import {
   getSearchActionNotice,
 } from '../../lib'
 import type { ParameterEnabled, PlaygroundConfig } from '../../types'
-import { PlaygroundParameterPanel } from './playground-parameter-panel'
+import { PlaygroundParameterButton } from './playground-parameter-panel'
 
 type PlaygroundInputToolsProps = {
   config: PlaygroundConfig
@@ -60,6 +60,8 @@ type PlaygroundInputToolsProps = {
     value: boolean
   ) => void
   parameterEnabled: ParameterEnabled
+  /** The panel beside the conversation, where there is room for one. */
+  parameterPanel?: { open: boolean; onOpenChange: (open: boolean) => void }
 }
 
 export function PlaygroundInputTools({
@@ -70,6 +72,7 @@ export function PlaygroundInputTools({
   onConfigChange,
   onParameterEnabledChange,
   parameterEnabled,
+  parameterPanel,
 }: PlaygroundInputToolsProps) {
   const { t } = useTranslation()
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false)
@@ -149,7 +152,8 @@ export function PlaygroundInputTools({
           </TooltipContent>
         </Tooltip>
 
-        <PlaygroundParameterPanel
+        <PlaygroundParameterButton
+          panel={parameterPanel}
           config={config}
           disabled={disabled}
           onConfigChange={onConfigChange}
