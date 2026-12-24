@@ -156,7 +156,7 @@ async function renderPage(path = '/security') {
 }
 
 describe('security page migration', () => {
-  it('places account management on the left and verification and privacy on the right', async () => {
+  it('gives every part of account security its own named section', async () => {
     await renderPage()
     const login = await screen.findByRole('region', {
       name: 'Login & Authentication',
@@ -167,36 +167,24 @@ describe('security page migration', () => {
         .map((region) => within(region).getAllByRole('heading')[0].textContent)
     ).toEqual([
       'Login & Authentication',
-      'Sessions & Access',
-      'Account Actions',
+      'Account Bindings',
+      'Login sessions',
+      'Access tokens',
       'Privacy',
+      'Account Actions',
     ])
     expect(
       within(login).getByRole('button', { name: 'Change Password' })
     ).toBeVisible()
-    expect(within(login).getByText('Account Bindings')).toBeVisible()
-    const verification = screen.getByRole('complementary', {
-      name: 'Security verification',
-    })
-    expect(await within(verification).findByText('Passkey Login')).toBeVisible()
+    expect(within(login).getByText('Passkey Login')).toBeVisible()
+    expect(within(login).getByText('Two-Factor Authentication')).toBeVisible()
+    expect(await screen.findByRole('button', { name: 'Enable' })).toBeVisible()
+    expect(await screen.findByText('No active login sessions')).toBeVisible()
     expect(
-      await within(verification).findByText('Two-Factor Authentication')
-    ).toBeVisible()
-    expect(
-      within(verification).getByRole('switch', { name: 'Record IP Address' })
-    ).toBeVisible()
-    expect(verification).toHaveClass('xl:sticky', 'xl:top-0')
-    expect(verification.parentElement).toHaveClass(
-      'grid',
-      'xl:grid-cols-[minmax(0,1fr)_minmax(360px,0.46fr)]'
-    )
-    const access = screen.getByRole('region', { name: 'Sessions & Access' })
-    expect(within(access).getByText('Access tokens')).toBeVisible()
-    expect(
-      await within(access).findByText('No active login sessions')
-    ).toBeVisible()
-    expect(
-      screen.getByRole('switch', { name: 'Record IP Address' })
+      within(screen.getByRole('region', { name: 'Privacy' })).getByRole(
+        'switch',
+        { name: 'Record IP Address' }
+      )
     ).toBeVisible()
     expect(
       within(screen.getByRole('region', { name: 'Account Actions' })).getByRole(
@@ -206,19 +194,13 @@ describe('security page migration', () => {
     ).toBeVisible()
   })
 
-  it('built-in and custom bindings share one compact responsive grid', async () => {
+  it('built-in and custom bindings share one list', async () => {
     await renderPage()
     const bindings = await screen.findByRole('list', {
       name: 'Account Bindings',
     })
     expect(within(bindings).getAllByRole('listitem')).toHaveLength(5)
     expect(within(bindings).getByText('Gitea')).toBeVisible()
-    expect(bindings).toHaveClass(
-      'grid-cols-1',
-      'sm:grid-cols-2',
-      'lg:grid-cols-3',
-      'gap-2'
-    )
     expect(screen.queryByText('Custom OAuth')).not.toBeInTheDocument()
   })
 

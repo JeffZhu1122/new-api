@@ -16,16 +16,15 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Share2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { CopyButton } from '@/components/copy-button'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
-import { IconBadge } from '@/components/ui/icon-badge'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
-import { formatQuota } from '@/lib/format'
+import { TitledCard } from '@/components/ui/titled-card'
+import { toIntlLocale } from '@/i18n/languages'
+import { formatNumber, formatQuota } from '@/lib/format'
 
 import type { UserWalletData } from '../types'
 
@@ -44,93 +43,69 @@ export function AffiliateRewardsCard({
   complianceConfirmed = true,
   loading,
 }: AffiliateRewardsCardProps) {
-  const { t } = useTranslation()
-  if (loading) {
-    return (
-      <Card data-card-hover='false' className='bg-muted/20 py-0'>
-        <CardContent className='grid gap-4 p-3 sm:p-4 lg:grid-cols-[minmax(220px,1fr)_minmax(220px,0.72fr)_minmax(320px,1.15fr)] lg:items-center'>
-          <div>
-            <Skeleton className='h-5 w-32' />
-            <Skeleton className='mt-2 h-4 w-48' />
-          </div>
-          <Skeleton className='h-14 rounded-lg' />
-          <Skeleton className='h-10 rounded-lg' />
-        </CardContent>
-      </Card>
-    )
-  }
-
-  const hasRewards = (user?.aff_quota ?? 0) > 0
+  const { t, i18n } = useTranslation()
+  const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
+  const figures = [
+    [t('Pending'), formatQuota(user?.aff_quota ?? 0)],
+    [t('Total Earned'), formatQuota(user?.aff_history_quota ?? 0)],
+    [t('Invites'), formatNumber(user?.aff_count ?? 0, locale)],
+  ]
 
   return (
-    <Card data-card-hover='false' className='bg-muted/20 py-0'>
-      <CardContent className='grid gap-3 p-3 sm:gap-4 sm:p-4 lg:grid-cols-[minmax(200px,1fr)_minmax(180px,0.65fr)_minmax(280px,1fr)] lg:items-center'>
-        <div className='flex min-w-0 items-center gap-2.5'>
-          <IconBadge tone='chart-3'>
-            <Share2 />
-          </IconBadge>
-          <div className='min-w-0'>
-            <h3 className='truncate text-sm font-semibold'>
-              {t('Referral Program')}
-            </h3>
-            <p className='text-muted-foreground line-clamp-1 text-xs'>
-              {t(
-                'Earn rewards when users join through your referral link. Transfer accumulated rewards to your balance anytime.'
-              )}
-            </p>
+    <TitledCard title={t('Referral Program')} contentClassName='space-y-4'>
+      <p className='text-muted-foreground text-xs text-pretty'>
+        {t(
+          'Earn rewards when users join through your referral link. Transfer accumulated rewards to your balance anytime.'
+        )}
+      </p>
+      {loading ? (
+        <Skeleton className='h-20 w-full' />
+      ) : (
+        <>
+          <dl className='grid grid-cols-3 gap-3'>
+            {figures.map(([label, value]) => (
+              <div key={label} className='min-w-0'>
+                <dt className='text-muted-foreground truncate text-xs'>
+                  {label}
+                </dt>
+                <dd className='truncate text-sm font-semibold tabular-nums'>
+                  {value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <div className='flex items-center gap-2'>
+            <Input
+              value={affiliateLink}
+              readOnly
+              aria-label={t('Referral Program')}
+              className='min-w-0 flex-1 font-mono text-xs'
+            />
+            <CopyButton
+              value={affiliateLink}
+              variant='outline'
+              tooltip={t('Copy referral link')}
+              aria-label={t('Copy referral link')}
+            />
           </div>
-        </div>
-
-        <div className='grid grid-cols-3 gap-1.5 text-center'>
-          {[
-            [t('Pending'), formatQuota(user?.aff_quota ?? 0)],
-            [t('Total Earned'), formatQuota(user?.aff_history_quota ?? 0)],
-            [t('Invites'), String(user?.aff_count ?? 0)],
-          ].map(([label, value]) => (
-            <div key={label}>
-              <div className='text-muted-foreground truncate text-[10px] font-medium tracking-wider uppercase'>
-                {label}
-              </div>
-              <div className='mt-0.5 truncate text-sm font-semibold tabular-nums'>
-                {value}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className='flex items-center gap-2'>
-          <Input
-            value={affiliateLink}
-            readOnly
-            className='border-muted bg-background/70 h-9 min-w-0 flex-1 font-mono text-xs'
-          />
-          <CopyButton
-            value={affiliateLink}
-            variant='outline'
-            className='bg-background size-9 shrink-0'
-            iconClassName='size-4'
-            tooltip={t('Copy referral link')}
-            aria-label={t('Copy referral link')}
-          />
-          {hasRewards && (
-            <Button
-              onClick={onTransfer}
-              disabled={!complianceConfirmed}
-              className='h-9 shrink-0 px-3'
-              size='sm'
-            >
-              {t('Transfer to Balance')}
-            </Button>
+        </>
+      )}
+      {(user?.aff_quota ?? 0) > 0 && (
+        <Button
+          onClick={onTransfer}
+          disabled={!complianceConfirmed}
+          className='w-full'
+        >
+          {t('Transfer to Balance')}
+        </Button>
+      )}
+      {!complianceConfirmed && (
+        <p className='text-muted-foreground text-xs'>
+          {t(
+            'Referral reward transfer is disabled until the administrator confirms compliance terms.'
           )}
-        </div>
-        {!complianceConfirmed ? (
-          <p className='text-muted-foreground text-xs lg:col-span-3'>
-            {t(
-              'Referral reward transfer is disabled until the administrator confirms compliance terms.'
-            )}
-          </p>
-        ) : null}
-      </CardContent>
-    </Card>
+        </p>
+      )}
+    </TitledCard>
   )
 }

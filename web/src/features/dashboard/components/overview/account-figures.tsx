@@ -21,6 +21,7 @@ import { ArrowDown, ArrowUp } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
+import { Figure } from '@/components/ui/figure'
 import { CheckinButton } from '@/features/profile/components/checkin-button'
 import { useSelfBalance } from '@/hooks/use-self-balance'
 import { toIntlLocale } from '@/i18n/languages'
@@ -39,7 +40,6 @@ import {
   type OverviewPeriod,
 } from '../../lib/overview'
 import type { UserOverview } from '../../types'
-import { Figure } from '../ui/figure'
 
 /** Balance and what the period used, each figure beside the last period. */
 export function AccountFigures(props: {

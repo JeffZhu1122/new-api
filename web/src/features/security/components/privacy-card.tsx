@@ -22,10 +22,9 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { AccountRow } from '@/components/account-section'
 import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
-import { TitledCard } from '@/components/ui/titled-card'
 import { updateUserSettings } from '@/features/profile/api'
 import { parseUserSettings } from '@/features/profile/lib/format'
 import type { UserProfile } from '@/features/profile/types'
@@ -64,30 +63,28 @@ export function PrivacyCard(props: PrivacyCardProps) {
   })
 
   return (
-    <TitledCard
-      title={t('Record IP Address')}
+    <AccountRow
+      title={
+        <label htmlFor='security-record-ip'>{t('Record IP Address')}</label>
+      }
       description={t('Log IP address for usage and error logs')}
-      disableHoverEffect
     >
-      <div className='flex items-center justify-between gap-4'>
-        <Label htmlFor='security-record-ip'>{t('Record IP Address')}</Label>
-        <Switch
-          id='security-record-ip'
-          checked={recordIpLog}
-          onCheckedChange={setRecordIpLog}
-          disabled={save.isPending}
-        />
-      </div>
-      <div className='mt-4 flex justify-end'>
-        <Button
-          type='button'
-          onClick={() => save.mutate()}
-          disabled={save.isPending}
-        >
-          {save.isPending && <Loader2 className='size-4 animate-spin' />}
-          {save.isPending ? t('Saving...') : t('Save Settings')}
-        </Button>
-      </div>
-    </TitledCard>
+      <Switch
+        id='security-record-ip'
+        checked={recordIpLog}
+        onCheckedChange={setRecordIpLog}
+        disabled={save.isPending}
+      />
+      <Button
+        type='button'
+        size='sm'
+        variant='outline'
+        onClick={() => save.mutate()}
+        disabled={save.isPending}
+      >
+        {save.isPending && <Loader2 className='size-4 animate-spin' />}
+        {save.isPending ? t('Saving...') : t('Save Settings')}
+      </Button>
+    </AccountRow>
   )
 }

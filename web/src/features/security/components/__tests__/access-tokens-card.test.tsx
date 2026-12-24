@@ -293,7 +293,7 @@ describe('access tokens card', () => {
       screen.queryByRole('button', { name: /Regenerate|Generate/ })
     ).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Revoke' })).toBeVisible()
-    const [, legacyRecords] = screen.getAllByRole('button', {
+    const [legacyRecords] = screen.getAllByRole('button', {
       name: 'Access records',
     })
     await userEvent.click(legacyRecords)

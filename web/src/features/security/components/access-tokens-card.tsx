@@ -20,20 +20,13 @@ import { KeyRound, Plus } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { AccountPanel, AccountSection } from '@/components/account-section'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { EmptyState } from '@/components/empty-state'
 import { ErrorState } from '@/components/error-state'
 import { LoadingState } from '@/components/loading-state'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
 import {
   Sheet,
@@ -205,15 +198,23 @@ export function AccessTokensCard() {
 
   return (
     <>
-      <Card data-card-hover='false'>
-        <CardHeader>
-          <CardTitle>{t('Access tokens')}</CardTitle>
-          <CardDescription>
-            {t(
-              'Use access tokens to call the dashboard API from scripts. Each token only has the permissions you select.'
+      <AccountSection
+        id='security-access-tokens'
+        title={t('Access tokens')}
+        description={t(
+          'Use access tokens to call the dashboard API from scripts. Each token only has the permissions you select.'
+        )}
+      >
+        <AccountPanel>
+          <div className='px-4 py-2 sm:px-5'>{content}</div>
+          <div className='flex flex-wrap items-center justify-end gap-2 px-4 py-3 sm:px-5'>
+            {atLimit && catalog && (
+              <p className='text-muted-foreground me-auto text-xs'>
+                {t('You can create up to {{count}} access tokens', {
+                  count: catalog.max_tokens,
+                })}
+              </p>
             )}
-          </CardDescription>
-          <CardAction className='flex flex-wrap justify-end gap-2'>
             <Button size='sm' variant='outline' onClick={() => setRecords({})}>
               {t('Access records')}
             </Button>
@@ -225,19 +226,9 @@ export function AccessTokensCard() {
               <Plus data-icon='inline-start' />
               {t('Create access token')}
             </Button>
-          </CardAction>
-        </CardHeader>
-        <CardContent className='space-y-2'>
-          {atLimit && catalog && (
-            <p className='text-muted-foreground text-xs'>
-              {t('You can create up to {{count}} access tokens', {
-                count: catalog.max_tokens,
-              })}
-            </p>
-          )}
-          {content}
-        </CardContent>
-      </Card>
+          </div>
+        </AccountPanel>
+      </AccountSection>
       {catalog && (
         <AccessTokenCreateDialog
           open={createOpen}

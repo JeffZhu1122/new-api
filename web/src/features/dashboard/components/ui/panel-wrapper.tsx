@@ -20,6 +20,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Skeleton } from '@/components/ui/skeleton'
+import { TitledCard } from '@/components/ui/titled-card'
 import { cn } from '@/lib/utils'
 
 interface PanelWrapperProps {
@@ -35,81 +36,46 @@ interface PanelWrapperProps {
   children?: ReactNode
 }
 
-function PanelHeader(props: {
-  title: ReactNode
-  description?: ReactNode
-  actions?: ReactNode
-}) {
-  const heading = (
-    <div className='flex flex-col gap-0.5'>
-      <div className='text-sm font-semibold'>{props.title}</div>
-      {props.description != null && (
-        <div className='text-muted-foreground text-xs'>{props.description}</div>
-      )}
-    </div>
-  )
-
-  return (
-    <div className='flex min-h-13 flex-col justify-center border-b px-4 py-2.5 sm:px-5'>
-      {props.actions != null ? (
-        <div className='flex flex-wrap items-center justify-between gap-2'>
-          {heading}
-          {props.actions}
-        </div>
-      ) : (
-        heading
-      )}
-    </div>
-  )
-}
-
+/** A titled panel that also knows how to look while loading and when empty. */
 export function PanelWrapper(props: PanelWrapperProps) {
   const { t } = useTranslation()
-  const resolvedEmptyMessage = props.emptyMessage ?? t('No data available')
   const height = props.height ?? 'h-64'
-  const frameClassName = cn(
-    'brand-surface overflow-hidden rounded-2xl',
-    props.className
-  )
+  const frame = {
+    title: props.title,
+    description: props.description,
+    className: props.className,
+  }
 
   if (props.loading) {
     return (
-      <div className={frameClassName}>
-        <PanelHeader title={props.title} description={props.description} />
-        <div className={cn('p-4 sm:p-5', props.contentClassName)}>
-          <Skeleton className={`w-full ${height}`} />
-        </div>
-      </div>
+      <TitledCard {...frame} contentClassName={props.contentClassName}>
+        <Skeleton className={cn('w-full', height)} />
+      </TitledCard>
     )
   }
 
   if (props.empty) {
     return (
-      <div className={frameClassName}>
-        <PanelHeader title={props.title} description={props.description} />
-        <div
-          className={cn(
-            'text-muted-foreground flex items-center justify-center px-4 text-sm',
-            height,
-            props.contentClassName
-          )}
-        >
-          {resolvedEmptyMessage}
-        </div>
-      </div>
+      <TitledCard
+        {...frame}
+        contentClassName={cn(
+          'text-muted-foreground flex items-center justify-center py-0 text-sm sm:py-0',
+          height,
+          props.contentClassName
+        )}
+      >
+        {props.emptyMessage ?? t('No data available')}
+      </TitledCard>
     )
   }
 
   return (
-    <div className={frameClassName}>
-      <PanelHeader
-        title={props.title}
-        description={props.description}
-        actions={props.headerActions}
-      />
-      <div className={cn('p-4 sm:p-5', props.contentClassName)}>
-        {props.children}
-      </div>
-    </div>
+    <TitledCard
+      {...frame}
+      action={props.headerActions}
+      contentClassName={props.contentClassName}
+    >
+      {props.children}
+    </TitledCard>
   )
 }

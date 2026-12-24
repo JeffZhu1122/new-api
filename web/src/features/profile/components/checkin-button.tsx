@@ -37,6 +37,7 @@ import { checkinStatusQueryOptions } from '../lib/checkin'
 export function CheckinButton(props: {
   variant?: 'default' | 'outline'
   className?: string
+  onCheckedIn?: () => void
 }) {
   const { t } = useTranslation()
   const { status } = useStatus()
@@ -69,6 +70,7 @@ export function CheckinButton(props: {
         setVerifying(false)
         void queryClient.invalidateQueries({ queryKey: ['checkin-status'] })
         void queryClient.invalidateQueries({ queryKey: SELF_BALANCE_QUERY_KEY })
+        props.onCheckedIn?.()
         return
       }
       if (needsTurnstile(res.message)) {

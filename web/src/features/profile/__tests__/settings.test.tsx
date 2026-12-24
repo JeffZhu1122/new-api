@@ -16,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -23,6 +24,7 @@ import { api } from '@/lib/api'
 import { ROLE } from '@/lib/roles'
 
 import { updateUserSettings } from '../api'
+import { SidebarModulesCard } from '../components/sidebar-modules-card'
 import { NotificationTab } from '../components/tabs/notification-tab'
 import type { UserProfile } from '../types'
 
@@ -341,5 +343,44 @@ describe('notifications a user receives', () => {
     )
     await save(onUpdate)
     expect(sentBody(put)).toMatchObject({ channel_notify_enabled: true })
+  })
+})
+
+it('showing one entry of a menu section hidden as a whole leaves its other entries hidden', async () => {
+  vi.spyOn(api, 'get').mockResolvedValue({
+    data: {
+      success: true,
+      data: {
+        ...profile,
+        sidebar_modules: JSON.stringify({ console: { enabled: false } }),
+      },
+    },
+  })
+  const put = vi
+    .spyOn(api, 'put')
+    .mockResolvedValue({ data: { success: true } })
+  const client = new QueryClient()
+  client.setQueryData(['status'], {})
+  render(
+    <QueryClientProvider client={client}>
+      <SidebarModulesCard />
+    </QueryClientProvider>
+  )
+  const keys = screen.getByRole('switch', { name: 'API Keys' })
+  await waitFor(() => expect(keys).not.toBeChecked())
+  expect(screen.getByRole('switch', { name: 'Wallet' })).toBeChecked()
+  fireEvent.click(keys)
+  expect(keys).toBeChecked()
+  expect(screen.getByRole('switch', { name: 'Audit Logs' })).not.toBeChecked()
+  fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
+  await waitFor(() => expect(put).toHaveBeenCalled())
+  const { sidebar_modules: saved } = sentBody(put) as {
+    sidebar_modules: string
+  }
+  expect(JSON.parse(saved).console).toMatchObject({
+    enabled: true,
+    token: true,
+    log: false,
+    audit: false,
   })
 })

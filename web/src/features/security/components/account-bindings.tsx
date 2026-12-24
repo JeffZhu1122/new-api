@@ -317,10 +317,7 @@ export function AccountBindings({ profile, onUpdate }: AccountBindingsProps) {
 
   return (
     <>
-      <ul
-        aria-label={t('Account Bindings')}
-        className='grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3'
-      >
+      <ul aria-label={t('Account Bindings')} className='divide-y'>
         {bindings.map((binding) => {
           let actionLabel = t('Bind')
           if (binding.isBound && binding.id === 'email') {
@@ -332,9 +329,9 @@ export function AccountBindings({ profile, onUpdate }: AccountBindingsProps) {
           return (
             <li
               key={binding.id}
-              className='flex min-w-0 items-center justify-between gap-2 rounded-lg border px-2.5 py-2'
+              className='flex min-w-0 items-center justify-between gap-3 px-4 py-3 sm:px-5'
             >
-              <div className='flex min-w-0 items-center gap-2'>
+              <div className='flex min-w-0 items-center gap-3'>
                 <div className='bg-muted shrink-0 rounded-md p-1.5'>
                   <binding.icon className='h-4 w-4' />
                 </div>
@@ -379,9 +376,9 @@ export function AccountBindings({ profile, onUpdate }: AccountBindingsProps) {
           return (
             <li
               key={provider.id}
-              className='flex min-w-0 items-center justify-between gap-2 rounded-lg border px-2.5 py-2'
+              className='flex min-w-0 items-center justify-between gap-3 px-4 py-3 sm:px-5'
             >
-              <div className='flex min-w-0 items-center gap-2'>
+              <div className='flex min-w-0 items-center gap-3'>
                 <div className='bg-muted shrink-0 rounded-md p-1.5'>
                   <Link2 className='h-4 w-4' />
                 </div>

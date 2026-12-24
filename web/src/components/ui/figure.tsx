@@ -36,7 +36,11 @@ export function Figure(props: {
       >
         {props.value ?? <Skeleton className='h-7 w-24 sm:h-8' />}
       </div>
-      <div className='text-muted-foreground min-h-4 text-xs'>{props.note}</div>
+      {'note' in props && (
+        <div className='text-muted-foreground min-h-4 text-xs'>
+          {props.note}
+        </div>
+      )}
     </div>
   )
 }

@@ -24,15 +24,8 @@ import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { AccountPanel, AccountSection } from '@/components/account-section'
 import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
 import {
   Empty,
   EmptyDescription,
@@ -40,7 +33,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@/components/ui/empty'
-import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   getLoginSessions,
@@ -122,9 +114,9 @@ export function LoginSessionsCard() {
   let sessionsContent: ReactNode
   if (sessionsQuery.isLoading) {
     sessionsContent = (
-      <div className='flex flex-col gap-3'>
-        <Skeleton className='h-20 w-full' />
-        <Skeleton className='h-20 w-full' />
+      <div className='flex flex-col gap-3 p-4 sm:p-5'>
+        <Skeleton className='h-14 w-full' />
+        <Skeleton className='h-14 w-full' />
       </div>
     )
   } else if (sessionsQuery.isError) {
@@ -161,12 +153,13 @@ export function LoginSessionsCard() {
     )
   } else {
     sessionsContent = (
-      <div className='flex flex-col'>
-        {sessions.map((session, index) => (
-          <div key={session.sid}>
-            {index > 0 && <Separator />}
-            <LoginSessionItem session={session} onRevoke={setRevokeTarget} />
-          </div>
+      <div className='divide-y'>
+        {sessions.map((session) => (
+          <LoginSessionItem
+            key={session.sid}
+            session={session}
+            onRevoke={setRevokeTarget}
+          />
         ))}
       </div>
     )
@@ -174,13 +167,16 @@ export function LoginSessionsCard() {
 
   return (
     <>
-      <Card data-card-hover='false'>
-        <CardHeader>
-          <CardTitle>{t('Login sessions')}</CardTitle>
-          <CardDescription>
-            {t('Review and sign out devices currently using your account.')}
-          </CardDescription>
-          <CardAction>
+      <AccountSection
+        id='security-sessions'
+        title={t('Login sessions')}
+        description={t(
+          'Review and sign out devices currently using your account.'
+        )}
+      >
+        <AccountPanel>
+          {sessionsContent}
+          <div className='flex justify-end px-4 py-3 sm:px-5'>
             <Button
               type='button'
               variant='outline'
@@ -195,10 +191,9 @@ export function LoginSessionsCard() {
               />
               {t('Sign out other sessions')}
             </Button>
-          </CardAction>
-        </CardHeader>
-        <CardContent>{sessionsContent}</CardContent>
-      </Card>
+          </div>
+        </AccountPanel>
+      </AccountSection>
 
       <LoginSessionDialogs
         revokeTarget={revokeTarget}

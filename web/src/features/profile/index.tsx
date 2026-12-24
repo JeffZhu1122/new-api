@@ -18,20 +18,17 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useTranslation } from 'react-i18next'
 
+import { AccountPanel, AccountSection } from '@/components/account-section'
 import { SectionPageLayout, SectionTabs } from '@/components/layout'
-import {
-  CardStaggerContainer,
-  CardStaggerItem,
-} from '@/components/page-transition'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useSettingsTabs } from '@/hooks/use-section-tabs'
 import { useStatus } from '@/hooks/use-status'
 import { useAuthStore } from '@/stores/auth-store'
 
-import { CheckinCalendarCard } from './components/checkin-calendar-card'
 import { LanguagePreferencesCard } from './components/language-preferences-card'
 import { ProfileHeader } from './components/profile-header'
-import { ProfileSettingsCard } from './components/profile-settings-card'
 import { SidebarModulesCard } from './components/sidebar-modules-card'
+import { NotificationTab } from './components/tabs/notification-tab'
 import { useProfile } from './hooks'
 
 export function Profile() {
@@ -41,16 +38,6 @@ export function Profile() {
   const { status } = useStatus()
   const permissions = useAuthStore((s) => s.auth.user?.permissions)
 
-  const checkinEnabled = status?.checkin_enabled === true
-  const turnstileEnabled = !!(
-    status?.turnstile_check && status?.turnstile_site_key
-  )
-  const turnstileSiteKey = status?.turnstile_site_key || ''
-  const canConfigureSidebar = permissions?.sidebar_settings !== false
-  // Older cached status payloads lack these fields; the site default is on.
-  const quotaRemindEnabled = status?.quota_remind_enabled !== false
-  const quotaRemindThreshold = status?.quota_remind_threshold ?? 0
-
   return (
     <SectionPageLayout>
       <SectionPageLayout.Title>{t('Settings')}</SectionPageLayout.Title>
@@ -58,40 +45,46 @@ export function Profile() {
         <SectionTabs tabs={tabs} label={t('Settings')} />
       </SectionPageLayout.Tabs>
       <SectionPageLayout.Content>
-        <CardStaggerContainer className='mx-auto flex w-full max-w-7xl flex-col gap-4 sm:gap-6'>
-          <CardStaggerItem>
-            <ProfileHeader profile={profile} loading={loading} />
-          </CardStaggerItem>
+        <div className='space-y-8'>
+          <AccountSection id='profile-account' title={t('Account')}>
+            <AccountPanel>
+              <ProfileHeader profile={profile} loading={loading} />
+              <LanguagePreferencesCard
+                profile={profile}
+                onProfileUpdate={refreshProfile}
+              />
+            </AccountPanel>
+          </AccountSection>
 
-          <CardStaggerItem>
-            <div className='grid gap-4 sm:gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(360px,0.46fr)] xl:items-start'>
-              <div className='space-y-4 sm:space-y-6'>
-                <ProfileSettingsCard
+          <AccountSection id='profile-notifications' title={t('Notifications')}>
+            <AccountPanel className='p-4 sm:p-5'>
+              {loading ? (
+                <Skeleton className='h-64 w-full' />
+              ) : (
+                <NotificationTab
                   profile={profile}
-                  loading={loading}
-                  onProfileUpdate={refreshProfile}
-                  quotaRemindEnabled={quotaRemindEnabled}
-                  quotaRemindThreshold={quotaRemindThreshold}
+                  onUpdate={refreshProfile}
+                  // Older cached status payloads lack these fields; the site
+                  // default is on.
+                  quotaRemindEnabled={status?.quota_remind_enabled !== false}
+                  quotaRemindThreshold={status?.quota_remind_threshold ?? 0}
                 />
-                <LanguagePreferencesCard
-                  profile={profile}
-                  onProfileUpdate={refreshProfile}
-                />
-              </div>
+              )}
+            </AccountPanel>
+          </AccountSection>
 
-              <div className='space-y-4 sm:space-y-6 xl:sticky xl:top-6'>
-                {checkinEnabled && (
-                  <CheckinCalendarCard
-                    checkinEnabled={checkinEnabled}
-                    turnstileEnabled={turnstileEnabled}
-                    turnstileSiteKey={turnstileSiteKey}
-                  />
-                )}
-                {canConfigureSidebar && <SidebarModulesCard />}
-              </div>
-            </div>
-          </CardStaggerItem>
-        </CardStaggerContainer>
+          {permissions?.sidebar_settings !== false && (
+            <AccountSection
+              id='profile-sidebar'
+              title={t('Sidebar')}
+              description={t('Customize sidebar display content')}
+            >
+              <AccountPanel>
+                <SidebarModulesCard />
+              </AccountPanel>
+            </AccountSection>
+          )}
+        </div>
       </SectionPageLayout.Content>
     </SectionPageLayout>
   )

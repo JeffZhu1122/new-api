@@ -19,6 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { Figure } from '@/components/ui/figure'
 import { getUserQuotaDates } from '@/features/dashboard/api'
 import {
   buildQueryParams,
@@ -34,8 +35,6 @@ import { toIntlLocale } from '@/i18n/languages'
 import { formatCompactNumber, formatNumber, formatQuota } from '@/lib/format'
 import { computeTimeRange } from '@/lib/time'
 import { useAuthStore } from '@/stores/auth-store'
-
-import { Figure } from '../ui/figure'
 
 interface LogStatCardsProps {
   filters?: DashboardFilters

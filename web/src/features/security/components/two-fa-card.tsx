@@ -16,19 +16,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Shield, AlertTriangle, RefreshCw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { AccountRow } from '@/components/account-section'
 import { StatusBadge } from '@/components/status-badge'
 import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
-import { IconBadge } from '@/components/ui/icon-badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { SecureVerificationDialog } from '@/features/auth/secure-verification'
 import { useDialogs } from '@/hooks/use-dialog'
@@ -57,124 +49,79 @@ export function TwoFACard({ loading: pageLoading }: TwoFACardProps) {
 
   if (pageLoading || loading) {
     return (
-      <Card data-card-hover='false' className='gap-0 overflow-hidden py-0'>
-        <CardHeader className='p-3 sm:p-5'>
-          <Skeleton className='h-6 w-48' />
-          <Skeleton className='mt-2 h-4 w-64' />
-        </CardHeader>
-        <CardContent className='p-3 sm:p-5'>
-          <Skeleton className='h-20 w-full' />
-        </CardContent>
-      </Card>
+      <AccountRow
+        title={t('Two-Factor Authentication')}
+        description={<Skeleton className='mt-1 h-4 w-48' />}
+      />
     )
   }
 
   if (error) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('Two-Factor Authentication')}</CardTitle>
-        </CardHeader>
-        <CardContent className='space-y-3'>
-          <p role='alert'>{t(error)}</p>
-          <Button onClick={() => void refetch()}>{t('Retry')}</Button>
-        </CardContent>
-      </Card>
+      <AccountRow
+        title={t('Two-Factor Authentication')}
+        description={<span role='alert'>{t(error)}</span>}
+      >
+        <Button size='sm' variant='outline' onClick={() => void refetch()}>
+          {t('Retry')}
+        </Button>
+      </AccountRow>
     )
   }
 
   return (
     <>
-      <Card data-card-hover='false' className='gap-0 overflow-hidden py-0'>
-        <CardHeader className='p-3 sm:p-5'>
-          <CardTitle className='text-lg tracking-tight sm:text-xl'>
-            {t('Two-Factor Authentication')}
-          </CardTitle>
-          <CardDescription className='text-xs sm:text-sm'>
-            {t('Add an extra layer of security to your account')}
-          </CardDescription>
-        </CardHeader>
-
-        <CardContent className='p-3 sm:p-5'>
-          <div className='space-y-6'>
-            {/* Status Section */}
-            <div className='flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between xl:flex-col 2xl:flex-row'>
-              <div className='flex items-start gap-4'>
-                <IconBadge tone='success' size='sm'>
-                  <Shield />
-                </IconBadge>
-                <div className='space-y-1'>
-                  <div className='flex items-center gap-2'>
-                    <p className='font-medium'>{t('Two-Step Verification')}</p>
-                    {status.enabled ? (
-                      <StatusBadge
-                        label={t('Enabled')}
-                        variant='success'
-                        showDot
-                        copyable={false}
-                      />
-                    ) : (
-                      <StatusBadge
-                        label={t('Disabled')}
-                        variant='neutral'
-                        showDot
-                        copyable={false}
-                      />
-                    )}
-                    {status.locked && (
-                      <StatusBadge
-                        label={t('Locked')}
-                        variant='danger'
-                        showDot
-                        copyable={false}
-                      />
-                    )}
-                  </div>
-                  <p className='text-muted-foreground text-sm'>
-                    {status.enabled
-                      ? t('Backup codes remaining: {{count}}', {
-                          count: status.backup_codes_remaining,
-                        })
-                      : t('Add an extra layer of security to your account')}
-                  </p>
-                </div>
-              </div>
-
-              {!status.enabled && (
-                <Button
-                  className='w-full sm:w-auto xl:w-full 2xl:w-auto'
-                  onClick={setup.start}
-                  disabled={setup.active}
-                >
-                  {t('Enable')}
-                </Button>
-              )}
-            </div>
-
-            {/* Actions Section - Only show when enabled */}
-            {status.enabled && (
-              <div className='flex flex-col gap-3 border-t pt-6 sm:flex-row xl:flex-col 2xl:flex-row'>
-                <Button
-                  variant='outline'
-                  className='flex-1'
-                  onClick={() => dialogs.open('backup')}
-                >
-                  <RefreshCw className='mr-2 h-4 w-4' />
-                  {t('Regenerate Backup Codes')}
-                </Button>
-                <Button
-                  variant='destructive'
-                  className='flex-1'
-                  onClick={() => dialogs.open('disable')}
-                >
-                  <AlertTriangle className='mr-2 h-4 w-4' />
-                  {t('Disable 2FA')}
-                </Button>
-              </div>
+      <AccountRow
+        title={t('Two-Factor Authentication')}
+        badges={
+          <>
+            <StatusBadge
+              label={status.enabled ? t('Enabled') : t('Disabled')}
+              variant={status.enabled ? 'success' : 'neutral'}
+              showDot
+              copyable={false}
+            />
+            {status.locked && (
+              <StatusBadge
+                label={t('Locked')}
+                variant='danger'
+                showDot
+                copyable={false}
+              />
             )}
-          </div>
-        </CardContent>
-      </Card>
+          </>
+        }
+        description={
+          status.enabled
+            ? t('Backup codes remaining: {{count}}', {
+                count: status.backup_codes_remaining,
+              })
+            : t('Add an extra layer of security to your account')
+        }
+      >
+        {status.enabled ? (
+          <>
+            <Button
+              size='sm'
+              variant='outline'
+              onClick={() => dialogs.open('backup')}
+            >
+              {t('Regenerate Backup Codes')}
+            </Button>
+            <Button
+              size='sm'
+              variant='destructive'
+              onClick={() => dialogs.open('disable')}
+            >
+              {t('Disable 2FA')}
+            </Button>
+          </>
+        ) : (
+          <Button size='sm' onClick={setup.start} disabled={setup.active}>
+            {t('Enable')}
+          </Button>
+        )}
+      </AccountRow>
 
       {/* Dialogs */}
       <SecureVerificationDialog {...setup.verificationDialogProps} />
