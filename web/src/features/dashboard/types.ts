@@ -274,3 +274,56 @@ export interface FAQItem {
   question: string
   answer: string
 }
+
+// ============================================================================
+// Account overview
+// ============================================================================
+
+export interface UsageTotals {
+  quota: number
+  count: number
+  token_used: number
+}
+
+export type KeyAttentionReason =
+  | 'expired'
+  | 'exhausted'
+  | 'expiring'
+  | 'low_quota'
+
+export interface UserOverview {
+  /** Null while the site does not collect usage data. */
+  usage: {
+    total: UsageTotals
+    /** The same length of time right before the period. */
+    previous: UsageTotals
+    /** One point per hour with usage. */
+    trend: (UsageTotals & { created_at: number })[]
+    /** The costliest models. */
+    models: (UsageTotals & { model_name: string })[]
+  } | null
+  keys: {
+    total: number
+    usable: number
+    /** Keys that stopped working lately or soon will. */
+    attention: {
+      id: number
+      name: string
+      reason: KeyAttentionReason
+      expired_time: number
+      remain_quota: number
+    }[]
+    /** Keys that spent the most in the period. */
+    top: { id: number; name: string; quota: number; count: number }[]
+  }
+  tasks: { running: number; succeeded: number; failed: number }
+  subscriptions: {
+    id: number
+    title: string
+    /** 0 for a subscription without a quota limit. */
+    amount_total: number
+    amount_used: number
+    end_time: number
+    next_reset_time: number
+  }[]
+}

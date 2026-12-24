@@ -16,12 +16,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Activity, RotateCw } from 'lucide-react'
+import { RotateCw } from 'lucide-react'
 import { memo, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
-import { IconBadge } from '@/components/ui/icon-badge'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { getUptimeStatus } from '@/features/dashboard/api'
 import type {
@@ -48,7 +47,6 @@ const StatusDot = memo(function StatusDot(props: { status: number }) {
 export function UptimePanel() {
   const { t } = useTranslation()
   const [groups, setGroups] = useState<UptimeGroupResult[]>([])
-  const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
 
   useEffect(() => {
@@ -62,11 +60,6 @@ export function UptimePanel() {
       .catch(() => {
         if (abortController.signal.aborted) return
         setGroups([])
-      })
-      .finally(() => {
-        if (!abortController.signal.aborted) {
-          setLoading(false)
-        }
       })
 
     return () => {
@@ -94,22 +87,13 @@ export function UptimePanel() {
       })
   }
 
+  // Nothing to report, or nothing yet: the panel stays away.
+  if (groups.length === 0) return null
+
   return (
     <PanelWrapper
-      title={
-        <span className='flex items-center gap-2'>
-          <IconBadge tone='success' size='sm'>
-            <Activity />
-          </IconBadge>
-          {t('Uptime')}
-        </span>
-      }
-      description={t('Grouped monitor status from Uptime Kuma')}
-      loading={loading}
-      empty={!groups.length}
-      emptyMessage={t('No uptime monitoring configured')}
-      height='h-80'
-      contentClassName='p-0'
+      title={t('Uptime')}
+      contentClassName='p-0 sm:p-0'
       headerActions={
         <Button
           variant='ghost'
@@ -125,7 +109,7 @@ export function UptimePanel() {
         </Button>
       }
     >
-      <ScrollArea className='h-80'>
+      <ScrollArea className='max-h-80'>
         <div>
           {groups.map((group, groupIdx) => (
             <div key={group.categoryName}>

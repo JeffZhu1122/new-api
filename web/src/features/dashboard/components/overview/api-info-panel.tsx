@@ -16,11 +16,9 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Route } from 'lucide-react'
 import { useState, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { IconBadge } from '@/components/ui/icon-badge'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { useApiInfo } from '@/features/dashboard/hooks/use-status-data'
 import {
@@ -34,7 +32,7 @@ import { ApiInfoItemComponent } from './api-info-item'
 
 export function ApiInfoPanel() {
   const { t } = useTranslation()
-  const { items: list, loading } = useApiInfo()
+  const { items: list } = useApiInfo()
   const [pingStatus, setPingStatus] = useState<PingStatusMap>({})
 
   const handleTest = useCallback(async (url: string) => {
@@ -47,24 +45,11 @@ export function ApiInfoPanel() {
     setPingStatus((prev) => ({ ...prev, [url]: result }))
   }, [])
 
+  if (list.length === 0) return null
+
   return (
-    <PanelWrapper
-      title={
-        <span className='flex items-center gap-2'>
-          <IconBadge tone='info' size='sm'>
-            <Route />
-          </IconBadge>
-          {t('API Info')}
-        </span>
-      }
-      description={t('Configured routes and latency checks')}
-      loading={loading}
-      empty={!list.length}
-      emptyMessage={t('No API routes configured')}
-      height='h-72'
-      contentClassName='p-0'
-    >
-      <ScrollArea className='h-72'>
+    <PanelWrapper title={t('API Info')} contentClassName='p-0 sm:p-0'>
+      <ScrollArea className='max-h-72'>
         <div>
           {list.map((item: ApiInfoItem, idx: number) => (
             <div

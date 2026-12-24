@@ -16,11 +16,9 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Megaphone } from 'lucide-react'
 import { memo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { IconBadge } from '@/components/ui/icon-badge'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { useAnnouncements } from '@/features/dashboard/hooks/use-status-data'
 import { getPreviewText } from '@/features/dashboard/lib'
@@ -47,7 +45,7 @@ const AnnouncementStatusDot = memo(function AnnouncementStatusDot(props: {
 
 export function AnnouncementsPanel() {
   const { t } = useTranslation()
-  const { items: list, loading } = useAnnouncements()
+  const { items: list } = useAnnouncements()
   const [selectedAnnouncement, setSelectedAnnouncement] =
     useState<AnnouncementItem | null>(null)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
@@ -57,24 +55,11 @@ export function AnnouncementsPanel() {
     setIsDialogOpen(true)
   }
 
+  if (list.length === 0) return null
+
   return (
-    <PanelWrapper
-      title={
-        <span className='flex items-center gap-2'>
-          <IconBadge tone='warning' size='sm'>
-            <Megaphone />
-          </IconBadge>
-          {t('Announcements')}
-        </span>
-      }
-      description={t('Latest platform updates and notices')}
-      loading={loading}
-      empty={!list.length}
-      emptyMessage={t('No announcements at this time')}
-      height='h-72'
-      contentClassName='p-0'
-    >
-      <ScrollArea className='h-72'>
+    <PanelWrapper title={t('Announcements')} contentClassName='p-0 sm:p-0'>
+      <ScrollArea className='max-h-72'>
         <div>
           {list.map((item: AnnouncementItem, idx: number) => {
             const key = item.id ?? `announcement-${idx}`

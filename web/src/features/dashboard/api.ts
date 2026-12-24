@@ -22,6 +22,7 @@ import type {
   FlowQuotaDataItem,
   QuotaDataItem,
   UptimeGroupResult,
+  UserOverview,
 } from './types'
 
 // ============================================================================
@@ -81,6 +82,19 @@ export async function getFlowQuotaDates(
     data?: FlowQuotaDataItem[]
     message?: string
   }>(endpoint, { params })
+  return res.data
+}
+
+// Sum up the signed-in user's usage, keys, tasks and subscriptions
+export async function getUserOverview(params: {
+  start_timestamp: number
+  end_timestamp: number
+}) {
+  const res = await api.get<{
+    success: boolean
+    message?: string
+    data: UserOverview
+  }>('/api/data/overview/self', { params })
   return res.data
 }
 

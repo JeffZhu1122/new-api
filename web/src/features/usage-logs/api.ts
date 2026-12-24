@@ -81,6 +81,16 @@ export const getUserLogs = (
   params: Omit<GetLogsParams, 'username' | 'channel'> = {}
 ) => fetchLogs('/api/log', params, false)
 
+/** The signed-in user's latest billed or failed requests. */
+export async function getRecentUserLogs() {
+  const res = await api.get<{
+    success: boolean
+    message?: string
+    data: UsageLog[]
+  }>('/api/log/self/recent')
+  return res.data
+}
+
 export const getLogStats = (params: GetLogStatsParams = {}) =>
   fetchLogStats('/api/log', params, true)
 
