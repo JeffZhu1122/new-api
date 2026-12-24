@@ -25,7 +25,6 @@ import { PasswordInput } from '@/components/password-input'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Switch } from '@/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import {
   SettingsControlChildren,
@@ -106,7 +105,12 @@ export function NotificationTab({
   const handleSave = async () => {
     try {
       setLoading(true)
-      const { record_ip_log: _recordIpLog, ...notificationSettings } = settings
+      // Both have a switch of their own elsewhere in the settings.
+      const {
+        record_ip_log: _recordIpLog,
+        accept_unset_model_ratio_model: _acceptUnpriced,
+        ...notificationSettings
+      } = settings
       const response = await updateUserSettings(notificationSettings)
 
       if (response.success) {
@@ -130,16 +134,18 @@ export function NotificationTab({
     settings.channel_notify_enabled ?? role >= ROLE.SUPER_ADMIN
   const tokensOnly = getCurrencyDisplay().meta.kind === 'tokens'
 
-  return (
-    <div className='space-y-4 sm:space-y-6'>
-      {!quotaRemindEnabled && !isAdmin && (
-        <p className='text-muted-foreground text-sm'>
-          {t('No notifications are available to you right now')}
-        </p>
-      )}
+  if (!quotaRemindEnabled && !isAdmin) {
+    return (
+      <p className='text-muted-foreground p-4 text-sm sm:p-5'>
+        {t('No notifications are available to you right now')}
+      </p>
+    )
+  }
 
-      {(quotaRemindEnabled || isAdmin) && (
-        <>
+  return (
+    <>
+      <div className='grid gap-6 p-4 sm:p-5 lg:grid-cols-2 lg:gap-10'>
+        <div className='min-w-0 space-y-4'>
           {/* Notification Type */}
           <div className='space-y-2.5'>
             <Label>{t('Notification Method')}</Label>
@@ -316,135 +322,97 @@ export function NotificationTab({
               </div>
             </>
           )}
-
-          {/* Notifications to receive */}
-          <div className='space-y-2.5'>
-            <h4 className='text-sm font-medium'>
-              {t('Notifications to receive')}
-            </h4>
-            <SettingsControlGroup>
-              {quotaRemindEnabled && (
-                <>
-                  <SettingsSwitchField
-                    controlId='quotaWarningEnabled'
-                    label={t('Low balance reminder')}
-                    description={t(
-                      'Remind me once when my balance drops below the threshold'
-                    )}
-                    checked={quotaWarningEnabled}
-                    onCheckedChange={(checked) =>
-                      updateField('quota_warning_enabled', checked)
-                    }
-                  />
-                  {quotaWarningEnabled && (
-                    <SettingsControlChildren className='space-y-1.5 pb-1'>
-                      <Label htmlFor='threshold'>
-                        {t('Reminder threshold')} ({getCurrencyLabel()})
-                      </Label>
-                      <Input
-                        id='threshold'
-                        type='number'
-                        className='h-9'
-                        min={0}
-                        step={tokensOnly ? 1 : 0.000001}
-                        value={thresholdInput}
-                        onChange={(e) => {
-                          const value = e.target.value
-                          setThresholdInput(value)
-                          updateField(
-                            'quota_warning_threshold',
-                            value.trim() === ''
-                              ? 0
-                              : parseQuotaFromDollars(Number(value))
-                          )
-                        }}
-                        placeholder={String(
-                          quotaUnitsToDollars(quotaRemindThreshold)
-                        )}
-                      />
-                      <p className='text-muted-foreground text-xs'>
-                        {t('Leave empty to use the site default ({{amount}})', {
-                          amount: formatQuota(quotaRemindThreshold),
-                        })}
-                      </p>
-                    </SettingsControlChildren>
-                  )}
-                </>
-              )}
-              {isAdmin && (
-                <>
-                  <SettingsSwitchField
-                    controlId='channelNotify'
-                    label={t('Channel notifications')}
-                    description={t(
-                      'When a channel is disabled or re-enabled automatically, or a test of all channels finishes'
-                    )}
-                    checked={channelNotifyEnabled}
-                    onCheckedChange={(checked) =>
-                      updateField('channel_notify_enabled', checked)
-                    }
-                  />
-                  <SettingsSwitchField
-                    controlId='upstreamModelUpdateNotify'
-                    label={t('Upstream Model Updates')}
-                    description={t(
-                      'Only available for admins. When enabled, you will receive a summary notification via your selected method when the scheduled model check detects upstream model changes or check failures.'
-                    )}
-                    checked={settings.upstream_model_update_notify_enabled}
-                    onCheckedChange={(checked) =>
-                      updateField(
-                        'upstream_model_update_notify_enabled',
-                        checked
-                      )
-                    }
-                  />
-                </>
-              )}
-            </SettingsControlGroup>
-          </div>
-        </>
-      )}
-
-      {/* Divider */}
-      <div className='border-t' />
-
-      {/* Preferences Section */}
-      <div className='space-y-3'>
-        <div>
-          <h4 className='text-sm font-medium'>{t('Preferences')}</h4>
-          <p className='text-muted-foreground mt-1 text-xs'>
-            {t('Configure your account behavior preferences')}
-          </p>
         </div>
 
-        {/* Accept Unset Model Price */}
-        <div className='flex items-start justify-between gap-3 rounded-lg border p-3 sm:items-center sm:p-4'>
-          <div className='space-y-0.5'>
-            <Label htmlFor='acceptUnsetPrice'>
-              {t('Accept Unpriced Models')}
-            </Label>
-            <p className='text-muted-foreground text-xs sm:text-sm'>
-              {t('Allow using models without price configuration')}
-            </p>
-          </div>
-          <Switch
-            id='acceptUnsetPrice'
-            className='shrink-0'
-            checked={settings.accept_unset_model_ratio_model}
-            onCheckedChange={(checked) =>
-              updateField('accept_unset_model_ratio_model', checked)
-            }
-          />
+        <div className='min-w-0 space-y-2.5'>
+          <h4 className='text-sm leading-none font-medium'>
+            {t('Notifications to receive')}
+          </h4>
+          <SettingsControlGroup>
+            {quotaRemindEnabled && (
+              <>
+                <SettingsSwitchField
+                  controlId='quotaWarningEnabled'
+                  label={t('Low balance reminder')}
+                  description={t(
+                    'Remind me once when my balance drops below the threshold'
+                  )}
+                  checked={quotaWarningEnabled}
+                  onCheckedChange={(checked) =>
+                    updateField('quota_warning_enabled', checked)
+                  }
+                />
+                {quotaWarningEnabled && (
+                  <SettingsControlChildren className='space-y-1.5 pb-1'>
+                    <Label htmlFor='threshold'>
+                      {t('Reminder threshold')} ({getCurrencyLabel()})
+                    </Label>
+                    <Input
+                      id='threshold'
+                      type='number'
+                      className='h-9'
+                      min={0}
+                      step={tokensOnly ? 1 : 0.000001}
+                      value={thresholdInput}
+                      onChange={(e) => {
+                        const value = e.target.value
+                        setThresholdInput(value)
+                        updateField(
+                          'quota_warning_threshold',
+                          value.trim() === ''
+                            ? 0
+                            : parseQuotaFromDollars(Number(value))
+                        )
+                      }}
+                      placeholder={String(
+                        quotaUnitsToDollars(quotaRemindThreshold)
+                      )}
+                    />
+                    <p className='text-muted-foreground text-xs'>
+                      {t('Leave empty to use the site default ({{amount}})', {
+                        amount: formatQuota(quotaRemindThreshold),
+                      })}
+                    </p>
+                  </SettingsControlChildren>
+                )}
+              </>
+            )}
+            {isAdmin && (
+              <>
+                <SettingsSwitchField
+                  controlId='channelNotify'
+                  label={t('Channel notifications')}
+                  description={t(
+                    'When a channel is disabled or re-enabled automatically, or a test of all channels finishes'
+                  )}
+                  checked={channelNotifyEnabled}
+                  onCheckedChange={(checked) =>
+                    updateField('channel_notify_enabled', checked)
+                  }
+                />
+                <SettingsSwitchField
+                  controlId='upstreamModelUpdateNotify'
+                  label={t('Upstream Model Updates')}
+                  description={t(
+                    'Only available for admins. When enabled, you will receive a summary notification via your selected method when the scheduled model check detects upstream model changes or check failures.'
+                  )}
+                  checked={settings.upstream_model_update_notify_enabled}
+                  onCheckedChange={(checked) =>
+                    updateField('upstream_model_update_notify_enabled', checked)
+                  }
+                />
+              </>
+            )}
+          </SettingsControlGroup>
         </div>
       </div>
 
-      {/* Save Button */}
-      <div className='flex justify-end'>
+      <div className='flex justify-end px-4 py-3 sm:px-5'>
         <Button onClick={handleSave} disabled={loading}>
           {loading && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
           {loading ? t('Saving...') : t('Save Settings')}
         </Button>
       </div>
-    </div>
+    </>
   )
 }

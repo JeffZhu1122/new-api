@@ -151,8 +151,10 @@ test('pages that share a sidebar entry are found by their own name', async () =>
 
   expect(entries).toEqual(
     expect.arrayContaining([
-      'Profile',
+      'Account',
       'Security & Access',
+      'Notifications',
+      'Preferences',
       'Audit Logs',
       'Usage Logs',
       'Task Logs',

@@ -48,9 +48,13 @@ import { AuthOperationError } from '@/lib/secure-verification'
 
 interface PasskeyCardProps {
   loading: boolean
+  onUpdate?: () => void
 }
 
-export function PasskeyCard({ loading: pageLoading }: PasskeyCardProps) {
+export function PasskeyCard({
+  loading: pageLoading,
+  onUpdate,
+}: PasskeyCardProps) {
   const { t, i18n } = useTranslation()
   const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -79,11 +83,12 @@ export function PasskeyCard({ loading: pageLoading }: PasskeyCardProps) {
     try {
       await register(proof.proof_token)
       toast.success(t('Passkey registered successfully'))
+      onUpdate?.()
     } catch (error) {
       const failure = AuthOperationError.from(error)
       if (failure.code !== 'AUTH_CANCELLED') handleServerError(failure)
     }
-  }, [register, registering, removing, t, verification])
+  }, [onUpdate, register, registering, removing, t, verification])
 
   const handleRemove = useCallback(async () => {
     if (registering || removing || verification.isActive) return
@@ -95,11 +100,12 @@ export function PasskeyCard({ loading: pageLoading }: PasskeyCardProps) {
     try {
       await remove(proof.proof_token)
       toast.success(t('Passkey removed successfully'))
+      onUpdate?.()
     } catch (error) {
       const failure = AuthOperationError.from(error)
       if (failure.code !== 'AUTH_CANCELLED') handleServerError(failure)
     }
-  }, [registering, remove, removing, t, verification])
+  }, [onUpdate, registering, remove, removing, t, verification])
 
   if (pageLoading || loading) {
     return (

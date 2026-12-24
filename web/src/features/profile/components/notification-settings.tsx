@@ -16,10 +16,25 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { createFileRoute } from '@tanstack/react-router'
+import { AccountPanel } from '@/components/account-section'
+import { useStatus } from '@/hooks/use-status'
 
-import { Profile } from '@/features/profile'
+import { useSettingsProfile } from '../hooks/use-settings-profile'
+import { NotificationTab } from './tabs/notification-tab'
 
-export const Route = createFileRoute('/_authenticated/profile/')({
-  component: Profile,
-})
+export function NotificationSettings() {
+  const { status } = useStatus()
+  const { profile, refreshProfile } = useSettingsProfile()
+  return (
+    <AccountPanel>
+      <NotificationTab
+        profile={profile}
+        onUpdate={refreshProfile}
+        // Older cached status payloads lack these fields; the site default is
+        // on.
+        quotaRemindEnabled={status?.quota_remind_enabled !== false}
+        quotaRemindThreshold={status?.quota_remind_threshold ?? 0}
+      />
+    </AccountPanel>
+  )
+}

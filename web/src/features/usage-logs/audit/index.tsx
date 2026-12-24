@@ -17,13 +17,16 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useQueryClient } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
+import { ArrowLeft } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { SectionPageLayout, SectionTabs } from '@/components/layout'
+import { SectionPageLayout } from '@/components/layout'
+import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { getUserProfile } from '@/features/profile/api'
-import { useSettingsTabs } from '@/hooks/use-section-tabs'
+import { AUDIT_URL, useSettingsTabs } from '@/hooks/use-section-tabs'
 import { canReadAllAudit } from '@/lib/admin-permissions'
 import { useAuthStore } from '@/stores/auth-store'
 
@@ -36,7 +39,8 @@ export function AuditLogs() {
   const [scope, setScope] = useState<'all' | 'self'>('all')
   const [accessRevoked, setAccessRevoked] = useState(false)
   const canReadAll = canReadAllAudit(user)
-  const tabs = useSettingsTabs()
+  // Users come here from the settings; admins from their own menu entry.
+  const settingsPage = useSettingsTabs().find((tab) => tab.url !== AUDIT_URL)
   const effectiveScope = canReadAll && !accessRevoked ? scope : 'self'
   const userId = user?.id
   const handleAccessDenied = useCallback(async () => {
@@ -79,13 +83,19 @@ export function AuditLogs() {
   }, [queryClient, userId])
   return (
     <SectionPageLayout fixedContent>
-      <SectionPageLayout.Title>
-        {canReadAll ? t('Audit Logs') : t('Settings')}
-      </SectionPageLayout.Title>
-      <SectionPageLayout.Tabs>
-        {!canReadAll && <SectionTabs tabs={tabs} label={t('Settings')} />}
-      </SectionPageLayout.Tabs>
+      <SectionPageLayout.Title>{t('Audit Logs')}</SectionPageLayout.Title>
       <SectionPageLayout.Actions>
+        {!canReadAll && settingsPage && (
+          <Button
+            variant='outline'
+            size='sm'
+            nativeButton={false}
+            render={<Link to={settingsPage.url} />}
+          >
+            <ArrowLeft data-icon='inline-start' />
+            {t('Settings')}
+          </Button>
+        )}
         {canReadAll && !accessRevoked && (
           <Tabs
             value={scope}

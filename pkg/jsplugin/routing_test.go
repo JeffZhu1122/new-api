@@ -663,14 +663,24 @@ func routingProtocolExport(name string) string {
 // Every console page is a reserved namespace, so a plugin route cannot
 // answer a reload or a direct visit of the page.
 func TestReservedRouteNamespacesCoverConsolePages(t *testing.T) {
-	entries, err := os.ReadDir("../../web/src/routes/_authenticated")
+	const root = "../../web/src/routes/_authenticated"
+	entries, err := os.ReadDir(root)
 	if errors.Is(err, fs.ErrNotExist) {
 		t.Skip("the web sources are not in this tree")
 	}
 	require.NoError(t, err)
+	// A folder starting with "_" only shares a layout: it is not part of the
+	// address, so the pages inside it are the ones to reserve.
+	for _, entry := range entries {
+		if entry.IsDir() && strings.HasPrefix(entry.Name(), "_") {
+			nested, err := os.ReadDir(root + "/" + entry.Name())
+			require.NoError(t, err)
+			entries = append(entries, nested...)
+		}
+	}
 	for _, entry := range entries {
 		name := strings.TrimSuffix(entry.Name(), ".tsx")
-		if name == "route" || strings.HasPrefix(name, "-") {
+		if name == "route" || strings.HasPrefix(name, "-") || strings.HasPrefix(name, "_") {
 			continue
 		}
 		assert.Contains(t, reservedRouteNamespaces, "/"+name, "console page /%s", name)

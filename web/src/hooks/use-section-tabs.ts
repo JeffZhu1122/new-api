@@ -16,6 +16,13 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import {
+  Bell,
+  CircleUserRound,
+  ClipboardList,
+  Settings2,
+  ShieldCheck,
+} from 'lucide-react'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -35,6 +42,9 @@ function useVisibleTabs(tabs: SectionTab[]): SectionTab[] {
   return (useSidebarConfig(groups)[0]?.items ?? []) as SectionTab[]
 }
 
+/** The user's own audit records: a settings page with a layout of its own. */
+export const AUDIT_URL = '/usage-logs/audit'
+
 /** Pages behind the sidebar's Settings entry. */
 export function useSettingsTabs(): SectionTab[] {
   const { t } = useTranslation()
@@ -43,11 +53,21 @@ export function useSettingsTabs(): SectionTab[] {
   )
   const tabs = useMemo(() => {
     const items: SectionTab[] = [
-      { title: t('Profile'), url: '/profile' },
-      { title: t('Security & Access'), url: '/security' },
+      { title: t('Account'), url: '/profile', icon: CircleUserRound },
+      { title: t('Security & Access'), url: '/security', icon: ShieldCheck },
+      { title: t('Notifications'), url: '/profile/notifications', icon: Bell },
+      {
+        title: t('Preferences'),
+        url: '/profile/preferences',
+        icon: Settings2,
+      },
     ]
     if (!readsAllAudit) {
-      items.push({ title: t('Audit Logs'), url: '/usage-logs/audit' })
+      items.push({
+        title: t('Audit Logs'),
+        url: AUDIT_URL,
+        icon: ClipboardList,
+      })
     }
     return items
   }, [readsAllAudit, t])

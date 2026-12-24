@@ -16,41 +16,48 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 
+import { TitledCard } from '@/components/ui/titled-card'
 import { cn } from '@/lib/utils'
 
-/**
- * One part of an account settings page: its name beside the panel it heads,
- * above it on narrow screens.
- */
+/** One part of the account settings: a full-width card headed by its name. */
 export function AccountSection(props: {
   id: string
   title: string
+  icon?: LucideIcon
   description?: string
+  /** What stands or can be done at the end of the header. */
+  action?: ReactNode
   children: ReactNode
 }) {
+  const Icon = props.icon
   return (
-    <section
-      aria-labelledby={props.id}
-      className='grid gap-3 lg:grid-cols-[13rem_minmax(0,48rem)] lg:gap-8'
-    >
-      <div className='space-y-1 lg:pt-3.5'>
-        <h3 id={props.id} className='text-sm font-semibold'>
-          {props.title}
-        </h3>
-        {props.description && (
-          <p className='text-muted-foreground text-xs text-pretty'>
-            {props.description}
-          </p>
-        )}
-      </div>
-      {props.children}
+    <section aria-labelledby={props.id}>
+      <TitledCard
+        title={
+          <h3 id={props.id} className='flex items-center gap-2'>
+            {Icon && (
+              <Icon
+                className='text-muted-foreground size-4 shrink-0'
+                aria-hidden='true'
+              />
+            )}
+            {props.title}
+          </h3>
+        }
+        description={props.description}
+        action={props.action}
+        contentClassName='divide-y p-0 sm:p-0'
+      >
+        {props.children}
+      </TitledCard>
     </section>
   )
 }
 
-/** The surface a section's rows sit on, with a line between rows. */
+/** A card without a header, for settings whose rows already say what they are. */
 export function AccountPanel(props: {
   className?: string
   children: ReactNode

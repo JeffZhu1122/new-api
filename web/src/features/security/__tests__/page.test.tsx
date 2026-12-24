@@ -34,7 +34,9 @@ import {
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { Profile } from '@/features/profile'
+import { AccountSettings } from '@/features/profile/components/account-settings'
+import { NotificationSettings } from '@/features/profile/components/notification-settings'
+import { SettingsLayout } from '@/features/profile/components/settings-layout'
 import type { UserProfile } from '@/features/profile/types'
 import { api } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth-store'
@@ -97,6 +99,12 @@ beforeEach(() => {
         },
       }
     }
+    if (url === '/api/user/oauth/bindings') {
+      return { data: { success: true, data: [] } }
+    }
+    if (url === '/api/data/overview/self') {
+      return { data: { success: true, data: { usage: null } } }
+    }
     if (url === '/api/user/sessions') {
       return { data: { success: true, data: [] } }
     }
@@ -111,11 +119,21 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-async function renderPage(path = '/security') {
+/** Answers as usual, with these fields on the profile. */
+function withProfile(fields: Partial<UserProfile>) {
+  const answer = vi.mocked(api.get).getMockImplementation()
+  return async (url: string) =>
+    url === '/api/user/self'
+      ? { data: { success: true, data: { ...profile, ...fields } } }
+      : answer?.(url)
+}
+
+async function renderPage(path = '/security', status = {}) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
   client.setQueryData(['status'], {
+    ...status,
     checkin_enabled: false,
     wechat_login: true,
     github_oauth: true,
@@ -131,19 +149,18 @@ async function renderPage(path = '/security') {
       },
     ],
   })
-  const root = createRootRoute()
-  const security = createRoute({
-    getParentRoute: () => root,
-    path: '/security',
-    component: Security,
-  })
-  const personal = createRoute({
-    getParentRoute: () => root,
-    path: '/profile',
-    component: Profile,
-  })
+  const root = createRootRoute({ component: SettingsLayout })
+  const pages = [
+    ['/profile', AccountSettings],
+    ['/profile/notifications', NotificationSettings],
+    ['/security', Security],
+  ] as const
   const router = createRouter({
-    routeTree: root.addChildren([security, personal]),
+    routeTree: root.addChildren(
+      pages.map(([url, component]) =>
+        createRoute({ getParentRoute: () => root, path: url, component })
+      )
+    ),
     history: createMemoryHistory({ initialEntries: [path] }),
   })
   await router.load()
@@ -155,7 +172,7 @@ async function renderPage(path = '/security') {
   return { ...rendered, router }
 }
 
-describe('security page migration', () => {
+describe('settings pages', () => {
   it('gives every part of account security its own named section', async () => {
     await renderPage()
     const login = await screen.findByRole('region', {
@@ -165,14 +182,7 @@ describe('security page migration', () => {
       screen
         .getAllByRole('region')
         .map((region) => within(region).getAllByRole('heading')[0].textContent)
-    ).toEqual([
-      'Login & Authentication',
-      'Account Bindings',
-      'Login sessions',
-      'Access tokens',
-      'Privacy',
-      'Account Actions',
-    ])
+    ).toEqual(['Login & Authentication', 'Login sessions', 'Access tokens'])
     expect(
       within(login).getByRole('button', { name: 'Change Password' })
     ).toBeVisible()
@@ -181,27 +191,105 @@ describe('security page migration', () => {
     expect(await screen.findByRole('button', { name: 'Enable' })).toBeVisible()
     expect(await screen.findByText('No active login sessions')).toBeVisible()
     expect(
-      within(screen.getByRole('region', { name: 'Privacy' })).getByRole(
-        'switch',
-        { name: 'Record IP Address' }
-      )
-    ).toBeVisible()
-    expect(
-      within(screen.getByRole('region', { name: 'Account Actions' })).getByRole(
-        'button',
-        { name: 'Delete Account' }
-      )
+      screen.getByRole('switch', { name: 'Record IP Address' })
     ).toBeVisible()
   })
 
-  it('built-in and custom bindings share one list', async () => {
-    await renderPage()
-    const bindings = await screen.findByRole('list', {
-      name: 'Account Bindings',
+  it('built-in and custom login methods share one list with a count', async () => {
+    vi.mocked(api.get).mockImplementation(
+      withProfile({ email: 'alice@example.com' })
+    )
+    await renderPage('/profile')
+    const methods = await screen.findByRole('list', { name: 'Login methods' })
+    expect(within(methods).getAllByRole('listitem')).toHaveLength(5)
+    expect(
+      within(methods).getByRole('button', { name: 'Link Gitea' })
+    ).toBeEnabled()
+    // A linked method is not a button itself, so a stray click changes nothing.
+    expect(
+      within(methods).queryByRole('button', { name: 'Link Email' })
+    ).not.toBeInTheDocument()
+    expect(
+      within(methods).getByRole('button', { name: 'Change Email' })
+    ).toBeEnabled()
+    expect(screen.getByText('1 of 5 linked')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Delete Account' })).toBeVisible()
+  })
+
+  it('an account without a password is told to set one before unlinking', async () => {
+    vi.mocked(api.get).mockImplementation(withProfile({ has_password: false }))
+    const user = userEvent.setup()
+    await renderPage('/profile')
+    expect(await screen.findByText('No login password yet')).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Set Password' }))
+    expect(
+      await screen.findByRole('dialog', { name: 'Set Password' })
+    ).toBeVisible()
+  })
+
+  it('shows how much of the protection is set up and marks the security tab', async () => {
+    await renderPage('/profile')
+    // Password only: no email, two-factor authentication or passkey.
+    expect(await screen.findByText('1/4')).toBeVisible()
+    expect(screen.getByText('Password: Set up')).toBeInTheDocument()
+    expect(screen.getByText('Passkey: Not set up')).toBeInTheDocument()
+    expect(
+      within(screen.getByRole('tab', { name: /Security & Access/ })).getByText(
+        'Needs attention'
+      )
+    ).toBeInTheDocument()
+  })
+
+  it('leaves a protection that failed to load out of the count', async () => {
+    const answer = vi.mocked(api.get).getMockImplementation()
+    vi.mocked(api.get).mockImplementation(async (url) => {
+      if (url === '/api/user/passkey') throw new Error('offline')
+      return answer?.(url)
     })
-    expect(within(bindings).getAllByRole('listitem')).toHaveLength(5)
-    expect(within(bindings).getByText('Gitea')).toBeVisible()
-    expect(screen.queryByText('Custom OAuth')).not.toBeInTheDocument()
+    await renderPage('/profile')
+    expect(await screen.findByText('1/3')).toBeVisible()
+  })
+
+  it('saves a new display name and shows it right away', async () => {
+    const saved = { ...profile }
+    vi.mocked(api.get).mockImplementation(withProfile(saved))
+    const put = vi.spyOn(api, 'put').mockImplementation(async (_url, body) => {
+      Object.assign(saved, body)
+      return { data: { success: true } }
+    })
+    const user = userEvent.setup()
+    await renderPage('/profile')
+    await user.click(
+      await screen.findByRole('button', { name: 'Edit display name' })
+    )
+    const input = await screen.findByRole('textbox', { name: 'Display Name' })
+    await user.clear(input)
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('Enter a display name')).toBeVisible()
+    expect(put).not.toHaveBeenCalled()
+
+    await user.type(input, 'Alice Lin')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(
+      await screen.findByRole('heading', { name: 'Alice Lin' })
+    ).toBeInTheDocument()
+    expect(put.mock.calls[0].slice(0, 2)).toEqual([
+      '/api/user/self',
+      { display_name: 'Alice Lin' },
+    ])
+    expect(useAuthStore.getState().auth.user?.display_name).toBe('Alice Lin')
+  })
+
+  it('keeps the login methods in reach when the site hides the account page', async () => {
+    await renderPage('/security', {
+      SidebarModulesAdmin: JSON.stringify({
+        personal: { enabled: true, personal: false },
+      }),
+    })
+    expect(
+      await screen.findByRole('list', { name: 'Login methods' })
+    ).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Delete Account' })).toBeVisible()
   })
 
   it('the password action opens the existing dialog by keyboard and Escape closes it', async () => {
@@ -225,22 +313,17 @@ describe('security page migration', () => {
     )
   })
 
-  it('Profile retains preferences and no longer mounts security controls or requests', async () => {
-    await renderPage('/profile')
-    await waitFor(() =>
-      expect(
-        screen.getByRole('button', { name: 'Save Settings' })
-      ).toBeVisible()
-    )
+  it('notifications do not load the login sessions or offer security controls', async () => {
+    await renderPage('/profile/notifications')
+    expect(
+      await screen.findByRole('button', { name: 'Save Settings' })
+    ).toBeVisible()
     expect(
       screen.queryByRole('button', { name: 'Change Password' })
     ).not.toBeInTheDocument()
-    expect(screen.queryByText('Account Bindings')).not.toBeInTheDocument()
     expect(
       screen.queryByRole('switch', { name: 'Record IP Address' })
     ).not.toBeInTheDocument()
-    expect(api.get).not.toHaveBeenCalledWith('/api/user/passkey')
-    expect(api.get).not.toHaveBeenCalledWith('/api/user/2fa/status')
     expect(api.get).not.toHaveBeenCalledWith('/api/user/sessions')
   })
 
@@ -250,11 +333,11 @@ describe('security page migration', () => {
     await renderPage()
     expect(await screen.findByText('Failed to load profile')).toBeVisible()
     expect(
-      screen.queryByRole('button', { name: 'Delete Account' })
+      screen.queryByRole('button', { name: 'Change Password' })
     ).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Retry' }))
     expect(
-      await screen.findByRole('button', { name: 'Delete Account' })
+      await screen.findByRole('button', { name: 'Change Password' })
     ).toBeVisible()
   })
 })

@@ -16,26 +16,16 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import type { ReactNode } from 'react'
+import { ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { AccountPanel, AccountSection } from '@/components/account-section'
-import { SectionPageLayout } from '@/components/layout/components/section-page-layout'
-import { SectionTabs } from '@/components/layout/components/section-tabs'
-import { Button } from '@/components/ui/button'
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from '@/components/ui/empty'
-import { Skeleton } from '@/components/ui/skeleton'
-import { useProfile } from '@/features/profile/hooks/use-profile'
-import { useSettingsTabs } from '@/hooks/use-section-tabs'
+import { AccountSettings } from '@/features/profile/components/account-settings'
+import { useSettingsProfile } from '@/features/profile/hooks/use-settings-profile'
+import { useIsSidebarModuleVisible } from '@/hooks/use-sidebar-config'
 
 import { AccessTokensCard } from './components/access-tokens-card'
 import { AccountActionCard } from './components/account-action-card'
-import { AccountBindings } from './components/account-bindings'
 import { LoginSessionsCard } from './components/login-sessions-card'
 import { PasskeyCard } from './components/passkey-card'
 import { PrivacyCard } from './components/privacy-card'
@@ -43,82 +33,32 @@ import { TwoFACard } from './components/two-fa-card'
 
 export function Security() {
   const { t } = useTranslation()
-  const { profile, loading, refreshProfile, fetchProfile } = useProfile()
-  const tabs = useSettingsTabs()
-
-  let content: ReactNode
-  if (loading) {
-    content = (
-      <div role='status' aria-label={t('Loading...')} className='space-y-4'>
-        <Skeleton className='h-28 w-full' />
-        <Skeleton className='h-52 w-full' />
-        <Skeleton className='h-52 w-full' />
-      </div>
-    )
-  } else if (!profile) {
-    content = (
-      <Empty>
-        <EmptyHeader>
-          <EmptyTitle>{t('Failed to load profile')}</EmptyTitle>
-          <EmptyDescription>
-            {t('Refresh the list and try again.')}
-          </EmptyDescription>
-        </EmptyHeader>
-        <Button
-          type='button'
-          variant='outline'
-          onClick={() => void fetchProfile()}
-        >
-          {t('Retry')}
-        </Button>
-      </Empty>
-    )
-  } else {
-    content = (
-      <div className='space-y-8'>
-        <AccountSection
-          id='security-authentication'
-          title={t('Login & Authentication')}
-        >
-          <AccountPanel>
-            <AccountActionCard
-              action='password'
-              username={profile.username}
-              hasPassword={profile.has_password}
-              onUpdate={refreshProfile}
-            />
-            <PasskeyCard loading={loading} />
-            <TwoFACard loading={loading} />
-          </AccountPanel>
-        </AccountSection>
-        <AccountSection id='security-bindings' title={t('Account Bindings')}>
-          <AccountPanel>
-            <AccountBindings profile={profile} onUpdate={refreshProfile} />
-          </AccountPanel>
-        </AccountSection>
-        <LoginSessionsCard />
-        <AccessTokensCard />
-        <AccountSection id='security-privacy' title={t('Privacy')}>
-          <AccountPanel>
-            <PrivacyCard profile={profile} onUpdate={refreshProfile} />
-          </AccountPanel>
-        </AccountSection>
-        <AccountSection id='security-account' title={t('Account Actions')}>
-          <AccountPanel>
-            <AccountActionCard action='delete' username={profile.username} />
-          </AccountPanel>
-        </AccountSection>
-      </div>
-    )
-  }
+  const { profile, refreshProfile, refreshProtection } = useSettingsProfile()
+  // A site may hide the account page alone; its login methods stay in reach.
+  const hasAccountPage = useIsSidebarModuleVisible('/profile')
 
   return (
-    <SectionPageLayout>
-      <SectionPageLayout.Title>{t('Settings')}</SectionPageLayout.Title>
-      <SectionPageLayout.Tabs>
-        <SectionTabs tabs={tabs} label={t('Settings')} />
-      </SectionPageLayout.Tabs>
-      <SectionPageLayout.Content>{content}</SectionPageLayout.Content>
-    </SectionPageLayout>
+    <>
+      <AccountSection
+        id='security-authentication'
+        title={t('Login & Authentication')}
+        icon={ShieldCheck}
+      >
+        <AccountActionCard
+          action='password'
+          username={profile.username}
+          hasPassword={profile.has_password}
+          onUpdate={refreshProfile}
+        />
+        <PasskeyCard loading={false} onUpdate={refreshProtection} />
+        <TwoFACard loading={false} onUpdate={refreshProtection} />
+      </AccountSection>
+      <LoginSessionsCard />
+      <AccessTokensCard />
+      <AccountPanel>
+        <PrivacyCard profile={profile} onUpdate={refreshProfile} />
+      </AccountPanel>
+      {!hasAccountPage && <AccountSettings />}
+    </>
   )
 }

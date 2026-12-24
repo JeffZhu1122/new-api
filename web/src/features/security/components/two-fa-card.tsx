@@ -16,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { AccountRow } from '@/components/account-section'
@@ -37,15 +38,20 @@ import { TwoFASetupDialog } from './dialogs/two-fa-setup-dialog'
 
 interface TwoFACardProps {
   loading: boolean
+  onUpdate?: () => void
 }
 
 type DialogKey = 'disable' | 'backup'
 
-export function TwoFACard({ loading: pageLoading }: TwoFACardProps) {
+export function TwoFACard({ loading: pageLoading, onUpdate }: TwoFACardProps) {
   const { t } = useTranslation()
   const { status, loading, error, refetch } = useTwoFA(!pageLoading)
   const dialogs = useDialogs<DialogKey>()
-  const setup = useTwoFASetup(refetch)
+  const handleChanged = useCallback(async () => {
+    await refetch()
+    onUpdate?.()
+  }, [onUpdate, refetch])
+  const setup = useTwoFASetup(handleChanged)
 
   if (pageLoading || loading) {
     return (
@@ -135,7 +141,7 @@ export function TwoFACard({ loading: pageLoading }: TwoFACardProps) {
         onOpenChange={(open) =>
           open ? dialogs.open('disable') : dialogs.close('disable')
         }
-        onSuccess={refetch}
+        onSuccess={handleChanged}
       />
 
       <TwoFABackupDialog
@@ -143,7 +149,7 @@ export function TwoFACard({ loading: pageLoading }: TwoFACardProps) {
         onOpenChange={(open) =>
           open ? dialogs.open('backup') : dialogs.close('backup')
         }
-        onSuccess={refetch}
+        onSuccess={handleChanged}
       />
     </>
   )

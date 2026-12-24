@@ -16,10 +16,21 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { createFileRoute } from '@tanstack/react-router'
+import { AccountPanel } from '@/components/account-section'
+import { AccountActionCard } from '@/features/security/components/account-action-card'
+import { AccountBindings } from '@/features/security/components/account-bindings'
 
-import { Security } from '@/features/security'
+import { useSettingsProfile } from '../hooks/use-settings-profile'
 
-export const Route = createFileRoute('/_authenticated/security/')({
-  component: Security,
-})
+/** How the user signs in, and giving the account up. */
+export function AccountSettings() {
+  const { profile, refreshProfile } = useSettingsProfile()
+  return (
+    <>
+      <AccountBindings profile={profile} onUpdate={refreshProfile} />
+      <AccountPanel>
+        <AccountActionCard action='delete' username={profile.username} />
+      </AccountPanel>
+    </>
+  )
+}

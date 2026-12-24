@@ -20,11 +20,12 @@ import { Logout01Icon, SmartPhone01Icon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
+import { MonitorSmartphone } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
-import { AccountPanel, AccountSection } from '@/components/account-section'
+import { AccountSection } from '@/components/account-section'
 import { Button } from '@/components/ui/button'
 import {
   Empty,
@@ -170,29 +171,28 @@ export function LoginSessionsCard() {
       <AccountSection
         id='security-sessions'
         title={t('Login sessions')}
+        icon={MonitorSmartphone}
         description={t(
           'Review and sign out devices currently using your account.'
         )}
       >
-        <AccountPanel>
-          {sessionsContent}
-          <div className='flex justify-end px-4 py-3 sm:px-5'>
-            <Button
-              type='button'
-              variant='outline'
-              size='sm'
-              disabled={!hasOtherSessions || revokeOthersMutation.isPending}
-              onClick={() => setConfirmOthers(true)}
-            >
-              <HugeiconsIcon
-                icon={Logout01Icon}
-                data-icon='inline-start'
-                strokeWidth={2}
-              />
-              {t('Sign out other sessions')}
-            </Button>
-          </div>
-        </AccountPanel>
+        {sessionsContent}
+        <div className='flex justify-end px-4 py-3 sm:px-5'>
+          <Button
+            type='button'
+            variant='outline'
+            size='sm'
+            disabled={!hasOtherSessions || revokeOthersMutation.isPending}
+            onClick={() => setConfirmOthers(true)}
+          >
+            <HugeiconsIcon
+              icon={Logout01Icon}
+              data-icon='inline-start'
+              strokeWidth={2}
+            />
+            {t('Sign out other sessions')}
+          </Button>
+        </div>
       </AccountSection>
 
       <LoginSessionDialogs

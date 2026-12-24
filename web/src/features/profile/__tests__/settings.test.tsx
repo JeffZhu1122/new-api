@@ -165,14 +165,18 @@ describe('user settings saves across profile and security', () => {
     })
   })
 
-  it('saving a stale notification form keeps the current IP setting and the notification edits', async () => {
+  it('saving a stale notification form keeps the switches saved elsewhere and the notification edits', async () => {
     const onUpdate = vi.fn()
     vi.spyOn(api, 'get').mockResolvedValue({
       data: {
         success: true,
         data: {
           ...profile,
-          setting: JSON.stringify({ ...settings, record_ip_log: false }),
+          setting: JSON.stringify({
+            ...settings,
+            record_ip_log: false,
+            accept_unset_model_ratio_model: false,
+          }),
         },
       },
     })
@@ -200,6 +204,7 @@ describe('user settings saves across profile and security', () => {
       ...settings,
       quota_warning_threshold: 2700,
       record_ip_log: false,
+      accept_unset_model_ratio_model: false,
     })
   })
 })

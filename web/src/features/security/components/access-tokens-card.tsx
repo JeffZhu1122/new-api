@@ -20,7 +20,7 @@ import { KeyRound, Plus } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { AccountPanel, AccountSection } from '@/components/account-section'
+import { AccountSection } from '@/components/account-section'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { EmptyState } from '@/components/empty-state'
 import { ErrorState } from '@/components/error-state'
@@ -201,33 +201,32 @@ export function AccessTokensCard() {
       <AccountSection
         id='security-access-tokens'
         title={t('Access tokens')}
+        icon={KeyRound}
         description={t(
           'Use access tokens to call the dashboard API from scripts. Each token only has the permissions you select.'
         )}
       >
-        <AccountPanel>
-          <div className='px-4 py-2 sm:px-5'>{content}</div>
-          <div className='flex flex-wrap items-center justify-end gap-2 px-4 py-3 sm:px-5'>
-            {atLimit && catalog && (
-              <p className='text-muted-foreground me-auto text-xs'>
-                {t('You can create up to {{count}} access tokens', {
-                  count: catalog.max_tokens,
-                })}
-              </p>
-            )}
-            <Button size='sm' variant='outline' onClick={() => setRecords({})}>
-              {t('Access records')}
-            </Button>
-            <Button
-              size='sm'
-              disabled={!catalog || atLimit || access.pending}
-              onClick={() => setCreateOpen(true)}
-            >
-              <Plus data-icon='inline-start' />
-              {t('Create access token')}
-            </Button>
-          </div>
-        </AccountPanel>
+        <div className='px-4 py-2 sm:px-5'>{content}</div>
+        <div className='flex flex-wrap items-center justify-end gap-2 px-4 py-3 sm:px-5'>
+          {atLimit && catalog && (
+            <p className='text-muted-foreground me-auto text-xs'>
+              {t('You can create up to {{count}} access tokens', {
+                count: catalog.max_tokens,
+              })}
+            </p>
+          )}
+          <Button size='sm' variant='outline' onClick={() => setRecords({})}>
+            {t('Access records')}
+          </Button>
+          <Button
+            size='sm'
+            disabled={!catalog || atLimit || access.pending}
+            onClick={() => setCreateOpen(true)}
+          >
+            <Plus data-icon='inline-start' />
+            {t('Create access token')}
+          </Button>
+        </div>
       </AccountSection>
       {catalog && (
         <AccessTokenCreateDialog

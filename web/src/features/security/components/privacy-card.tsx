@@ -16,20 +16,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useMutation } from '@tanstack/react-query'
-import { Loader2 } from 'lucide-react'
-import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { toast } from 'sonner'
 
-import { AccountRow } from '@/components/account-section'
-import { Button } from '@/components/ui/button'
-import { Switch } from '@/components/ui/switch'
-import { updateUserSettings } from '@/features/profile/api'
-import { parseUserSettings } from '@/features/profile/lib/format'
+import { SettingSwitchRow } from '@/features/profile/components/setting-switch-row'
 import type { UserProfile } from '@/features/profile/types'
-import { handleServerError } from '@/lib/handle-server-error'
-import { createServerError } from '@/lib/server-error-message'
 
 type PrivacyCardProps = {
   profile: UserProfile
@@ -38,53 +28,14 @@ type PrivacyCardProps = {
 
 export function PrivacyCard(props: PrivacyCardProps) {
   const { t } = useTranslation()
-  const [recordIpLog, setRecordIpLog] = useState(() =>
-    Boolean(parseUserSettings(props.profile.setting).record_ip_log)
-  )
-  useEffect(() => {
-    setRecordIpLog(
-      Boolean(parseUserSettings(props.profile.setting).record_ip_log)
-    )
-  }, [props.profile.setting])
-
-  const save = useMutation({
-    mutationFn: async () => {
-      const response = await updateUserSettings({ record_ip_log: recordIpLog })
-      if (!response.success) {
-        throw createServerError(response, t('Failed to update settings'))
-      }
-    },
-    onSuccess: () => {
-      toast.success(t('Settings updated successfully'))
-      props.onUpdate()
-    },
-    onError: (error) =>
-      handleServerError(error, t('Failed to update settings')),
-  })
-
   return (
-    <AccountRow
-      title={
-        <label htmlFor='security-record-ip'>{t('Record IP Address')}</label>
-      }
+    <SettingSwitchRow
+      id='security-record-ip'
+      setting='record_ip_log'
+      title={t('Record IP Address')}
       description={t('Log IP address for usage and error logs')}
-    >
-      <Switch
-        id='security-record-ip'
-        checked={recordIpLog}
-        onCheckedChange={setRecordIpLog}
-        disabled={save.isPending}
-      />
-      <Button
-        type='button'
-        size='sm'
-        variant='outline'
-        onClick={() => save.mutate()}
-        disabled={save.isPending}
-      >
-        {save.isPending && <Loader2 className='size-4 animate-spin' />}
-        {save.isPending ? t('Saving...') : t('Save Settings')}
-      </Button>
-    </AccountRow>
+      profile={props.profile}
+      onUpdate={props.onUpdate}
+    />
   )
 }

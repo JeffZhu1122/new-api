@@ -125,7 +125,7 @@ function tabsFor(
 }
 
 describe('settings entry', () => {
-  it('old configurations keep Profile, Security & Access and Audit Logs under one entry', () => {
+  it('old configurations keep every settings page under one entry', () => {
     const admin = { personal: { enabled: true, personal: true, topup: true } }
     const user = { personal: { enabled: true, personal: true } }
     const { result } = sidebarFor(admin, user)
@@ -138,10 +138,18 @@ describe('settings entry', () => {
       ['Settings', '/profile'],
     ])
     expect(tabsFor(useSettingsTabs, admin, user)).toEqual([
-      'Profile',
+      'Account',
       'Security & Access',
+      'Notifications',
+      'Preferences',
       'Audit Logs',
     ])
+  })
+
+  it('hiding the profile hides the notifications and preferences with it', () => {
+    expect(
+      tabsFor(useSettingsTabs, { personal: { enabled: true, personal: false } })
+    ).toEqual(['Security & Access', 'Audit Logs'])
   })
 
   it.each([
@@ -191,7 +199,12 @@ describe('settings entry', () => {
 
   it('stays selected on every page it holds', () => {
     const items = sidebarFor().result.current.flatMap((group) => group.items)
-    for (const path of ['/profile', '/security', '/usage-logs/audit']) {
+    for (const path of [
+      '/profile',
+      '/profile/notifications',
+      '/security',
+      '/usage-logs/audit',
+    ]) {
       expect(
         items
           .filter((item) => checkIsActive(path, item))

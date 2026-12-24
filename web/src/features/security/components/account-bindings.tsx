@@ -16,8 +16,14 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Mail, Shield, Send, Link2, Unlink } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Mail, Shield, Send, Link2, Pencil, Unlink } from 'lucide-react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type CSSProperties,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -27,9 +33,8 @@ import {
   IconLinuxDo,
   IconDiscord,
 } from '@/assets/brand-icons'
+import { AccountSection } from '@/components/account-section'
 import { ConfirmDialog } from '@/components/confirm-dialog'
-import { StatusBadge } from '@/components/status-badge'
-import { Button } from '@/components/ui/button'
 import { createOAuthAuthorization } from '@/features/auth/api'
 import {
   openOAuthPopup,
@@ -60,6 +65,8 @@ import {
 import { useAccountSecurity } from '../hooks/use-account-security'
 import { EmailBindDialog } from './dialogs/email-bind-dialog'
 import { WeChatBindDialog } from './dialogs/wechat-bind-dialog'
+import { LoginMethodTile } from './login-method-tile'
+import { MissingPasswordNotice } from './missing-password-notice'
 
 // ============================================================================
 // Account Bindings Tab Component
@@ -315,122 +322,92 @@ export function AccountBindings({ profile, onUpdate }: AccountBindingsProps) {
     },
   ].filter((binding) => binding.isEnabled)
 
+  const boundCount =
+    bindings.filter((binding) => binding.isBound).length +
+    (customProviders?.filter((provider) =>
+      customBindingsByProviderId.has(provider.id)
+    ).length ?? 0)
+  const methodCount = bindings.length + (customProviders?.length ?? 0)
+  // Too many for one row go into two even rows where the page is wide enough.
+  const columns = methodCount > 6 ? Math.ceil(methodCount / 2) : methodCount
+
   return (
     <>
-      <ul aria-label={t('Account Bindings')} className='divide-y'>
-        {bindings.map((binding) => {
-          let actionLabel = t('Bind')
-          if (binding.isBound && binding.id === 'email') {
-            actionLabel = t('Change')
-          } else if (binding.isBound) {
-            actionLabel = t('Bound')
-          }
-
-          return (
-            <li
-              key={binding.id}
-              className='flex min-w-0 items-center justify-between gap-3 px-4 py-3 sm:px-5'
-            >
-              <div className='flex min-w-0 items-center gap-3'>
-                <div className='bg-muted shrink-0 rounded-md p-1.5'>
-                  <binding.icon className='h-4 w-4' />
-                </div>
-                <div className='min-w-0'>
-                  <div className='flex items-center gap-1.5'>
-                    <p
-                      className='truncate text-sm font-medium'
-                      title={binding.label}
-                    >
-                      {binding.label}
-                    </p>
-                    {binding.isBound && (
-                      <StatusBadge
-                        label={t('Bound')}
-                        variant='success'
-                        copyable={false}
-                      />
-                    )}
-                  </div>
-                  <p className='text-muted-foreground truncate text-xs'>
-                    {binding.value || t('Not bound')}
-                  </p>
-                </div>
-              </div>
-              <Button
-                variant='outline'
-                size='sm'
-                className='h-7 shrink-0 px-2.5 text-xs'
-                onClick={binding.onBind}
-                disabled={
-                  bindingsLocked || (binding.isBound && binding.id !== 'email')
+      <AccountSection
+        id='account-login-methods'
+        title={t('Login methods')}
+        icon={Link2}
+        action={
+          <span className='text-muted-foreground text-sm tabular-nums'>
+            <span aria-hidden='true'>
+              {boundCount}/{methodCount}
+            </span>
+            <span className='sr-only'>
+              {t('{{linked}} of {{total}} linked', {
+                linked: boundCount,
+                total: methodCount,
+              })}
+            </span>
+          </span>
+        }
+      >
+        <div className='space-y-4 p-4 sm:p-5'>
+          {profile.has_password === false && (
+            <MissingPasswordNotice
+              username={profile.username}
+              onUpdate={onUpdate}
+            />
+          )}
+          <ul
+            aria-label={t('Login methods')}
+            className='flex flex-wrap gap-3 [&>*]:min-w-0 [&>*]:flex-[1_1_max(9.5rem,calc(100%/var(--columns)-0.75rem))]'
+            style={{ '--columns': columns } as CSSProperties}
+          >
+            {bindings.map((binding) => (
+              <LoginMethodTile
+                key={binding.id}
+                icon={binding.icon}
+                label={binding.label}
+                bound={binding.isBound}
+                detail={binding.value}
+                disabled={bindingsLocked}
+                onBind={binding.onBind}
+                action={
+                  // Of the built-in methods only the email can be replaced.
+                  binding.id === 'email'
+                    ? {
+                        label: t('Change'),
+                        icon: Pencil,
+                        onClick: binding.onBind,
+                      }
+                    : undefined
                 }
-              >
-                {actionLabel}
-              </Button>
-            </li>
-          )
-        })}
-        {customProviders?.map((provider) => {
-          const binding = customBindingsByProviderId.get(provider.id)
-          const isBound = !!binding
-          return (
-            <li
-              key={provider.id}
-              className='flex min-w-0 items-center justify-between gap-3 px-4 py-3 sm:px-5'
-            >
-              <div className='flex min-w-0 items-center gap-3'>
-                <div className='bg-muted shrink-0 rounded-md p-1.5'>
-                  <Link2 className='h-4 w-4' />
-                </div>
-                <div className='min-w-0'>
-                  <div className='flex items-center gap-1.5'>
-                    <p
-                      className='truncate text-sm font-medium'
-                      title={provider.name}
-                    >
-                      {provider.name}
-                    </p>
-                    {isBound && (
-                      <StatusBadge
-                        label={t('Bound')}
-                        variant='success'
-                        copyable={false}
-                      />
-                    )}
-                  </div>
-                  <p className='text-muted-foreground truncate text-xs'>
-                    {isBound
-                      ? binding?.provider_user_id || t('Bound')
-                      : t('Not bound')}
-                  </p>
-                </div>
-              </div>
-              {isBound ? (
-                <Button
-                  variant='ghost'
-                  size='sm'
-                  className='text-destructive h-7 shrink-0 px-2.5 text-xs'
-                  onClick={() => setUnbindTarget(binding)}
+              />
+            ))}
+            {customProviders?.map((provider) => {
+              const binding = customBindingsByProviderId.get(provider.id)
+              return (
+                <LoginMethodTile
+                  key={provider.id}
+                  icon={Link2}
+                  label={provider.name}
+                  bound={!!binding}
+                  detail={binding?.provider_user_id}
                   disabled={bindingsLocked}
-                >
-                  <Unlink className='mr-1 h-3 w-3' />
-                  {t('Unbind')}
-                </Button>
-              ) : (
-                <Button
-                  variant='outline'
-                  size='sm'
-                  className='h-7 shrink-0 px-2.5 text-xs'
-                  onClick={() => void handleBindCustomOAuth(provider)}
-                  disabled={bindingsLocked}
-                >
-                  {t('Bind')}
-                </Button>
-              )}
-            </li>
-          )
-        })}
-      </ul>
+                  onBind={() => void handleBindCustomOAuth(provider)}
+                  action={
+                    binding && {
+                      label: t('Unbind'),
+                      icon: Unlink,
+                      onClick: () => setUnbindTarget(binding),
+                    }
+                  }
+                />
+              )
+            })}
+          </ul>
+        </div>
+      </AccountSection>
 
       {security.showVerification && (
         <SecureVerificationDialog {...security.verificationDialogProps} />
