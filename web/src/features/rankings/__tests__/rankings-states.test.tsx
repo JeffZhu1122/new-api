@@ -117,11 +117,10 @@ describe('rankings page states', () => {
 
     await renderRankings()
 
-    const periodTabs = await screen.findByRole('tablist', { name: 'Period' })
-    const placeholders = periodTabs
-      .closest('section')
-      ?.nextElementSibling?.querySelectorAll('[data-slot="skeleton"]')
-    expect(placeholders).toHaveLength(3)
+    const periods = await screen.findByRole('group', { name: 'Period' })
+    expect(
+      periods.nextElementSibling?.querySelectorAll('[data-slot="skeleton"]')
+    ).toHaveLength(3)
     expect(screen.queryByRole('heading', { name: 'Top Models' })).toBeNull()
     expect(
       screen.queryByRole('heading', { name: 'Unable to load rankings' })

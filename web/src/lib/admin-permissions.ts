@@ -86,6 +86,19 @@ export function hasPermission(
   return user.permissions?.admin_permissions?.[resource]?.[action] === true
 }
 
+/** Whether the user may read the audit records of the whole site. */
+export function canReadAllAudit(user: AuthUser | null | undefined): boolean {
+  return (
+    !!user &&
+    user.role >= ROLE.ADMIN &&
+    hasPermission(
+      user,
+      ADMIN_PERMISSION_RESOURCES.AUDIT,
+      ADMIN_PERMISSION_ACTIONS.READ
+    )
+  )
+}
+
 // roleGrants returns the baseline grant matrix for the given role key.
 export function roleGrants(
   catalog: PermissionCatalog,

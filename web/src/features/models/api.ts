@@ -208,6 +208,18 @@ export async function syncUpstream(
 }
 
 /**
+ * Fill empty context, release date and modality fields from models.dev
+ */
+export async function fillModelSpecs(): Promise<{
+  success: boolean
+  message?: string
+  data?: { filled: number }
+}> {
+  const res = await api.post('/api/models/fill_specs')
+  return res.data
+}
+
+/**
  * Preview upstream diff
  */
 export async function previewUpstreamDiff(params?: {

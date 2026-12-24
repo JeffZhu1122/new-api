@@ -47,6 +47,11 @@ export interface Model {
   vendor_id?: number
   endpoints?: string
   supported_endpoints?: string[]
+  // Published facts shown in the model square; modalities are comma-separated.
+  context_length?: number
+  release_date?: string
+  input_modalities?: string
+  output_modalities?: string
   status: number
   sync_official: number
   created_time: number

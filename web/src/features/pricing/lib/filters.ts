@@ -23,6 +23,7 @@ import {
   QUOTA_TYPES,
   QUOTA_TYPE_VALUES,
   ENDPOINT_TYPES,
+  type PricingFilterValues,
   type QuotaTypeOption,
   type SortOption,
 } from '../constants'
@@ -140,6 +141,19 @@ export function filterByEndpointType(
   return models.filter((m) =>
     m.supported_endpoint_types?.includes(endpointType)
   )
+}
+
+/**
+ * Filter models by what they take and return. Models without stated
+ * modalities match only while the filter is off.
+ */
+export function filterByModality(
+  models: PricingModel[],
+  direction: 'input_modalities' | 'output_modalities',
+  modality: string
+): PricingModel[] {
+  if (modality === FILTER_ALL) return models
+  return models.filter((m) => m[direction]?.some((item) => item === modality))
 }
 
 type SortPriceKind = 'input' | 'output' | 'request'
@@ -263,13 +277,8 @@ export function sortModels(
  */
 export function filterAndSortModels(
   models: PricingModel[],
-  filters: {
+  filters: PricingFilterValues & {
     search: string
-    vendor: string
-    group: string
-    quotaType: string
-    endpointType: string
-    tag: string
     sortBy: string
     modelOrder?: ModelOrder
   }
@@ -280,6 +289,8 @@ export function filterAndSortModels(
   result = filterByQuotaType(result, filters.quotaType)
   result = filterByEndpointType(result, filters.endpointType)
   result = filterByTag(result, filters.tag)
+  result = filterByModality(result, 'input_modalities', filters.inputModality)
+  result = filterByModality(result, 'output_modalities', filters.outputModality)
   result = sortModels(result, filters.sortBy, filters.modelOrder)
 
   return result

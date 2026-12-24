@@ -37,7 +37,7 @@ import { CopyButton } from '@/components/copy-button'
 import { StaticDataTable } from '@/components/data-table'
 import { sideDrawerContentClassName } from '@/components/drawer-layout'
 import { GroupBadge } from '@/components/group-badge'
-import { PublicLayout } from '@/components/layout'
+import { ConsolePageLayout } from '@/components/layout'
 import { Button } from '@/components/ui/button'
 import {
   Sheet,
@@ -56,6 +56,7 @@ import {
   getSuccessRateTextClass,
 } from '@/features/performance-metrics/lib/format'
 import { PluginIcon } from '@/features/task-plugins/components/plugin-icon'
+import { useModelTabs } from '@/hooks/use-section-tabs'
 import { getLobeIcon } from '@/lib/lobe-icon'
 import { requireServerSuccess } from '@/lib/server-error-message'
 import { cn } from '@/lib/utils'
@@ -79,6 +80,7 @@ import {
   type DynamicPriceEntry,
 } from '../lib/dynamic-price'
 import { parseTags } from '../lib/filters'
+import { MODALITY_LABEL_KEYS } from '../lib/modalities'
 import { getAvailableGroups, isTokenBasedModel } from '../lib/model-helpers'
 import {
   withBasePricing,
@@ -100,6 +102,7 @@ import {
   pricingDisplayFallbackKey,
 } from '../lib/task-price-display'
 import type {
+  Modality,
   ModelCapability,
   PriceType,
   PricingModel,
@@ -201,14 +204,6 @@ const CAPABILITY_LABEL_KEYS: Record<ModelCapability, string> = {
   code_interpreter: 'Code interpreter',
   caching: 'Prompt caching',
   embeddings: 'Embeddings',
-}
-
-const MODALITY_LABEL_KEYS: Record<string, string> = {
-  text: 'Text',
-  image: 'Image',
-  audio: 'Audio',
-  video: 'Video',
-  file: 'File',
 }
 
 const TOKEN_FORMAT = new Intl.NumberFormat(undefined, {
@@ -348,7 +343,7 @@ function ModalityLabels(props: { items: string[] }) {
     <span className='inline-flex items-center gap-1 align-middle'>
       {props.items.map((item) => (
         <span key={item} className='font-medium'>
-          {t(MODALITY_LABEL_KEYS[item] ?? item)}
+          {t(MODALITY_LABEL_KEYS[item as Modality] ?? item)}
         </span>
       ))}
     </span>
@@ -1660,14 +1655,19 @@ export function ModelDetails() {
     return models.find((m) => m.model_name === modelId) || null
   }, [models, modelId])
 
+  const tabs = useModelTabs()
   const handleBack = () => {
     navigate({ to: '/pricing', search })
   }
 
   if (isLoading) {
     return (
-      <PublicLayout>
-        <div className='mx-auto max-w-5xl px-4 sm:px-6'>
+      <ConsolePageLayout
+        title={t('Model Square')}
+        tabs={tabs}
+        hideVisitorHeading
+      >
+        <div className='mx-auto max-w-5xl'>
           <Skeleton className='mb-4 h-5 w-16' />
           <div className='space-y-2'>
             <Skeleton className='h-7 w-64' />
@@ -1685,14 +1685,18 @@ export function ModelDetails() {
             ))}
           </div>
         </div>
-      </PublicLayout>
+      </ConsolePageLayout>
     )
   }
 
   if (!model) {
     return (
-      <PublicLayout>
-        <div className='mx-auto max-w-2xl px-4 text-center sm:px-6'>
+      <ConsolePageLayout
+        title={t('Model Square')}
+        tabs={tabs}
+        hideVisitorHeading
+      >
+        <div className='mx-auto max-w-2xl py-12 text-center'>
           <h2 className='mb-1 text-base font-semibold'>
             {t('Model not found')}
           </h2>
@@ -1703,13 +1707,13 @@ export function ModelDetails() {
             {t('Back to Models')}
           </Button>
         </div>
-      </PublicLayout>
+      </ConsolePageLayout>
     )
   }
 
   return (
-    <PublicLayout>
-      <div className='mx-auto max-w-5xl px-4 sm:px-6'>
+    <ConsolePageLayout title={t('Model Square')} tabs={tabs} hideVisitorHeading>
+      <div className='mx-auto max-w-5xl'>
         <Button
           variant='ghost'
           size='sm'
@@ -1737,6 +1741,6 @@ export function ModelDetails() {
           }
         />
       </div>
-    </PublicLayout>
+    </ConsolePageLayout>
   )
 }

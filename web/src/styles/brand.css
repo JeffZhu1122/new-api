@@ -650,8 +650,9 @@ For commercial licensing, please contact support@quantumnous.com
    * .brand-backdrop mask makes it a backdrop root, so the blur sees only
    * the mesh/grid siblings — exactly what we want to refract. Blur only:
    * a saturate() step reads as a hard colour block at the strip edge. */
-  @supports ((-webkit-backdrop-filter: blur(1px)) or
-    (backdrop-filter: blur(1px))) {
+  @supports (
+    (-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))
+  ) {
     .brand-backdrop > .brand-flutes--refract {
       -webkit-backdrop-filter: blur(6px);
       backdrop-filter: blur(6px);
@@ -879,8 +880,9 @@ For commercial licensing, please contact support@quantumnous.com
       0 0 0 1px var(--glass-border),
       var(--glass-shadow);
   }
-  @supports ((-webkit-backdrop-filter: blur(1px)) or
-    (backdrop-filter: blur(1px))) {
+  @supports (
+    (-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))
+  ) {
     .brand-glass {
       background-color: var(--glass-bg);
       -webkit-backdrop-filter: blur(var(--glass-blur))
@@ -1465,9 +1467,9 @@ For commercial licensing, please contact support@quantumnous.com
 
   /* Sidebar: active pill + glowing aurora tick (hidden in icon rail). */
   :where(
-    [data-slot='sidebar-menu-button'],
-    [data-slot='sidebar-menu-sub-button']
-  )[data-active]:not([data-active='false']) {
+      [data-slot='sidebar-menu-button'],
+      [data-slot='sidebar-menu-sub-button']
+    )[data-active]:not([data-active='false']) {
     background-image: linear-gradient(
       90deg,
       color-mix(in oklch, var(--primary) 14%, transparent),
@@ -1480,8 +1482,8 @@ For commercial licensing, please contact support@quantumnous.com
   [data-slot='sidebar']:not([data-collapsible='icon'])
     :where([data-slot='sidebar-menu-item']):has(
       > [data-slot='sidebar-menu-button'][data-active]:not(
-        [data-active='false']
-      )
+          [data-active='false']
+        )
     )::before {
     content: '';
     position: absolute;
@@ -1502,9 +1504,8 @@ For commercial licensing, please contact support@quantumnous.com
   /* Console canvas aurora (static) + content panel dawn wash. Painted as
    * background-image: no pseudo-elements, no new stacking contexts. The
    * dawn fades out by ~160px so it never sits under table rows.
-   * The canvas belongs to the inset layout only (the transparent header and
-   * the floating panel sit on it); other layouts would cut it off under the
-   * header. On phones the nav is a sheet, so the canvas is off there too. */
+   * The canvas belongs to the inset layout only: the floating panel sits on
+   * it, while other layouts have no canvas around the content. */
   :where(
     [data-slot='sidebar-wrapper']:has(
       [data-slot='sidebar'][data-variant='inset']
@@ -1531,18 +1532,12 @@ For commercial licensing, please contact support@quantumnous.com
       background-repeat: no-repeat;
     }
   }
-  /* Phones: no panel and a transparent header, so one continuous dawn runs
-   * from the header (on the wrapper) into the content (offset by the header
-   * height). Both are full width on the page colour, so the halves line up. */
+  /* Phones: no panel, so one dawn runs from the transparent header into the
+   * content; both sit inside the inset. */
   @media (max-width: 767px) {
-    :where([data-slot='sidebar-wrapper']) {
-      background-image: var(--panel-dawn-image);
-      background-repeat: no-repeat;
-    }
     :where([data-slot='sidebar-inset']) {
       background-image: var(--panel-dawn-image);
       background-repeat: no-repeat;
-      background-position: 0 calc(-1 * var(--app-header-height, 3rem));
     }
   }
   /* Mobile nav sheet: the canvas aurora the desktop nav sits on. Opaque
@@ -1649,10 +1644,10 @@ For commercial licensing, please contact support@quantumnous.com
   :where([data-slot='auth-card'])
     :where(
       input:is([data-slot='input'], [data-slot='form-control']):not(
-        [type='checkbox'],
-        [type='radio'],
-        [type='hidden']
-      )
+          [type='checkbox'],
+          [type='radio'],
+          [type='hidden']
+        )
     ) {
     min-height: 2.75rem;
   }
@@ -1684,8 +1679,9 @@ For commercial licensing, please contact support@quantumnous.com
   /* Small floating popups: translucent glass. Overriding --popover (not
    * background-color) keeps call-site bg-* overrides working. `.dark`
    * popups (context-menu sub-content) are excluded. */
-  @supports ((-webkit-backdrop-filter: blur(1px)) or
-    (backdrop-filter: blur(1px))) {
+  @supports (
+    (-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))
+  ) {
     :where(
       [data-slot='popover-content'],
       [data-slot='dropdown-menu-content'],

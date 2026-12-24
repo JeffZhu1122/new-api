@@ -310,6 +310,7 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"DELETE /api/vendors/:id":               accessTokenScopeRule("model:write"),
 	"GET /api/models/sync_upstream/preview": accessTokenScopeRule("model:read"),
 	"POST /api/models/sync_upstream":        accessTokenScopeRule("model:write"),
+	"POST /api/models/fill_specs":           accessTokenScopeRule("model:write"),
 	"POST /api/models/delete":               accessTokenScopeRule("model:write"),
 	"GET /api/models/missing":               accessTokenScopeRule("model:read"),
 	"GET /api/models/square_usage":          accessTokenScopeRule("log:read"),

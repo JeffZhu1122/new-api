@@ -41,9 +41,23 @@ export const modelFormSchema = z.object({
   sync_official: z.boolean().default(true),
   enable_groups: z.array(z.string()).default([]),
   quota_types: z.array(z.number()).default([]),
+  context_length: z.coerce
+    .number<string | number>()
+    .int('Enter a whole number of tokens.')
+    .min(0, 'Enter a whole number of tokens.')
+    .max(1_000_000_000, 'Enter a whole number of tokens.')
+    .default(0),
+  release_date: z
+    .string()
+    .regex(/^(\d{4}-\d{2}(-\d{2})?)?$/, 'Use YYYY-MM-DD or YYYY-MM.')
+    .default(''),
+  input_modalities: z.array(z.string()).default([]),
+  output_modalities: z.array(z.string()).default([]),
 })
 
 export type ModelFormValues = z.infer<typeof modelFormSchema>
+/** Field values before validation, as the inputs hold them. */
+export type ModelFormInput = z.input<typeof modelFormSchema>
 
 export const MODEL_FORM_DEFAULT_VALUES: ModelFormValues = {
   model_name: '',
@@ -57,6 +71,10 @@ export const MODEL_FORM_DEFAULT_VALUES: ModelFormValues = {
   sync_official: true,
   enable_groups: [],
   quota_types: [],
+  context_length: 0,
+  release_date: '',
+  input_modalities: [],
+  output_modalities: [],
 }
 
 // ============================================================================
@@ -80,6 +98,10 @@ export type VendorFormValues = z.infer<typeof vendorFormSchema>
 // Form Data Transformation
 // ============================================================================
 
+function splitModalities(value?: string): string[] {
+  return value ? value.split(',') : []
+}
+
 /**
  * Transform model to form default values
  */
@@ -97,6 +119,10 @@ export function transformModelToFormDefaults(model: Model): ModelFormValues {
     sync_official: model.sync_official === 1,
     enable_groups: model.enable_groups || [],
     quota_types: model.quota_types || [],
+    context_length: model.context_length ?? 0,
+    release_date: model.release_date ?? '',
+    input_modalities: splitModalities(model.input_modalities),
+    output_modalities: splitModalities(model.output_modalities),
   }
 }
 
@@ -119,6 +145,10 @@ export function transformFormDataToModelPayload(
     sync_official: formData.sync_official ? 1 : 0,
     enable_groups: formData.enable_groups,
     quota_types: formData.quota_types,
+    context_length: formData.context_length,
+    release_date: formData.release_date,
+    input_modalities: formData.input_modalities.join(','),
+    output_modalities: formData.output_modalities.join(','),
   }
 }
 

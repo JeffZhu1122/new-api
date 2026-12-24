@@ -29,15 +29,21 @@ export interface SearchBarProps {
   onClear: () => void
   placeholder?: string
   className?: string
+  /**
+   * Whether ⌘K focuses the field. Off inside the console, where the shortcut
+   * opens the command menu.
+   */
+  shortcut?: boolean
 }
 
 export function SearchBar(props: SearchBarProps) {
   const { t } = useTranslation()
   const inputRef = useRef<HTMLInputElement>(null)
+  const shortcut = props.shortcut !== false
 
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+      if (shortcut && (e.metaKey || e.ctrlKey) && e.key === 'k') {
         e.preventDefault()
         inputRef.current?.focus()
       }
@@ -47,11 +53,11 @@ export function SearchBar(props: SearchBarProps) {
     }
     document.addEventListener('keydown', handleKeyDown)
     return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [])
+  }, [shortcut])
 
   return (
     <div className={cn('relative', props.className)}>
-      <Search className='text-muted-foreground/60 pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2' />
+      <Search className='text-muted-foreground/60 pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2' />
       <input
         ref={inputRef}
         type='text'
@@ -59,11 +65,11 @@ export function SearchBar(props: SearchBarProps) {
         value={props.value}
         onChange={(e) => props.onChange(e.target.value)}
         className={cn(
-          'border-hairline-strong bg-glass-strong placeholder:text-muted-foreground',
+          'border-input bg-background placeholder:text-muted-foreground',
           'hover:border-primary/30',
-          'focus:border-primary/50 focus:ring-primary/15 focus:ring-4',
-          'h-12 w-full rounded-2xl border pr-11 pl-11 text-[15px] transition-all outline-none sm:pr-16',
-          'shadow-[inset_0_1px_0_var(--glass-highlight),0_14px_40px_-18px_var(--glow-color)]'
+          'focus:border-primary/50 focus:ring-primary/15 focus:ring-3',
+          'h-10 w-full rounded-lg border pr-10 pl-10 text-sm transition-colors outline-none',
+          shortcut && 'sm:pr-14'
         )}
         aria-label={t('Search models')}
       />
@@ -79,9 +85,11 @@ export function SearchBar(props: SearchBarProps) {
             <X className='size-4' />
           </Button>
         ) : (
-          <kbd className='bg-muted text-muted-foreground pointer-events-none hidden rounded border px-1.5 py-0.5 font-mono text-[10px] sm:inline-block'>
-            ⌘K
-          </kbd>
+          shortcut && (
+            <kbd className='bg-muted text-muted-foreground pointer-events-none hidden rounded border px-1.5 py-0.5 font-mono text-[10px] sm:inline-block'>
+              ⌘K
+            </kbd>
+          )
         )}
       </div>
     </div>

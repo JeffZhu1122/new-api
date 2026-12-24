@@ -23,7 +23,6 @@ import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { LayoutProvider } from '@/context/layout-provider'
 import { SearchProvider } from '@/context/search-provider'
 import { getCookie } from '@/lib/cookies'
-import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 
 import { AppHeader } from './app-header'
@@ -42,23 +41,18 @@ export function AuthenticatedLayout(props: AuthenticatedLayoutProps) {
   return (
     <LayoutProvider>
       <SearchProvider>
-        <SidebarProvider defaultOpen={defaultOpen} className='flex-col'>
+        <SidebarProvider defaultOpen={defaultOpen}>
           <SkipToMain />
-          <AppHeader />
-          <div className='flex min-h-0 w-full flex-1'>
-            <AppSidebar />
-            <SidebarInset
+          <AppSidebar />
+          <SidebarInset className='h-svh min-h-0 min-w-0 overflow-hidden peer-data-[variant=inset]:h-[calc(100svh-(var(--spacing)*4))]'>
+            <AppHeader />
+            <div
               id='content'
-              className={cn(
-                '@container/content',
-                'h-[calc(100svh-var(--app-header-height,0px))]',
-                'min-h-0 overflow-hidden',
-                'peer-data-[variant=inset]:h-[calc(100svh-var(--app-header-height,0px)-(var(--spacing)*4))]'
-              )}
+              className='@container/content flex min-h-0 flex-1 flex-col overflow-hidden'
             >
               {props.children ?? <AnimatedOutlet />}
-            </SidebarInset>
-          </div>
+            </div>
+          </SidebarInset>
         </SidebarProvider>
         <CommandMenu />
       </SearchProvider>

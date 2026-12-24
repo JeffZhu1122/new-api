@@ -61,7 +61,14 @@ export function checkIsActive(
 ): boolean {
   const hrefWithoutQuery = href.split('?')[0]
 
-  if (item.activeUrls?.some((url) => urlToString(url) === hrefWithoutQuery)) {
+  // An entry also stands for the pages below the addresses it lists.
+  const pages = item.activeUrls?.map(urlToString) ?? []
+  if (
+    pages.some(
+      (page) =>
+        page === hrefWithoutQuery || hrefWithoutQuery.startsWith(`${page}/`)
+    )
+  ) {
     return true
   }
 
@@ -87,8 +94,9 @@ export function checkIsActive(
         }
         return false
       })
-    )
+    ) {
       return true
+    }
   }
 
   // For regular link items, check the item's URL

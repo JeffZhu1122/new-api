@@ -30,11 +30,13 @@ import {
   renderHook,
   screen,
   waitFor,
+  type RenderHookResult,
 } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { checkIsActive } from '@/components/layout/lib/url-utils'
+import type { NavGroup } from '@/components/layout/types'
 import { invalidateModelPricing } from '@/features/model-pricing/api'
 import {
   parseSidebarModulesAdmin,
@@ -48,6 +50,7 @@ import { api } from '@/lib/api'
 import { ROLE } from '@/lib/roles'
 import { useAuthStore } from '@/stores/auth-store'
 
+import { useRequestLogTabs, useSettingsTabs } from '../use-section-tabs'
 import { useSidebarConfig } from '../use-sidebar-config'
 import { useSidebarData } from '../use-sidebar-data'
 import { useSidebarView } from '../use-sidebar-view'
@@ -66,7 +69,27 @@ afterEach(() => {
   useAuthStore.getState().auth.reset()
 })
 
-function sidebarFor(admin?: object, user?: object, canConfigure = true) {
+function useConfiguredSidebar() {
+  return useSidebarConfig(useSidebarData().navGroups)
+}
+
+function sidebarFor(
+  admin?: object,
+  user?: object,
+  canConfigure?: boolean
+): RenderHookResult<NavGroup[], unknown>
+function sidebarFor<T>(
+  admin: object | undefined,
+  user: object | undefined,
+  canConfigure: boolean | undefined,
+  useHook: () => T
+): RenderHookResult<T, unknown>
+function sidebarFor(
+  admin?: object,
+  user?: object,
+  canConfigure = true,
+  useHook: () => unknown = useConfiguredSidebar
+) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
@@ -87,30 +110,40 @@ function sidebarFor(admin?: object, user?: object, canConfigure = true) {
       </QueryClientProvider>
     )
   }
-  const result = renderHook(
-    () => useSidebarConfig(useSidebarData().navGroups),
-    { wrapper: Wrapper }
-  )
-  return result
+  return renderHook(useHook, { wrapper: Wrapper })
 }
 
-describe('security sidebar visibility', () => {
-  it('old configurations show Security & Access immediately after Profile and keep API Keys', () => {
-    const { result } = sidebarFor(
-      { personal: { enabled: true, personal: true, topup: true } },
-      { personal: { enabled: true, personal: true } }
-    )
+/** Renders the hook of an entry's tabs under the given module settings. */
+function tabsFor(
+  useTabs: () => { title: string; url: string }[],
+  admin?: object,
+  user?: object,
+  canConfigure = true
+) {
+  const { result } = sidebarFor(admin, user, canConfigure, useTabs)
+  return result.current.map((tab) => tab.title)
+}
+
+describe('settings entry', () => {
+  it('old configurations keep Profile, Security & Access and Audit Logs under one entry', () => {
+    const admin = { personal: { enabled: true, personal: true, topup: true } }
+    const user = { personal: { enabled: true, personal: true } }
+    const { result } = sidebarFor(admin, user)
     expect(
       result.current
-        .find((group) => group.id === 'personal')
-        ?.items.map((item) => item.title)
-    ).toEqual(['Wallet', 'Profile', 'Security & Access'])
-    expect(
-      result.current
-        .flatMap((group) => group.items)
-        .some((item) => item.title === 'API Keys')
-    ).toBe(true)
+        .find((group) => group.id === 'account')
+        ?.items.map((item) => [item.title, item.url])
+    ).toEqual([
+      ['Wallet', '/wallet'],
+      ['Settings', '/profile'],
+    ])
+    expect(tabsFor(useSettingsTabs, admin, user)).toEqual([
+      'Profile',
+      'Security & Access',
+      'Audit Logs',
+    ])
   })
+
   it.each([
     [{ personal: { enabled: true, security: false } }, undefined],
     [{ personal: { enabled: false } }, { personal: { security: true } }],
@@ -119,29 +152,70 @@ describe('security sidebar visibility', () => {
   ])(
     'admin or user disablement hides Security & Access (%j, %j)',
     (admin, user) => {
-      const { result } = sidebarFor(admin, user)
-      expect(
-        result.current
-          .flatMap((group) => group.items)
-          .some((item) => item.title === 'Security & Access')
-      ).toBe(false)
+      expect(tabsFor(useSettingsTabs, admin, user)).not.toContain(
+        'Security & Access'
+      )
     }
   )
+
   it('users without sidebar configuration permission retain the admin view', () => {
-    const { result } = sidebarFor(
-      undefined,
-      { personal: { security: false } },
-      false
-    )
     expect(
-      result.current
-        .flatMap((group) => group.items)
-        .some((item) => item.title === 'Security & Access')
-    ).toBe(true)
+      tabsFor(
+        useSettingsTabs,
+        undefined,
+        { personal: { security: false } },
+        false
+      )
+    ).toContain('Security & Access')
+  })
+
+  it('opens the first page left visible, and is gone once none is left', () => {
+    const settings = (admin: object) =>
+      sidebarFor(admin)
+        .result.current.flatMap((group) => group.items)
+        .find((item) => item.title === 'Settings')
+
+    expect(
+      settings({ personal: { enabled: true, personal: false } })
+    ).toMatchObject({ url: '/security' })
+    expect(settings({ personal: { enabled: false } })).toMatchObject({
+      url: '/usage-logs/audit',
+    })
+    expect(
+      settings({
+        personal: { enabled: false },
+        console: { enabled: true, audit: false },
+      })
+    ).toBeUndefined()
+  })
+
+  it('stays selected on every page it holds', () => {
+    const items = sidebarFor().result.current.flatMap((group) => group.items)
+    for (const path of ['/profile', '/security', '/usage-logs/audit']) {
+      expect(
+        items
+          .filter((item) => checkIsActive(path, item))
+          .map((item) => item.title)
+      ).toEqual(['Settings'])
+    }
   })
 })
 
-describe('audit log sidebar entry', () => {
+describe('model square entry', () => {
+  it.each(['/pricing', '/pricing/gpt-4o', '/rankings'])(
+    'is selected on %s',
+    (path) => {
+      const items = sidebarFor().result.current.flatMap((group) => group.items)
+      expect(
+        items
+          .filter((item) => checkIsActive(path, item))
+          .map((item) => item.title)
+      ).toEqual(['Model Square'])
+    }
+  )
+})
+
+describe('request logs and audit logs', () => {
   it('admin settings default Audit Logs to visible and preserve its independent toggle when saved', () => {
     const config = parseSidebarModulesAdmin(
       '{"console":{"enabled":true,"log":true}}'
@@ -149,30 +223,8 @@ describe('audit log sidebar entry', () => {
     expect(config.console.audit).toBe(true)
     config.console.audit = false
     const saved = parseSidebarModulesAdmin(serializeSidebarModulesAdmin(config))
-    const { result } = sidebarFor(saved)
-    const titles = result.current
-      .flatMap((group) => group.items)
-      .map((item) => item.title)
-    expect(titles).not.toContain('Audit Logs')
-    expect(titles).toContain('Usage Logs')
-  })
-
-  it('legacy configurations show a separate Audit Logs link immediately after Usage Logs', () => {
-    const { result } = sidebarFor(
-      { console: { enabled: true, log: true } },
-      { console: { enabled: true, log: true } }
-    )
-    const items =
-      result.current.find((group) => group.id === 'general')?.items ?? []
-    const usageIndex = items.findIndex((item) => item.title === 'Usage Logs')
-    expect(items[usageIndex + 1]).toMatchObject({
-      title: 'Audit Logs',
-      url: '/usage-logs/audit',
-    })
-    const selected = items.filter((item) =>
-      checkIsActive('/usage-logs/audit', item)
-    )
-    expect(selected.map((item) => item.title)).toEqual(['Audit Logs'])
+    expect(tabsFor(useSettingsTabs, saved)).not.toContain('Audit Logs')
+    expect(tabsFor(useRequestLogTabs, saved)).toContain('Usage Logs')
   })
 
   it.each([
@@ -183,22 +235,36 @@ describe('audit log sidebar entry', () => {
   ])(
     'admin and personal visibility rules can hide Audit Logs (%j, %j)',
     (admin, user) => {
-      const { result } = sidebarFor(admin, user)
-      expect(
-        result.current
-          .flatMap((group) => group.items)
-          .some((item) => item.title === 'Audit Logs')
-      ).toBe(false)
+      expect(tabsFor(useSettingsTabs, admin, user)).not.toContain('Audit Logs')
     }
   )
 
-  it('hiding Usage Logs does not hide the independently configured Audit Logs entry', () => {
-    const { result } = sidebarFor({ console: { enabled: true, log: false } })
-    const titles = result.current
-      .flatMap((group) => group.items)
-      .map((item) => item.title)
-    expect(titles).not.toContain('Usage Logs')
-    expect(titles).toContain('Audit Logs')
+  it('hiding Usage Logs keeps Audit Logs and opens Request Logs at the next log', () => {
+    const admin = { console: { enabled: true, log: false } }
+    expect(tabsFor(useSettingsTabs, admin)).toContain('Audit Logs')
+    expect(tabsFor(useRequestLogTabs, admin)).toEqual([
+      'Task Logs',
+      'Drawing Logs',
+    ])
+    expect(
+      sidebarFor(admin)
+        .result.current.flatMap((group) => group.items)
+        .find((item) => item.title === 'Request Logs')
+    ).toMatchObject({ url: '/usage-logs/task' })
+  })
+
+  it('whoever audits the whole site gets Audit Logs in the admin group instead of Settings', () => {
+    const { result } = sidebarFor()
+    act(() =>
+      useAuthStore
+        .getState()
+        .auth.setUser({ id: 1, username: 'root', role: ROLE.SUPER_ADMIN })
+    )
+    expect(
+      result.current
+        .find((group) => group.id === 'admin')
+        ?.items.map((item) => item.title)
+    ).toContain('Audit Logs')
   })
 })
 
@@ -344,10 +410,10 @@ describe('asset library sidebar entry', () => {
     )
   }
 
-  it('given the asset library enabled, the entry follows Task Logs', () => {
+  it('given the asset library enabled, the entry follows Request Logs', () => {
     const urls = urlsWith({ asset_library_enabled: true })
     expect(urls.indexOf('/asset-library')).toBe(
-      urls.indexOf('/usage-logs/task') + 1
+      urls.indexOf('/usage-logs/common') + 1
     )
   })
 

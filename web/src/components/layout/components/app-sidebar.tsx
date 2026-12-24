@@ -18,13 +18,20 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 
-import { Sidebar, SidebarContent, SidebarRail } from '@/components/ui/sidebar'
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarHeader,
+  SidebarRail,
+} from '@/components/ui/sidebar'
 import { useLayout } from '@/context/layout-provider'
 import { useSidebarView } from '@/hooks/use-sidebar-view'
 import { MOTION_TRANSITION, MOTION_VARIANTS } from '@/lib/motion'
 
 import { NavGroup } from './nav-group'
+import { SidebarSiteLinks } from './sidebar-site-links'
 import { SidebarViewHeader } from './sidebar-view-header'
+import { SystemBrand } from './system-brand'
 
 /**
  * Application sidebar.
@@ -34,6 +41,9 @@ import { SidebarViewHeader } from './sidebar-view-header'
  * `System Settings` swaps the sidebar to a contextual workspace —
  * with a `← Back to Dashboard` affordance — instead of stacking the
  * sub-navigation inside the root tree.
+ *
+ * The site name sits on top in every view; the root view ends with links to
+ * the site's documentation and About page.
  *
  * Architecture:
  *   - View resolution + filtering: {@link useSidebarView}
@@ -49,7 +59,15 @@ export function AppSidebar() {
   const shouldReduce = useReducedMotion()
 
   return (
-    <Sidebar collapsible={collapsible} variant={variant}>
+    // The sidebar runs the full height of the window, beside the header.
+    <Sidebar
+      collapsible={collapsible}
+      variant={variant}
+      className='top-0 h-svh'
+    >
+      <SidebarHeader className='h-[var(--app-header-height,3rem)] justify-center px-2 py-0'>
+        <SystemBrand />
+      </SidebarHeader>
       {view && <SidebarViewHeader view={view} />}
 
       <SidebarContent className='py-2'>
@@ -71,6 +89,7 @@ export function AppSidebar() {
         </AnimatePresence>
       </SidebarContent>
 
+      {!view && <SidebarSiteLinks />}
       <SidebarRail />
     </Sidebar>
   )

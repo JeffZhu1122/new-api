@@ -25,7 +25,14 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -37,7 +44,15 @@ import { useSystemConfigStore } from '@/stores/system-config-store'
 
 import { PublicHeader } from '../public-header'
 
-const ROUTE_PATHS = ['/', '/dashboard', '/docs', '/about', '/sign-in']
+const ROUTE_PATHS = [
+  '/',
+  '/dashboard',
+  '/pricing',
+  '/docs',
+  '/about',
+  '/sign-in',
+  '/sign-up',
+]
 
 let client: QueryClient
 
@@ -66,7 +81,7 @@ afterEach(() => {
 })
 
 async function renderHeader(initialPath: string) {
-  // An empty status keeps the default module set: Home, Console, Docs, About.
+  // An empty status keeps the default module set, which includes Docs and About.
   client.setQueryData(STATUS_QUERY_KEY, {})
   const rootRoute = createRootRoute({
     component: () => (
@@ -108,10 +123,48 @@ describe('PublicHeader', () => {
     await renderHeader('/')
 
     const banner = await screen.findByRole('banner')
-    const hrefs = ['Home', 'Console', 'Docs', 'About'].map((name) =>
+    const hrefs = ['Model Square', 'Docs', 'About'].map((name) =>
       within(banner).getByRole('link', { name }).getAttribute('href')
     )
-    expect(hrefs).toEqual(['/', '/dashboard', '/docs', '/about'])
+    expect(hrefs).toEqual(['/pricing', '/docs', '/about'])
+    // The site name leads home and the console has its own button.
+    for (const name of ['Home', 'Console']) {
+      expect(within(banner).queryByRole('link', { name })).toBeNull()
+    }
+  })
+
+  it('when signed out offers registration only while the site accepts it', async () => {
+    await renderHeader('/')
+    const banner = await screen.findByRole('banner')
+    expect(
+      within(banner).getByRole('button', { name: 'Sign up' })
+    ).toHaveAttribute('href', '/sign-up')
+
+    act(() =>
+      client.setQueryData(STATUS_QUERY_KEY, { register_enabled: false })
+    )
+    await waitFor(() =>
+      expect(
+        within(banner).queryByRole('button', { name: 'Sign up' })
+      ).toBeNull()
+    )
+    expect(
+      within(banner).getByRole('button', { name: 'Sign in' })
+    ).toBeVisible()
+  })
+
+  it('when signed in offers the console instead of sign-in', async () => {
+    useAuthStore.getState().auth.setUser({ id: 1, username: 'alice', role: 1 })
+    await renderHeader('/')
+    const banner = await screen.findByRole('banner')
+    expect(
+      within(banner).getByRole('button', { name: 'Console' })
+    ).toHaveAttribute('href', '/dashboard')
+    // One for the desktop bar, one beside the phone menu button.
+    expect(
+      within(banner).getAllByRole('button', { name: 'Account' })
+    ).not.toHaveLength(0)
+    expect(within(banner).queryByRole('button', { name: 'Sign in' })).toBeNull()
   })
 
   it('on the current path marks only that desktop link as active', async () => {
@@ -121,7 +174,7 @@ describe('PublicHeader', () => {
     const about = within(banner).getByRole('link', { name: 'About' })
     expect(about).toHaveClass('text-foreground')
     expect(about).not.toHaveClass('text-muted-foreground')
-    for (const name of ['Home', 'Console', 'Docs']) {
+    for (const name of ['Model Square', 'Docs']) {
       expect(within(banner).getByRole('link', { name })).toHaveClass(
         'text-muted-foreground'
       )

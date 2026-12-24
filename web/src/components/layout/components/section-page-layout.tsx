@@ -49,6 +49,11 @@ function SectionPageLayoutBreadcrumb(_props: SlotProps) {
 }
 SectionPageLayoutBreadcrumb.displayName = 'SectionPageLayout.Breadcrumb'
 
+function SectionPageLayoutTabs(_props: SlotProps) {
+  return null
+}
+SectionPageLayoutTabs.displayName = 'SectionPageLayout.Tabs'
+
 export type SectionPageLayoutProps = {
   children: ReactNode
   fixedContent?: boolean
@@ -64,6 +69,7 @@ export function SectionPageLayout(props: SectionPageLayoutProps) {
   let actions: ReactNode = null
   let content: ReactNode = null
   let breadcrumb: ReactNode = null
+  let tabs: ReactNode = null
 
   Children.forEach(props.children, (node) => {
     if (!isValidElement(node)) return
@@ -75,6 +81,8 @@ export function SectionPageLayout(props: SectionPageLayoutProps) {
       content = child.props.children
     } else if (child.type === SectionPageLayoutBreadcrumb) {
       breadcrumb = child.props.children
+    } else if (child.type === SectionPageLayoutTabs) {
+      tabs = child.props.children
     }
   })
 
@@ -115,6 +123,14 @@ export function SectionPageLayout(props: SectionPageLayoutProps) {
               </div>
             )}
           </div>
+          {tabs != null && (
+            <div
+              data-slot='section-page-tabs'
+              className='border-hairline mt-1.5 border-b empty:hidden'
+            >
+              {tabs}
+            </div>
+          )}
         </div>
 
         <div
@@ -142,3 +158,4 @@ SectionPageLayout.Title = SectionPageLayoutTitle
 SectionPageLayout.Actions = SectionPageLayoutActions
 SectionPageLayout.Content = SectionPageLayoutContent
 SectionPageLayout.Breadcrumb = SectionPageLayoutBreadcrumb
+SectionPageLayout.Tabs = SectionPageLayoutTabs

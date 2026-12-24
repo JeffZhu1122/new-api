@@ -16,47 +16,80 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
-import { PricingSidebar } from '../components/pricing-sidebar'
+import { PricingFilterDialog } from '../components/pricing-filter-dialog'
 import {
   PricingToolbar,
   type PricingToolbarProps,
 } from '../components/pricing-toolbar'
-import { filterByQuotaType } from '../lib/filters'
-import type { PricingModel } from '../types'
+import type { PricingFilterValues } from '../constants'
+import { useFilterSections } from '../hooks/use-filter-sections'
+import { filterByModality, filterByQuotaType } from '../lib/filters'
+import type { PricingModel, PricingVendor } from '../types'
+
+const NO_FILTERS: PricingFilterValues = {
+  vendor: 'all',
+  group: 'all',
+  inputModality: 'all',
+  outputModality: 'all',
+  quotaType: 'all',
+  endpointType: 'all',
+  tag: 'all',
+}
+
+function FilterDialog(props: {
+  models: PricingModel[]
+  vendors?: PricingVendor[]
+  tags?: string[]
+}) {
+  const sections = useFilterSections({
+    models: props.models,
+    vendors: props.vendors ?? [],
+    groups: [],
+    tags: props.tags ?? [],
+  })
+  return (
+    <PricingFilterDialog
+      open
+      onOpenChange={vi.fn()}
+      sections={sections}
+      filters={NO_FILTERS}
+      onFilterChange={vi.fn()}
+      onClearFilters={vi.fn()}
+      resultCount={props.models.length}
+    />
+  )
+}
 
 function toolbarProps(): PricingToolbarProps {
   return {
+    search: '',
+    onSearchChange: vi.fn(),
     filteredCount: 2,
-    totalCount: 2,
     sortBy: 'name',
     tokenUnit: 'M',
     showRechargePrice: false,
     viewMode: 'card',
-    quotaTypeFilter: 'all',
-    endpointTypeFilter: 'all',
-    vendorFilter: 'all',
-    groupFilter: 'all',
-    tagFilter: 'all',
     onSortChange: vi.fn(),
     onTokenUnitChange: vi.fn(),
     onRechargePriceChange: vi.fn(),
     onViewModeChange: vi.fn(),
-    onQuotaTypeChange: vi.fn(),
-    onEndpointTypeChange: vi.fn(),
-    onVendorChange: vi.fn(),
-    onGroupChange: vi.fn(),
-    onTagChange: vi.fn(),
-    vendors: [],
-    groups: ['default', 'premium'],
-    groupRatios: { default: 1, premium: 3 },
-    tags: [],
-    models: [],
-    hasActiveFilters: false,
+    filterSections: [
+      {
+        key: 'group',
+        title: 'Groups',
+        options: [
+          { value: 'all', label: 'All Groups' },
+          { value: 'premium', label: 'premium', suffix: 'x3' },
+        ],
+      },
+    ],
+    filters: NO_FILTERS,
     activeFilterCount: 0,
+    onFilterChange: vi.fn(),
     onClearFilters: vi.fn(),
   }
 }
@@ -190,7 +223,7 @@ describe('pricing controls', () => {
       matches: ['request'],
     },
   ])(
-    'keeps filter results and sidebar counts consistent for $name',
+    'keeps filter results and dialog counts consistent for $name',
     ({ pricing, matches }) => {
       const model: PricingModel = {
         id: 1,
@@ -202,7 +235,7 @@ describe('pricing controls', () => {
         ...pricing,
       }
       const models = [model]
-      render(<PricingSidebar {...toolbarProps()} models={models} />)
+      render(<FilterDialog models={models} />)
 
       for (const [quotaType, label] of [
         ['token', 'Token-based'],
@@ -227,7 +260,6 @@ describe('pricing controls', () => {
   )
 
   it('counts each model once per filter and updates counts when the catalog changes', () => {
-    const props = toolbarProps()
     const base: PricingModel = {
       id: 1,
       model_name: 'text-model',
@@ -259,17 +291,14 @@ describe('pricing controls', () => {
         billing_usage_schema: { seconds: { type: 'number', unit: 'second' } },
       },
     ]
-    const sidebarProps = {
-      ...props,
+    const catalog = {
       vendors: [
         { id: 1, name: 'Vendor A' },
         { id: 2, name: 'Vendor B' },
       ],
       tags: ['Chat', 'Image', 'Video'],
     }
-    const { rerender } = render(
-      <PricingSidebar {...sidebarProps} models={models} />
-    )
+    const { rerender } = render(<FilterDialog {...catalog} models={models} />)
 
     expect(
       screen.getByRole('button', { name: /^All Vendors\s*3$/ })
@@ -288,14 +317,15 @@ describe('pricing controls', () => {
       screen.getByRole('button', { name: /^Task billing\s*1$/ })
     ).toBeVisible()
 
-    rerender(<PricingSidebar {...sidebarProps} models={[models[1]]} />)
+    rerender(<FilterDialog {...catalog} models={[models[1]]} />)
     expect(
       screen.getByRole('button', { name: /^All Vendors\s*1$/ })
     ).toBeVisible()
     expect(screen.getByRole('button', { name: /^Vendor A\s*1$/ })).toBeVisible()
     expect(screen.queryByRole('button', { name: /^Vendor B\s*1$/ })).toBeNull()
     expect(screen.getByRole('button', { name: /^Chat\s*1$/ })).toBeVisible()
-    expect(screen.getByRole('button', { name: /^Chat\s*0$/ })).toBeVisible()
+    // An endpoint type no model offers is not a choice.
+    expect(screen.queryByRole('button', { name: /^Chat\s*0$/ })).toBeNull()
     expect(
       screen.getByRole('button', { name: /^Token-based\s*0$/ })
     ).toBeVisible()
@@ -333,16 +363,6 @@ describe('pricing controls', () => {
       'aria-pressed',
       'false'
     )
-  })
-
-  it('sizes the price mode and token unit toggles to the 32px sort trigger height', () => {
-    render(<PricingToolbar {...toolbarProps()} />)
-
-    for (const name of ['Standard', 'Recharge', '/1M', '/1K', 'Name']) {
-      const control = screen.getByRole('button', { name })
-      expect(control).toHaveClass('h-8')
-      expect(control).not.toHaveClass('h-7')
-    }
   })
 
   it('switches to table view with the keyboard and exposes the selected view', async () => {
@@ -394,37 +414,59 @@ describe('pricing controls', () => {
     expect(props.onSortChange).toHaveBeenCalledWith('requests')
   })
 
-  it('scopes the portalled mobile filter sheet to the pricing brand styles with a flat sidebar', async () => {
-    const user = userEvent.setup()
-    render(<PricingToolbar {...toolbarProps()} />)
-    await user.click(screen.getByRole('button', { name: 'Filter' }))
+  it('offers only the modalities the catalog states and filters by them', () => {
+    const base: PricingModel = {
+      id: 1,
+      model_name: 'unstated',
+      quota_type: 0,
+      model_ratio: 1,
+      completion_ratio: 1,
+      enable_groups: ['default'],
+    }
+    const vision: PricingModel = {
+      ...base,
+      id: 2,
+      model_name: 'vision',
+      input_modalities: ['text', 'image'],
+      output_modalities: ['text'],
+    }
+    const models = [base, vision]
+    const { rerender } = render(<FilterDialog models={models} />)
 
-    const dialog = await screen.findByRole('dialog', { name: 'Filter' })
+    const input = screen.getByRole('region', { name: 'Input modalities' })
+    expect(
+      within(input)
+        .getAllByRole('button')
+        .map((button) => button.textContent)
+    ).toEqual(['All Types2', 'Text1', 'Image1'])
+    expect(filterByModality(models, 'input_modalities', 'image')).toEqual([
+      vision,
+    ])
+    expect(filterByModality(models, 'output_modalities', 'image')).toEqual([])
+    expect(filterByModality(models, 'input_modalities', 'all')).toEqual(models)
 
-    expect(dialog).toHaveAttribute('data-brand-page', 'pricing')
-    expect(within(dialog).getByRole('complementary')).toHaveClass(
-      'bg-transparent',
-      'bg-none',
-      'shadow-none'
-    )
+    rerender(<FilterDialog models={[base]} />)
+    expect(
+      screen.queryByRole('region', { name: 'Input modalities' })
+    ).toBeNull()
   })
 
-  it('opens mobile filters from the left, selects a group, and restores focus on close', async () => {
+  it('opens the filters in a dialog, applies a choice at once, and restores focus on close', async () => {
     const props = toolbarProps()
     const user = userEvent.setup()
     const { rerender } = render(<PricingToolbar {...props} />)
     await user.click(screen.getByRole('button', { name: 'Filter' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Filter' })
-    expect(dialog).toHaveAttribute('data-side', 'left')
+    const dialog = await screen.findByRole('dialog', { name: 'Filter models' })
     expect(within(dialog).getByRole('button', { name: 'Reset' })).toBeDisabled()
     await user.click(within(dialog).getByRole('button', { name: /premium/ }))
-    expect(props.onGroupChange).toHaveBeenCalledWith('premium')
+    expect(props.onFilterChange).toHaveBeenCalledWith('group', 'premium')
+
     rerender(
       <PricingToolbar
         {...props}
-        groupFilter='premium'
-        hasActiveFilters
+        filters={{ ...NO_FILTERS, group: 'premium' }}
         activeFilterCount={1}
+        filteredCount={1}
       />
     )
     expect(
@@ -432,7 +474,32 @@ describe('pricing controls', () => {
     ).toHaveAttribute('aria-pressed', 'true')
     await user.click(within(dialog).getByRole('button', { name: 'Reset' }))
     expect(props.onClearFilters).toHaveBeenCalledOnce()
-    await user.keyboard('{Escape}')
-    expect(await screen.findByRole('button', { name: /Filter/ })).toHaveFocus()
+
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Show 1 models' })
+    )
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /^Filter/ })).toHaveFocus()
+    )
+  })
+
+  it('lists the chosen filters beside the count and removes one without the dialog', async () => {
+    const props = toolbarProps()
+    const user = userEvent.setup()
+    const { rerender } = render(<PricingToolbar {...props} />)
+    expect(screen.getByText('2 models found')).toBeVisible()
+    expect(screen.queryByRole('button', { name: /^Remove filter/ })).toBeNull()
+
+    rerender(
+      <PricingToolbar
+        {...props}
+        filters={{ ...NO_FILTERS, group: 'premium' }}
+        activeFilterCount={1}
+      />
+    )
+    await user.click(
+      screen.getByRole('button', { name: 'Remove filter: Groups premium' })
+    )
+    expect(props.onFilterChange).toHaveBeenCalledWith('group', 'all')
   })
 })

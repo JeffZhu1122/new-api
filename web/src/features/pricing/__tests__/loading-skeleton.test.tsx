@@ -24,18 +24,18 @@ import { SearchBar } from '../components/search-bar'
 import { VIEW_MODES } from '../constants'
 
 describe('pricing loading skeleton', () => {
-  it('reserves one slot with the search bar height and radius so the header does not shift', () => {
+  it('reserves one slot with the search bar height and radius so the toolbar does not shift', () => {
     render(<SearchBar value='' onChange={vi.fn()} onClear={vi.fn()} />)
     const searchInput = screen.getByRole('textbox', { name: 'Search models' })
     const { container } = render(<LoadingSkeleton />)
 
     const searchSlots = container.querySelectorAll(
-      '[data-slot="skeleton"].h-12'
+      '[data-slot="skeleton"].h-10.basis-full'
     )
 
-    expect(searchInput).toHaveClass('h-12', 'rounded-2xl')
+    expect(searchInput).toHaveClass('h-10', 'rounded-lg')
     expect(searchSlots).toHaveLength(1)
-    expect(searchSlots[0]).toHaveClass('rounded-2xl')
+    expect(searchSlots[0]).toHaveClass('rounded-lg')
   })
 
   it('marks the region busy and shows six model card placeholders in card view', () => {

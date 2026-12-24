@@ -1,0 +1,79 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
+import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
+
+import type { SectionTab } from '@/components/layout/components/section-tabs'
+import type { NavGroup } from '@/components/layout/types'
+import { useStatus } from '@/hooks/use-status'
+import { canReadAllAudit } from '@/lib/admin-permissions'
+import { parseHeaderNavModulesFromStatus } from '@/lib/nav-modules'
+import { useAuthStore } from '@/stores/auth-store'
+
+import { useSidebarConfig } from './use-sidebar-config'
+
+/** Tabs whose page the sidebar module settings leave visible. */
+function useVisibleTabs(tabs: SectionTab[]): SectionTab[] {
+  const groups = useMemo<NavGroup[]>(() => [{ title: '', items: tabs }], [tabs])
+  return (useSidebarConfig(groups)[0]?.items ?? []) as SectionTab[]
+}
+
+/** Pages behind the sidebar's Settings entry. */
+export function useSettingsTabs(): SectionTab[] {
+  const { t } = useTranslation()
+  const readsAllAudit = useAuthStore((state) =>
+    canReadAllAudit(state.auth.user)
+  )
+  const tabs = useMemo(() => {
+    const items: SectionTab[] = [
+      { title: t('Profile'), url: '/profile' },
+      { title: t('Security & Access'), url: '/security' },
+    ]
+    if (!readsAllAudit) {
+      items.push({ title: t('Audit Logs'), url: '/usage-logs/audit' })
+    }
+    return items
+  }, [readsAllAudit, t])
+  return useVisibleTabs(tabs)
+}
+
+/** Pages behind the sidebar's Request Logs entry. */
+export function useRequestLogTabs(): SectionTab[] {
+  const { t } = useTranslation()
+  const tabs = useMemo<SectionTab[]>(
+    () => [
+      { title: t('Usage Logs'), url: '/usage-logs/common' },
+      { title: t('Task Logs'), url: '/usage-logs/task' },
+      { title: t('Drawing Logs'), url: '/usage-logs/drawing' },
+    ],
+    [t]
+  )
+  return useVisibleTabs(tabs)
+}
+
+/** Pages behind the sidebar's Model Square entry. */
+export function useModelTabs(): SectionTab[] {
+  const { t } = useTranslation()
+  const { status } = useStatus()
+  const { pricing, rankings } = parseHeaderNavModulesFromStatus(status)
+  const tabs: SectionTab[] = []
+  if (pricing.enabled) tabs.push({ title: t('Model Square'), url: '/pricing' })
+  if (rankings.enabled) tabs.push({ title: t('Rankings'), url: '/rankings' })
+  return tabs
+}

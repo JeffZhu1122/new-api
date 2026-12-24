@@ -91,6 +91,8 @@ export type SidebarData = {
  * Top navigation link type
  */
 export type TopNavLink = {
+  /** Which header navigation module the link belongs to, when it is one. */
+  id?: string
   title: string
   href: string
   isActive?: boolean

@@ -624,8 +624,11 @@ it.each([
         }}
       />
     )
-    expect(button.textContent).toBe(
-      screen.getByRole('group', { name: 'Catalog price' }).textContent
+    // The two lists word a price differently but have to agree on the numbers.
+    const numbers = (element: HTMLElement) =>
+      element.textContent?.match(/\d+(?:\.\d+)?/g)
+    expect(numbers(button)).toEqual(
+      numbers(screen.getByRole('group', { name: 'Catalog price' }))
     )
   }
 )

@@ -27,111 +27,85 @@ export interface LoadingSkeletonProps {
 
 export function LoadingSkeleton(props: LoadingSkeletonProps) {
   return (
-    <div aria-busy='true'>
-      {/* Mirrors the page header in ../index.tsx (title font size and line
-          height, count chip, description lines, 48px search bar) so the
-          layout does not shift when the data arrives. */}
-      <div className='mx-auto mb-5 flex max-w-3xl flex-col items-center pt-5 sm:mb-10 sm:pt-10'>
-        <Skeleton className='h-[calc(1.06em+0.25rem)] w-48 max-w-full text-[clamp(2.25rem,5.5vw,3.75rem)] sm:w-64' />
-        <Skeleton className='mt-4 h-7 w-56 max-w-full rounded-full' />
-        <Skeleton className='mt-3 h-[3.25em] w-full max-w-xl text-xs sm:h-[1.625em] sm:text-sm' />
-        <Skeleton className='mt-4 h-12 w-full max-w-2xl rounded-2xl sm:mt-6' />
+    <div aria-busy='true' className='space-y-4'>
+      {/* Mirrors the toolbar: 40px search row, then the count and toggles. */}
+      <div className='space-y-3'>
+        <div className='flex flex-wrap gap-2'>
+          <Skeleton className='h-10 basis-full rounded-lg sm:flex-1 sm:basis-0' />
+          <Skeleton className='h-10 w-24 rounded-lg' />
+          <Skeleton className='h-10 flex-1 rounded-lg sm:w-36 sm:flex-none' />
+        </div>
+        <div className='flex flex-wrap items-center justify-between gap-2'>
+          <Skeleton className='h-5 w-32' />
+          <Skeleton className='h-8 w-64' />
+        </div>
       </div>
-      <div className='grid gap-4 xl:grid-cols-[280px_minmax(0,1fr)]'>
-        <div className='brand-surface hidden self-start rounded-2xl p-3 xl:block'>
-          <Skeleton className='mb-4 h-5 w-24' />
-          {Array.from({ length: 5 }, (_, index) => (
+      {props.viewMode === VIEW_MODES.TABLE ? (
+        <div className='bg-card overflow-hidden rounded-xl border'>
+          {Array.from({ length: 10 }, (_, index) => (
             <div
               key={index}
-              className='flex flex-col gap-3 border-b py-4 last:border-0'
+              className='flex items-center justify-between gap-4 px-5 py-4'
             >
-              <Skeleton className='h-4 w-28' />
-              <div className='flex flex-wrap gap-2'>
-                <Skeleton className='h-7 w-24' />
-                <Skeleton className='h-7 w-20' />
-                <Skeleton className='h-7 w-28' />
-              </div>
+              <Skeleton className='h-8 w-48 max-w-full' />
+              <Skeleton className='h-5 w-36 max-w-[40%]' />
             </div>
           ))}
         </div>
-        <div className='flex min-w-0 flex-col gap-4'>
-          <div className='brand-surface flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3'>
-            <Skeleton className='h-8 w-20' />
-            <div className='flex flex-wrap gap-2'>
-              <Skeleton className='h-8 w-32' />
-              <Skeleton className='h-8 w-20' />
-              <Skeleton className='h-8 w-24' />
-            </div>
-          </div>
-          {props.viewMode === VIEW_MODES.TABLE ? (
-            <div className='overflow-hidden rounded-xl border'>
-              {Array.from({ length: 10 }, (_, index) => (
-                <div
-                  key={index}
-                  className='flex gap-4 border-b p-4 last:border-0'
-                >
+      ) : (
+        <div className='grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3'>
+          {Array.from({ length: 6 }, (_, index) => (
+            <Card key={index} className='gap-3'>
+              <CardHeader className='flex flex-row gap-3'>
+                <Skeleton className='size-10 shrink-0' />
+                <div className='flex min-w-0 flex-1 flex-col gap-2'>
                   <Skeleton className='h-5 w-40 max-w-full' />
-                  <Skeleton className='h-5 flex-1' />
-                  <Skeleton className='h-5 w-20' />
+                  <Skeleton className='h-3 w-20' />
                 </div>
-              ))}
-            </div>
-          ) : (
-            <div className='grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3'>
-              {Array.from({ length: 6 }, (_, index) => (
-                <Card key={index} className='gap-3'>
-                  <CardHeader className='flex flex-row gap-3'>
-                    <Skeleton className='size-10 shrink-0' />
-                    <div className='flex min-w-0 flex-1 flex-col gap-2'>
-                      <Skeleton className='h-5 w-40 max-w-full' />
-                      <Skeleton className='h-3 w-20' />
-                    </div>
-                    <Skeleton className='size-7 shrink-0' />
-                  </CardHeader>
-                  <CardContent className='flex flex-1 flex-col gap-3'>
-                    <div className='flex flex-col gap-2'>
-                      <Skeleton className='h-3.5 w-full' />
-                      <Skeleton className='h-3.5 w-4/5' />
-                    </div>
-                    <div className='mt-auto flex flex-col gap-1.5'>
-                      <Skeleton className='h-4 w-16' />
-                      <div className='grid grid-cols-3 gap-3'>
-                        <Skeleton className='h-10' />
-                        <Skeleton className='h-10' />
-                        <Skeleton className='h-10' />
+                <Skeleton className='size-7 shrink-0' />
+              </CardHeader>
+              <CardContent className='flex flex-1 flex-col gap-3'>
+                <div className='flex flex-col gap-2'>
+                  <Skeleton className='h-3.5 w-full' />
+                  <Skeleton className='h-3.5 w-4/5' />
+                </div>
+                <div className='mt-auto flex flex-col gap-1.5'>
+                  <Skeleton className='h-4 w-16' />
+                  <div className='grid grid-cols-3 gap-3'>
+                    <Skeleton className='h-10' />
+                    <Skeleton className='h-10' />
+                    <Skeleton className='h-10' />
+                  </div>
+                </div>
+                <div className='grid grid-cols-2 gap-3'>
+                  <Skeleton className='h-4 w-28 max-w-full' />
+                  <Skeleton className='h-4 w-28 max-w-full' />
+                </div>
+              </CardContent>
+              <CardFooter className='border-0 bg-transparent pt-0'>
+                <div className='border-border/60 flex w-full items-center justify-between gap-3 border-t pt-2'>
+                  <div className='flex items-start gap-5'>
+                    <div className='flex w-24 shrink-0 flex-col gap-1'>
+                      <Skeleton className='h-4 w-10' />
+                      <div className='flex h-3 items-center justify-between'>
+                        {Array.from({ length: 24 }, (_, bar) => (
+                          <Skeleton
+                            key={bar}
+                            className='h-full w-[3px] rounded-xs'
+                          />
+                        ))}
                       </div>
                     </div>
-                    <div className='grid grid-cols-2 gap-3'>
-                      <Skeleton className='h-4 w-28 max-w-full' />
-                      <Skeleton className='h-4 w-28 max-w-full' />
-                    </div>
-                  </CardContent>
-                  <CardFooter className='border-0 bg-transparent pt-0'>
-                    <div className='border-border/60 flex w-full items-center justify-between gap-3 border-t pt-2'>
-                      <div className='flex items-start gap-5'>
-                        <div className='flex w-24 shrink-0 flex-col gap-1'>
-                          <Skeleton className='h-4 w-10' />
-                          <div className='flex h-3 items-center justify-between'>
-                            {Array.from({ length: 24 }, (_, bar) => (
-                              <Skeleton
-                                key={bar}
-                                className='h-full w-[3px] rounded-xs'
-                              />
-                            ))}
-                          </div>
-                        </div>
-                        <Skeleton className='h-8 w-6' />
-                        <Skeleton className='h-8 w-8' />
-                      </div>
-                      <Skeleton className='h-7 w-12' />
-                    </div>
-                  </CardFooter>
-                </Card>
-              ))}
-            </div>
-          )}
+                    <Skeleton className='h-8 w-6' />
+                    <Skeleton className='h-8 w-8' />
+                  </div>
+                  <Skeleton className='h-7 w-12' />
+                </div>
+              </CardFooter>
+            </Card>
+          ))}
         </div>
-      </div>
+      )}
     </div>
   )
 }

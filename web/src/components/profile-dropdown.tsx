@@ -17,7 +17,15 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useNavigate } from '@tanstack/react-router'
-import { User, Wallet, LogOut, Settings, ShieldCheck } from 'lucide-react'
+import {
+  Languages,
+  LogOut,
+  Palette,
+  Settings,
+  SlidersHorizontal,
+  SunMoon,
+  Wallet,
+} from 'lucide-react'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -28,27 +36,45 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { useTheme } from '@/context/theme-provider'
+import { useChangeLanguage } from '@/hooks/use-change-language'
 import useDialogState from '@/hooks/use-dialog'
+import { useSettingsTabs } from '@/hooks/use-section-tabs'
 import { useIsSidebarModuleVisible } from '@/hooks/use-sidebar-config'
 import { useUserDisplay } from '@/hooks/use-user-display'
+import { useInterfaceLanguageOptions } from '@/i18n/interface-language'
+import { normalizeInterfaceLanguage } from '@/i18n/languages'
 import { getUserAvatarFallback, getUserAvatarStyle } from '@/lib/avatar'
 import { ROLE } from '@/lib/roles'
 import { useAuthStore } from '@/stores/auth-store'
 
 const avatarFallbackClassName = 'font-semibold text-white'
 
-export function ProfileDropdown() {
-  const { t } = useTranslation()
+type ProfileDropdownProps = {
+  /** Opens the console's appearance settings; without it the item is absent. */
+  onOpenAppearance?: () => void
+}
+
+export function ProfileDropdown(props: ProfileDropdownProps) {
+  const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const [open, setOpen] = useDialogState()
   const user = useAuthStore((state) => state.auth.user)
   const { displayName, roleLabel } = useUserDisplay(user)
   const isSuperAdmin = user?.role === ROLE.SUPER_ADMIN
   const isWalletVisible = useIsSidebarModuleVisible('/wallet')
-  const isSecurityVisible = useIsSidebarModuleVisible('/security')
+  const settingsPage = useSettingsTabs()[0]?.url ?? '/profile'
+  const { theme, setTheme } = useTheme()
+  const languageOptions = useInterfaceLanguageOptions()
+  const changeLanguage = useChangeLanguage()
   const avatarName = user?.username || displayName
   const avatarFallback = getUserAvatarFallback(avatarName)
   const avatarFallbackStyle = useMemo(
@@ -60,7 +86,13 @@ export function ProfileDropdown() {
     <>
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger
-          render={<Button variant='ghost' className='relative size-6 p-0' />}
+          render={
+            <Button
+              variant='ghost'
+              className='relative size-8 rounded-full p-0'
+              aria-label={t('Account')}
+            />
+          }
         >
           <Avatar className='size-6'>
             <AvatarFallback
@@ -103,17 +135,10 @@ export function ProfileDropdown() {
 
           <DropdownMenuSeparator />
 
-          <DropdownMenuItem onClick={() => navigate({ to: '/profile' })}>
-            <User className='size-4' />
-            {t('Profile')}
+          <DropdownMenuItem onClick={() => navigate({ to: settingsPage })}>
+            <SlidersHorizontal className='size-4' />
+            {t('Settings')}
           </DropdownMenuItem>
-
-          {isSecurityVisible && (
-            <DropdownMenuItem onClick={() => navigate({ to: '/security' })}>
-              <ShieldCheck className='size-4' />
-              {t('Security & Access')}
-            </DropdownMenuItem>
-          )}
 
           {isWalletVisible && (
             <DropdownMenuItem onClick={() => navigate({ to: '/wallet' })}>
@@ -133,6 +158,61 @@ export function ProfileDropdown() {
             >
               <Settings className='size-4' />
               {t('System Settings')}
+            </DropdownMenuItem>
+          )}
+
+          <DropdownMenuSeparator />
+
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>
+              <Languages className='size-4' />
+              {t('Language')}
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent>
+              <DropdownMenuRadioGroup
+                value={normalizeInterfaceLanguage(i18n.language)}
+                onValueChange={changeLanguage}
+              >
+                {languageOptions.map((language) => (
+                  <DropdownMenuRadioItem
+                    key={language.code}
+                    value={language.code}
+                    closeOnClick
+                  >
+                    {language.label}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>
+              <SunMoon className='size-4' />
+              {t('Theme')}
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent>
+              <DropdownMenuRadioGroup value={theme} onValueChange={setTheme}>
+                <DropdownMenuRadioItem value='light' closeOnClick>
+                  {t('Light')}
+                </DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value='dark' closeOnClick>
+                  {t('Dark')}
+                </DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value='system' closeOnClick>
+                  {t('System')}
+                </DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+
+          {props.onOpenAppearance && (
+            <DropdownMenuItem
+              className='max-md:hidden'
+              onClick={props.onOpenAppearance}
+            >
+              <Palette className='size-4' />
+              {t('Theme Settings')}
             </DropdownMenuItem>
           )}
 

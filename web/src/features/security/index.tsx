@@ -21,6 +21,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { SectionPageLayout } from '@/components/layout/components/section-page-layout'
+import { SectionTabs } from '@/components/layout/components/section-tabs'
 import { Button } from '@/components/ui/button'
 import {
   Empty,
@@ -31,6 +32,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { TitledCard } from '@/components/ui/titled-card'
 import { useProfile } from '@/features/profile/hooks/use-profile'
+import { useSettingsTabs } from '@/hooks/use-section-tabs'
 
 import { AccessTokensCard } from './components/access-tokens-card'
 import { AccountActionCard } from './components/account-action-card'
@@ -43,6 +45,7 @@ import { TwoFACard } from './components/two-fa-card'
 export function Security() {
   const { t } = useTranslation()
   const { profile, loading, refreshProfile, fetchProfile } = useProfile()
+  const tabs = useSettingsTabs()
 
   let content: ReactNode
   if (loading) {
@@ -138,9 +141,10 @@ export function Security() {
 
   return (
     <SectionPageLayout>
-      <SectionPageLayout.Title>
-        {t('Security & Access')}
-      </SectionPageLayout.Title>
+      <SectionPageLayout.Title>{t('Settings')}</SectionPageLayout.Title>
+      <SectionPageLayout.Tabs>
+        <SectionTabs tabs={tabs} label={t('Settings')} />
+      </SectionPageLayout.Tabs>
       <SectionPageLayout.Content>
         <div className='mx-auto w-full max-w-7xl'>{content}</div>
       </SectionPageLayout.Content>

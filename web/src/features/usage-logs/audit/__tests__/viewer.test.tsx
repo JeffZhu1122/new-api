@@ -18,6 +18,12 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterProvider,
+} from '@tanstack/react-router'
+import {
   cleanup,
   fireEvent,
   render,
@@ -28,6 +34,7 @@ import {
 import userEvent from '@testing-library/user-event'
 import { AxiosError, type AxiosResponse } from 'axios'
 import { createInstance } from 'i18next'
+import { useState } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
@@ -43,6 +50,17 @@ import { useAuthStore } from '@/stores/auth-store'
 
 import { AuditLogs } from '..'
 import { AuditLogViewer } from '../components/audit-log-viewer'
+
+/** The page with the router its settings tabs link through. */
+function RoutedAuditLogs() {
+  const [router] = useState(() =>
+    createRouter({
+      routeTree: createRootRoute({ component: AuditLogs }),
+      history: createMemoryHistory({ initialEntries: ['/usage-logs/audit'] }),
+    })
+  )
+  return <RouterProvider router={router} />
+}
 
 it.each([
   [
@@ -600,10 +618,10 @@ it.each([10, 100])(
     })
     render(
       <QueryClientProvider client={client}>
-        <AuditLogs />
+        <RoutedAuditLogs />
       </QueryClientProvider>
     )
-    expect(screen.getByRole('tab', { name: 'All' })).toHaveAttribute(
+    expect(await screen.findByRole('tab', { name: 'All' })).toHaveAttribute(
       'aria-selected',
       'true'
     )
@@ -623,7 +641,7 @@ it.each([10, 100])(
     await waitFor(() =>
       expect(get).toHaveBeenLastCalledWith('/api/audit', expect.anything())
     )
-    expect(screen.getByRole('tab', { name: 'All' })).toHaveAttribute(
+    expect(await screen.findByRole('tab', { name: 'All' })).toHaveAttribute(
       'aria-selected',
       'true'
     )
@@ -642,7 +660,7 @@ it.each([1, 10])(
     })
     render(
       <QueryClientProvider client={client}>
-        <AuditLogs />
+        <RoutedAuditLogs />
       </QueryClientProvider>
     )
     await waitFor(() =>
@@ -724,7 +742,7 @@ it('clears global records and open details on revocation, falls back to self, an
   client.setQueryData(['audit', 99, 'all'], { items: ['separate-session'] })
   render(
     <QueryClientProvider client={client}>
-      <AuditLogs />
+      <RoutedAuditLogs />
     </QueryClientProvider>
   )
   await screen.findByText('other-account')

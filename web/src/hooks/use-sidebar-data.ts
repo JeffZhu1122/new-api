@@ -18,6 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import {
   Activity,
+  BarChart3,
   Box,
   ClipboardList,
   CreditCard,
@@ -25,46 +26,84 @@ import {
   FlaskConical,
   Images,
   Key,
-  LayoutDashboard,
-  ListTodo,
+  LayoutGrid,
   MessageSquare,
   PlugZap,
   Radio,
   ServerCog,
   Settings,
-  ShieldCheck,
+  SlidersHorizontal,
   Ticket,
-  User,
+  Trophy,
   Users,
   Wallet,
   Workflow,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import type { SidebarBadges, SidebarData } from '@/components/layout/types'
+import type {
+  NavItem,
+  SidebarBadges,
+  SidebarData,
+} from '@/components/layout/types'
 import { useStatus } from '@/hooks/use-status'
+import { canReadAllAudit } from '@/lib/admin-permissions'
+import { parseHeaderNavModulesFromStatus } from '@/lib/nav-modules'
 import { ROLE } from '@/lib/roles'
+import { useAuthStore } from '@/stores/auth-store'
 
 /**
  * Root navigation groups for the application sidebar.
  *
  * These are shown when the URL does not match any nested sidebar view
- * registered in `layout/lib/sidebar-view-registry.ts`.
+ * registered in `layout/lib/sidebar-view-registry.ts`. An entry that stands
+ * for several pages lists them in `configUrls`; the tabs on those pages are
+ * defined in `use-section-tabs.ts`.
  */
 export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
   const { t } = useTranslation()
   const { status } = useStatus()
+  const readsAllAudit = useAuthStore((state) =>
+    canReadAllAudit(state.auth.user)
+  )
+  const { pricing, rankings } = parseHeaderNavModulesFromStatus(status)
   // The asset library page only exists while the library is enabled.
   const assetLibraryItems = status?.asset_library_enabled
     ? [{ title: t('Asset Library'), url: '/asset-library', icon: Images }]
     : []
+  const modelItems: NavItem[] = []
+  if (pricing.enabled) {
+    modelItems.push({
+      title: t('Model Square'),
+      url: '/pricing',
+      activeUrls: ['/pricing', '/rankings'],
+      icon: LayoutGrid,
+    })
+  } else if (rankings.enabled) {
+    modelItems.push({ title: t('Rankings'), url: '/rankings', icon: Trophy })
+  }
+  const auditItem: NavItem = {
+    title: t('Audit Logs'),
+    url: '/usage-logs/audit',
+    icon: ClipboardList,
+  }
+  // Audit records of the whole site belong to the admin's own entry; everyone
+  // else finds their records under Settings.
+  const settingsUrls = readsAllAudit
+    ? ['/profile', '/security']
+    : ['/profile', '/security', '/usage-logs/audit']
 
   return {
     navGroups: [
       {
-        id: 'chat',
-        title: t('Chat'),
+        id: 'home',
+        title: '',
         items: [
+          {
+            title: t('Overview'),
+            url: '/dashboard/overview',
+            icon: Activity,
+          },
           {
             title: t('Playground'),
             url: '/playground',
@@ -75,50 +114,41 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
             icon: MessageSquare,
             type: 'chat-presets',
           },
+          ...modelItems,
         ],
       },
       {
-        id: 'general',
-        title: t('General'),
+        id: 'develop',
+        title: t('Development'),
         items: [
-          {
-            title: t('Overview'),
-            url: '/dashboard/overview',
-            icon: Activity,
-          },
-          {
-            title: t('Dashboard'),
-            url: '/dashboard/models',
-            icon: LayoutDashboard,
-          },
           {
             title: t('API Keys'),
             url: '/keys',
             icon: Key,
           },
           {
-            title: t('Usage Logs'),
+            title: t('Usage Analytics'),
+            url: '/dashboard/models',
+            activeUrls: ['/dashboard/flow', '/dashboard/users'],
+            icon: BarChart3,
+          },
+          {
+            title: t('Request Logs'),
             url: '/usage-logs/common',
+            activeUrls: ['/usage-logs/task', '/usage-logs/drawing'],
+            configUrls: [
+              '/usage-logs/common',
+              '/usage-logs/task',
+              '/usage-logs/drawing',
+            ],
             icon: FileText,
-          },
-          {
-            title: t('Audit Logs'),
-            url: '/usage-logs/audit',
-            icon: ClipboardList,
-          },
-          {
-            title: t('Task Logs'),
-            url: '/usage-logs/task',
-            activeUrls: ['/usage-logs/drawing'],
-            configUrls: ['/usage-logs/drawing', '/usage-logs/task'],
-            icon: ListTodo,
           },
           ...assetLibraryItems,
         ],
       },
       {
-        id: 'personal',
-        title: t('Personal'),
+        id: 'account',
+        title: t('Account'),
         items: [
           {
             title: t('Wallet'),
@@ -126,14 +156,11 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
             icon: Wallet,
           },
           {
-            title: t('Profile'),
+            title: t('Settings'),
             url: '/profile',
-            icon: User,
-          },
-          {
-            title: t('Security & Access'),
-            url: '/security',
-            icon: ShieldCheck,
+            activeUrls: settingsUrls,
+            configUrls: settingsUrls,
+            icon: SlidersHorizontal,
           },
         ],
       },
@@ -166,6 +193,7 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
             url: '/subscriptions',
             icon: CreditCard,
           },
+          ...(readsAllAudit ? [auditItem] : []),
           {
             title: t('System Info'),
             url: '/system-info',

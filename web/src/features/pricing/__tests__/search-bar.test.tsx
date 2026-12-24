@@ -70,8 +70,27 @@ describe('pricing search bar', () => {
     const input = screen.getByRole('textbox', { name: 'Search models' })
 
     expect(screen.getByText('⌘K')).toHaveClass('hidden', 'sm:inline-block')
-    expect(input).toHaveClass('pr-11', 'sm:pr-16')
-    expect(input).not.toHaveClass('pr-16')
+    expect(input).toHaveClass('pr-10', 'sm:pr-14')
+    expect(input).not.toHaveClass('pr-14')
+  })
+
+  it('leaves Ctrl+K to the console command menu when its shortcut is off', async () => {
+    const user = userEvent.setup()
+    render(
+      <SearchBar
+        value=''
+        onChange={vi.fn()}
+        onClear={vi.fn()}
+        shortcut={false}
+      />
+    )
+
+    await user.keyboard('{Control>}k{/Control}')
+
+    expect(
+      screen.getByRole('textbox', { name: 'Search models' })
+    ).not.toHaveFocus()
+    expect(screen.queryByText('⌘K')).toBeNull()
   })
 
   it('clears the search through the clear button when it has a value', async () => {

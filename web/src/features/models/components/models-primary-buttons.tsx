@@ -16,8 +16,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Plus, MoreHorizontal, List, AlertCircle } from 'lucide-react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { AlertCircle, FileDown, List, MoreHorizontal, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -30,8 +32,11 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useCanEditModelPricing } from '@/features/model-pricing/api'
 import { ROLE } from '@/lib/roles'
+import { requireServerSuccess } from '@/lib/server-error-message'
 import { useAuthStore } from '@/stores/auth-store'
 
+import { fillModelSpecs } from '../api'
+import { invalidateVendorData } from '../vendor-api'
 import { useModels } from './models-provider'
 
 export function ModelsPrimaryButtons() {
@@ -42,6 +47,17 @@ export function ModelsPrimaryButtons() {
   const isRoot = useAuthStore(
     (state) => state.auth.user?.role === ROLE.SUPER_ADMIN
   )
+
+  const queryClient = useQueryClient()
+  const fillSpecs = useMutation({
+    mutationFn: async () => requireServerSuccess(await fillModelSpecs()),
+    onSuccess: async (response) => {
+      toast.success(
+        t('Filled in {{count}} models', { count: response.data?.filled ?? 0 })
+      )
+      await invalidateVendorData(queryClient)
+    },
+  })
 
   const handleCreateModel = () => {
     setCurrentRow(null)
@@ -98,11 +114,21 @@ export function ModelsPrimaryButtons() {
         >
           <MoreHorizontal className='h-4 w-4' />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align='end' className='w-56'>
+        <DropdownMenuContent align='end' className='w-64'>
           <DropdownMenuItem onClick={handleMissingModels}>
             {t('Missing Models')}
             <DropdownMenuShortcut>
               <AlertCircle className='h-4 w-4' />
+            </DropdownMenuShortcut>
+          </DropdownMenuItem>
+
+          <DropdownMenuItem
+            disabled={fillSpecs.isPending}
+            onClick={() => fillSpecs.mutate()}
+          >
+            {t('Fill in specs from models.dev')}
+            <DropdownMenuShortcut>
+              <FileDown className='h-4 w-4' />
             </DropdownMenuShortcut>
           </DropdownMenuItem>
 

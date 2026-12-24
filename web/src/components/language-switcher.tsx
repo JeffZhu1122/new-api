@@ -17,7 +17,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { Languages, Check } from 'lucide-react'
-import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
@@ -27,33 +26,16 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import {
-  chooseInterfaceLanguage,
-  useInterfaceLanguageOptions,
-} from '@/i18n/interface-language'
+import { useChangeLanguage } from '@/hooks/use-change-language'
+import { useInterfaceLanguageOptions } from '@/i18n/interface-language'
 import { normalizeInterfaceLanguage } from '@/i18n/languages'
-import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { useAuthStore } from '@/stores/auth-store'
 
 export function LanguageSwitcher() {
   const { i18n, t } = useTranslation()
-  const user = useAuthStore((s) => s.auth.user)
   const languageOptions = useInterfaceLanguageOptions()
   const currentLanguage = normalizeInterfaceLanguage(i18n.language)
-  const handleChangeLanguage = useCallback(
-    async (code: string) => {
-      if (!(await chooseInterfaceLanguage(code))) return
-      if (user) {
-        try {
-          await api.put('/api/user/self', { language: code })
-        } catch {
-          // Best-effort persistence; don't block the UI on failure
-        }
-      }
-    },
-    [user]
-  )
+  const changeLanguage = useChangeLanguage()
 
   return (
     <DropdownMenu modal={false}>
@@ -67,7 +49,7 @@ export function LanguageSwitcher() {
         {languageOptions.map((lang) => (
           <DropdownMenuItem
             key={lang.code}
-            onClick={() => handleChangeLanguage(lang.code)}
+            onClick={() => changeLanguage(lang.code)}
           >
             {lang.label}
             <Check

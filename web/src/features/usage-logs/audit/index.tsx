@@ -20,15 +20,11 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { SectionPageLayout } from '@/components/layout'
+import { SectionPageLayout, SectionTabs } from '@/components/layout'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { getUserProfile } from '@/features/profile/api'
-import {
-  ADMIN_PERMISSION_RESOURCES,
-  ADMIN_PERMISSION_ACTIONS,
-  hasPermission,
-} from '@/lib/admin-permissions'
-import { ROLE } from '@/lib/roles'
+import { useSettingsTabs } from '@/hooks/use-section-tabs'
+import { canReadAllAudit } from '@/lib/admin-permissions'
 import { useAuthStore } from '@/stores/auth-store'
 
 import { AuditLogViewer } from './components/audit-log-viewer'
@@ -39,14 +35,8 @@ export function AuditLogs() {
   const queryClient = useQueryClient()
   const [scope, setScope] = useState<'all' | 'self'>('all')
   const [accessRevoked, setAccessRevoked] = useState(false)
-  const canReadAll =
-    !!user &&
-    user.role >= ROLE.ADMIN &&
-    hasPermission(
-      user,
-      ADMIN_PERMISSION_RESOURCES.AUDIT,
-      ADMIN_PERMISSION_ACTIONS.READ
-    )
+  const canReadAll = canReadAllAudit(user)
+  const tabs = useSettingsTabs()
   const effectiveScope = canReadAll && !accessRevoked ? scope : 'self'
   const userId = user?.id
   const handleAccessDenied = useCallback(async () => {
@@ -89,7 +79,12 @@ export function AuditLogs() {
   }, [queryClient, userId])
   return (
     <SectionPageLayout fixedContent>
-      <SectionPageLayout.Title>{t('Audit Logs')}</SectionPageLayout.Title>
+      <SectionPageLayout.Title>
+        {canReadAll ? t('Audit Logs') : t('Settings')}
+      </SectionPageLayout.Title>
+      <SectionPageLayout.Tabs>
+        {!canReadAll && <SectionTabs tabs={tabs} label={t('Settings')} />}
+      </SectionPageLayout.Tabs>
       <SectionPageLayout.Actions>
         {canReadAll && !accessRevoked && (
           <Tabs

@@ -255,6 +255,13 @@ function filterNavItems(
           items: filteredSubItems,
         }
       }
+      // An entry for several pages opens the first one that is visible.
+      if (item.url && item.configUrls) {
+        const url = item.configUrls.find((candidate) =>
+          isModuleEnabled(candidate as string, adminConfig, userConfig)
+        )
+        return url ? { ...item, url } : item
+      }
       return item
     })
     .filter((item) => isNavItemVisible(item, adminConfig, userConfig))

@@ -30,6 +30,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { SystemUpdateAction } from '@/features/system-update/system-update-action'
 import { useNotifications } from '@/hooks/use-notifications'
+import { useStatus } from '@/hooks/use-status'
 import { useSystemConfig } from '@/hooks/use-system-config'
 import { useTopNavLinks } from '@/hooks/use-top-nav-links'
 import { cn } from '@/lib/utils'
@@ -92,13 +93,27 @@ export function PublicHeader(props: PublicHeaderProps) {
   } = useSystemConfig()
   const dynamicLinks = useTopNavLinks()
   const notifications = useNotifications()
+  const { status } = useStatus()
   const routerState = useRouterState()
   const pathname = routerState.location.pathname
 
   const user = auth.user
   const isAuthenticated = !!user
   const displaySiteName = customSiteName || systemName
-  const links = dynamicLinks.length > 0 ? dynamicLinks : navLinks
+  const allLinks = dynamicLinks.length > 0 ? dynamicLinks : navLinks
+  // The logo already leads home, and the console has its own button.
+  const links = allLinks.filter(
+    (link) => link.id !== 'home' && link.id !== 'console'
+  )
+  const showConsole = allLinks.some((link) => link.id === 'console')
+  const showSignUp =
+    status?.register_enabled !== false && status?.self_use_mode_enabled !== true
+  // Visitors only see the bell while there is something unread behind it.
+  const showBell =
+    showNotifications &&
+    (isAuthenticated ||
+      notifications.unreadCount > 0 ||
+      notifications.popoverOpen)
 
   let logoContent: ReactNode = (
     <HeaderLogo
@@ -112,15 +127,42 @@ export function PublicHeader(props: PublicHeaderProps) {
   if (loading) logoContent = <Skeleton className='size-full rounded-lg' />
 
   let authContent = (
-    <Button
-      size='sm'
-      className='brand-cta h-8 rounded-full px-4 text-xs font-medium'
-      render={<Link to='/sign-in' />}
-    >
-      {t('Sign in')}
-    </Button>
+    <>
+      <Button
+        variant='ghost'
+        size='sm'
+        className='h-8 rounded-full px-3 text-sm font-medium'
+        render={<Link to='/sign-in' />}
+      >
+        {t('Sign in')}
+      </Button>
+      {showSignUp && (
+        <Button
+          size='sm'
+          className='brand-cta h-8 rounded-full px-4 text-sm font-medium'
+          render={<Link to='/sign-up' />}
+        >
+          {t('Sign up')}
+        </Button>
+      )}
+    </>
   )
-  if (isAuthenticated) authContent = <ProfileDropdown />
+  if (isAuthenticated) {
+    authContent = (
+      <>
+        {showConsole && (
+          <Button
+            size='sm'
+            className='brand-cta h-8 rounded-full px-4 text-sm font-medium'
+            render={<Link to='/dashboard' />}
+          >
+            {t('Console')}
+          </Button>
+        )}
+        <ProfileDropdown />
+      </>
+    )
+  }
   if (loading) authContent = <Skeleton className='h-8 w-20 rounded-lg' />
 
   useEffect(() => {
@@ -214,11 +256,12 @@ export function PublicHeader(props: PublicHeaderProps) {
         <div className='pointer-events-auto mx-auto max-w-7xl px-4 md:px-6'>
           <nav
             className={cn(
-              'flex items-center justify-between gap-2 px-2 transition-[height] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]',
+              'flex items-center justify-between gap-4 px-2 transition-[height] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]',
               scrolled ? 'h-14' : 'h-16'
             )}
           >
-            {/* Logo */}
+            {/* Site name, links and account share the bar in three parts; the
+                outer two take equal room so the links stay centered. */}
             <div className='@container/system-brand flex min-w-0 flex-1 items-center gap-1 lg:min-w-36'>
               <Link
                 to={homeUrl}
@@ -242,7 +285,7 @@ export function PublicHeader(props: PublicHeaderProps) {
             </div>
 
             {/* Desktop nav */}
-            <div className='hidden min-w-0 items-center gap-0.5 lg:flex'>
+            <div className='hidden min-w-0 items-center justify-center gap-0.5 lg:flex'>
               {links.map((link) => {
                 const isActive = pathname === link.href
                 if (link.external) {
@@ -284,16 +327,13 @@ export function PublicHeader(props: PublicHeaderProps) {
                   </Link>
                 )
               })}
+            </div>
 
-              {(showLanguageSwitcher ||
-                showThemeSwitch ||
-                showNotifications) && (
-                <div className='bg-hairline-strong mx-2 h-4 w-px' />
-              )}
-
-              {showLanguageSwitcher && <LanguageSwitcher />}
-              {showThemeSwitch && <ThemeSwitch />}
-              {showNotifications && (
+            <div className='hidden flex-1 items-center justify-end gap-1 lg:flex'>
+              {/* The account menu has the language and theme once signed in. */}
+              {showLanguageSwitcher && !isAuthenticated && <LanguageSwitcher />}
+              {showThemeSwitch && !isAuthenticated && <ThemeSwitch />}
+              {showBell && (
                 <NotificationPopover
                   open={notifications.popoverOpen}
                   onOpenChange={notifications.setPopoverOpen}
@@ -305,18 +345,17 @@ export function PublicHeader(props: PublicHeaderProps) {
                   loading={notifications.loading}
                 />
               )}
-
               {showAuthButtons && (
-                <>
-                  <div className='bg-hairline-strong mx-1 h-4 w-px' />
+                <div className='ms-2 flex items-center gap-1.5'>
                   {authContent}
-                </>
+                </div>
               )}
             </div>
 
             {/* Mobile: compact actions + hamburger */}
             <div className='flex shrink-0 items-center gap-2 lg:hidden'>
-              {showThemeSwitch && <ThemeSwitch />}
+              {showLanguageSwitcher && !isAuthenticated && <LanguageSwitcher />}
+              {showThemeSwitch && !isAuthenticated && <ThemeSwitch />}
               {showAuthButtons && !loading && isAuthenticated && (
                 <ProfileDropdown />
               )}
@@ -420,13 +459,34 @@ export function PublicHeader(props: PublicHeaderProps) {
             )}
             style={{ transitionDelay: mobileOpen ? '250ms' : '0ms' }}
           >
-            {showAuthButtons && (
+            {showAuthButtons && !isAuthenticated && showSignUp && (
               <Link
-                to={isAuthenticated ? '/dashboard' : '/sign-in'}
+                to='/sign-up'
                 onClick={() => setMobileOpen(false)}
                 className='brand-cta inline-flex h-12 items-center justify-center rounded-full text-sm font-medium'
               >
-                {isAuthenticated ? t('Go to Dashboard') : t('Sign in')}
+                {t('Sign up')}
+              </Link>
+            )}
+            {showAuthButtons && !isAuthenticated && (
+              <Link
+                to='/sign-in'
+                onClick={() => setMobileOpen(false)}
+                className={cn(
+                  'inline-flex h-12 items-center justify-center rounded-full text-sm font-medium',
+                  showSignUp ? 'border-hairline-strong border' : 'brand-cta'
+                )}
+              >
+                {t('Sign in')}
+              </Link>
+            )}
+            {showAuthButtons && isAuthenticated && showConsole && (
+              <Link
+                to='/dashboard'
+                onClick={() => setMobileOpen(false)}
+                className='brand-cta inline-flex h-12 items-center justify-center rounded-full text-sm font-medium'
+              >
+                {t('Console')}
               </Link>
             )}
           </div>

@@ -20,28 +20,28 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { BrandBackdrop } from '@/components/brand'
-import { PublicLayout } from '@/components/layout'
-import { PageTransition } from '@/components/page-transition'
+import { ConsolePageLayout } from '@/components/layout'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useModelTabs } from '@/hooks/use-section-tabs'
 
 import {
   MarketShareSection,
   ModelsSection,
   PulseSection,
-  RankingsHero,
+  RankingPeriodToggle,
 } from './components'
 import { useRankings } from './hooks/use-rankings'
 import type { RankingPeriod } from './types'
 
-const VALID_PERIODS: RankingPeriod[] = ['today', 'week', 'month', 'year']
+const VALID_PERIODS = new Set<RankingPeriod>(['today', 'week', 'month', 'year'])
 
 export function Rankings() {
   const { t } = useTranslation()
   const search = useSearch({ from: '/rankings/' })
   const navigate = useNavigate()
+  const tabs = useModelTabs()
 
-  const period: RankingPeriod = VALID_PERIODS.includes(
+  const period: RankingPeriod = VALID_PERIODS.has(
     search.period as RankingPeriod
   )
     ? (search.period as RankingPeriod)
@@ -94,16 +94,21 @@ export function Rankings() {
   }
 
   return (
-    <PublicLayout showMainContainer={false}>
-      <div className='relative isolate'>
-        <BrandBackdrop variant='pricing' className='bottom-auto h-[600px]' />
-        <PageTransition className='relative mx-auto w-full max-w-[1280px] space-y-8 px-3 pt-16 pb-10 sm:px-6 sm:pt-20 sm:pb-12 xl:px-8'>
-          <RankingsHero period={period} onPeriodChange={handlePeriodChange} />
-
-          {rankingsContent}
-        </PageTransition>
+    <ConsolePageLayout
+      title={t('Rankings')}
+      tabs={tabs}
+      description={t(
+        'Discover the most-used models and rising vendors on the platform, updated from live usage data.'
+      )}
+    >
+      <div className='space-y-6'>
+        <RankingPeriodToggle
+          period={period}
+          onPeriodChange={handlePeriodChange}
+        />
+        {rankingsContent}
       </div>
-    </PublicLayout>
+    </ConsolePageLayout>
   )
 }
 

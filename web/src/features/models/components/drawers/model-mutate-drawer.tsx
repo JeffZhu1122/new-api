@@ -82,6 +82,7 @@ import {
 } from '../../lib/model-form'
 import type { Model } from '../../types'
 import { ModelConnections } from '../model-connections'
+import { ModelSpecsFields } from './model-specs-fields'
 
 export function ModelMutateDrawer(props: {
   open: boolean
@@ -428,6 +429,8 @@ export function ModelMutateDrawer(props: {
                         )}
                       />
                     </SideDrawerSection>
+
+                    <ModelSpecsFields control={form.control} />
 
                     {/* Matching Configuration */}
                     <SideDrawerSection>

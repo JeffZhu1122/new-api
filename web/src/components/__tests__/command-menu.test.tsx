@@ -108,7 +108,7 @@ test('regular users only find their own console pages in search', async () => {
   const entries = await searchEntriesFor(ROLE.USER)
 
   expect(entries).toEqual(
-    expect.arrayContaining(['API Keys', 'Usage Logs', 'Wallet', 'Profile'])
+    expect.arrayContaining(['API Keys', 'Request Logs', 'Wallet', 'Settings'])
   )
   for (const entry of [...adminEntries, ...superAdminEntries]) {
     expect(entries).not.toContain(entry)
@@ -140,5 +140,23 @@ test('pages hidden in the sidebar settings stay out of search', async () => {
   )
 
   expect(entries).not.toContain('Wallet')
-  expect(entries).toContain('Profile')
+  expect(entries).toContain('Settings')
+})
+
+test('pages that share a sidebar entry are found by their own name', async () => {
+  const entries = await searchEntriesFor(
+    ROLE.USER,
+    JSON.stringify({ console: { enabled: true, midjourney: false } })
+  )
+
+  expect(entries).toEqual(
+    expect.arrayContaining([
+      'Profile',
+      'Security & Access',
+      'Audit Logs',
+      'Usage Logs',
+      'Task Logs',
+    ])
+  )
+  expect(entries).not.toContain('Drawing Logs')
 })

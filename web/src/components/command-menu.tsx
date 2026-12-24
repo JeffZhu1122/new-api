@@ -33,6 +33,11 @@ import {
 } from '@/components/ui/command'
 import { useSearch } from '@/context/search-provider'
 import { useTheme } from '@/context/theme-provider'
+import {
+  useModelTabs,
+  useRequestLogTabs,
+  useSettingsTabs,
+} from '@/hooks/use-section-tabs'
 import { useSidebarView } from '@/hooks/use-sidebar-view'
 
 import { ScrollArea } from './ui/scroll-area'
@@ -45,6 +50,12 @@ export function CommandMenu() {
   // Offer the same pages as the sidebar, so search never lists pages the
   // user's role or the sidebar settings hide.
   const { navGroups } = useSidebarView()
+  // Pages that share one sidebar entry are still found by their own name.
+  const sections = [
+    { title: t('Settings'), tabs: useSettingsTabs() },
+    { title: t('Request Logs'), tabs: useRequestLogTabs() },
+    { title: t('Model Square'), tabs: useModelTabs() },
+  ].filter((section) => section.tabs.length > 1)
 
   const runCommand = React.useCallback(
     (command: () => unknown) => {
@@ -96,6 +107,24 @@ export function CommandMenu() {
                     </CommandItem>
                   ))
                 })}
+              </CommandGroup>
+            ))}
+            {sections.map((section) => (
+              <CommandGroup key={section.title} heading={section.title}>
+                {section.tabs.map((tab) => (
+                  <CommandItem
+                    key={tab.url}
+                    value={`${section.title}-${tab.title}`}
+                    onSelect={() => {
+                      runCommand(() => navigate({ to: tab.url }))
+                    }}
+                  >
+                    <div className='flex size-4 items-center justify-center'>
+                      <ArrowRight className='text-muted-foreground/80 size-2' />
+                    </div>
+                    {tab.title}
+                  </CommandItem>
+                ))}
               </CommandGroup>
             ))}
             <CommandSeparator />

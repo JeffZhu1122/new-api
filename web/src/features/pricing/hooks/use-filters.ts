@@ -17,217 +17,86 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useSearch } from '@tanstack/react-router'
-import { useMemo, useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 
 import { useDebounce } from '@/hooks/use-debounce'
 
 import {
-  FILTER_ALL,
-  SORT_OPTIONS,
-  QUOTA_TYPES,
-  ENDPOINT_TYPES,
   DEFAULT_TOKEN_UNIT,
+  FILTER_ALL,
+  FILTER_KEYS,
+  SORT_OPTIONS,
   VIEW_MODES,
+  type FilterKey,
+  type PricingFilterValues,
   type ViewMode,
 } from '../constants'
-import { filterAndSortModels, extractAllTags } from '../lib/filters'
+import { extractAllTags, filterAndSortModels } from '../lib/filters'
 import type { ModelOrder, PricingModel, TokenUnit } from '../types'
 
-type FilterState = {
-  search?: string
-  sort?: string
-  vendor?: string
-  group?: string
-  quotaType?: string
-  endpointType?: string
-  tag?: string
-  tokenUnit?: TokenUnit
-  view?: ViewMode
-  rechargePrice?: boolean
-}
+const NO_FILTERS = Object.fromEntries(
+  FILTER_KEYS.map((key) => [key, FILTER_ALL])
+) as PricingFilterValues
 
-function normalizeViewMode(value: unknown): ViewMode {
-  if (value === VIEW_MODES.TABLE) {
-    return VIEW_MODES.TABLE
-  }
-  return VIEW_MODES.CARD
-}
-
+/** State of the model square's list, started from the address it was opened at. */
 export function useFilters(models: PricingModel[], modelOrder?: ModelOrder) {
   const search = useSearch({ from: '/pricing/' })
-  const [filterState, setFilterState] = useState<FilterState>(() => ({
-    search: search.search,
-    sort: search.sort,
-    vendor: search.vendor,
-    group: search.group,
-    quotaType: search.quotaType,
-    endpointType: search.endpointType,
-    tag: search.tag,
-    tokenUnit: search.tokenUnit,
-    view: search.view,
-    rechargePrice: search.rechargePrice,
-  }))
-
-  const searchInput = filterState.search || ''
+  const [searchInput, setSearchInput] = useState(search.search ?? '')
   const debouncedSearchInput = useDebounce(searchInput, 200)
-  const sortBy = filterState.sort || SORT_OPTIONS.RECOMMENDED
-  const vendorFilter = filterState.vendor || FILTER_ALL
-  const groupFilter = filterState.group || FILTER_ALL
-  const quotaTypeFilter = filterState.quotaType || QUOTA_TYPES.ALL
-  const endpointTypeFilter = filterState.endpointType || ENDPOINT_TYPES.ALL
-  const tagFilter = filterState.tag || FILTER_ALL
-  const tokenUnit: TokenUnit =
-    filterState.tokenUnit === 'K' ? 'K' : DEFAULT_TOKEN_UNIT
-  const viewMode = normalizeViewMode(filterState.view)
-  const showRechargePrice = filterState.rechargePrice === true
+  const [filters, setFilters] = useState<PricingFilterValues>(
+    () =>
+      Object.fromEntries(
+        FILTER_KEYS.map((key) => [key, search[key] || FILTER_ALL])
+      ) as PricingFilterValues
+  )
+  const [sortBy, setSortBy] = useState<string>(
+    search.sort || SORT_OPTIONS.RECOMMENDED
+  )
+  const [tokenUnit, setTokenUnit] = useState<TokenUnit>(
+    search.tokenUnit ?? DEFAULT_TOKEN_UNIT
+  )
+  const [viewMode, setViewMode] = useState<ViewMode>(
+    search.view ?? VIEW_MODES.TABLE
+  )
+  const [showRechargePrice, setShowRechargePrice] = useState(
+    search.rechargePrice === true
+  )
 
-  const updateFilters = useCallback((updates: Record<string, unknown>) => {
-    setFilterState((prev) => {
-      const next: Record<string, unknown> = { ...prev, ...updates }
-      for (const key of Object.keys(next)) {
-        if (next[key] === undefined || next[key] === null) {
-          delete next[key]
-        }
-      }
-      return next as FilterState
-    })
+  const setFilter = useCallback((key: FilterKey, value: string) => {
+    setFilters((previous) => ({ ...previous, [key]: value }))
   }, [])
+  const clearFilters = useCallback(() => setFilters(NO_FILTERS), [])
+  const clearSearch = useCallback(() => setSearchInput(''), [])
 
-  const setSearchInput = useCallback(
-    (v: string) => updateFilters({ search: v || undefined }),
-    [updateFilters]
-  )
-  const setSortBy = useCallback(
-    (v: string) =>
-      updateFilters({ sort: v === SORT_OPTIONS.RECOMMENDED ? undefined : v }),
-    [updateFilters]
-  )
-  const setVendorFilter = useCallback(
-    (v: string) => updateFilters({ vendor: v === FILTER_ALL ? undefined : v }),
-    [updateFilters]
-  )
-  const setGroupFilter = useCallback(
-    (v: string) => updateFilters({ group: v === FILTER_ALL ? undefined : v }),
-    [updateFilters]
-  )
-  const setQuotaTypeFilter = useCallback(
-    (v: string) =>
-      updateFilters({ quotaType: v === QUOTA_TYPES.ALL ? undefined : v }),
-    [updateFilters]
-  )
-  const setEndpointTypeFilter = useCallback(
-    (v: string) =>
-      updateFilters({
-        endpointType: v === ENDPOINT_TYPES.ALL ? undefined : v,
+  const availableTags = useMemo(() => extractAllTags(models), [models])
+  const filteredModels = useMemo(
+    () =>
+      filterAndSortModels(models, {
+        ...filters,
+        search: debouncedSearchInput,
+        sortBy,
+        modelOrder,
       }),
-    [updateFilters]
+    [models, modelOrder, filters, debouncedSearchInput, sortBy]
   )
-  const setTagFilter = useCallback(
-    (v: string) => updateFilters({ tag: v === FILTER_ALL ? undefined : v }),
-    [updateFilters]
-  )
-  const setTokenUnit = useCallback(
-    (v: TokenUnit) =>
-      updateFilters({ tokenUnit: v === DEFAULT_TOKEN_UNIT ? undefined : v }),
-    [updateFilters]
-  )
-  const setViewMode = useCallback(
-    (v: ViewMode) =>
-      updateFilters({ view: v === VIEW_MODES.CARD ? undefined : v }),
-    [updateFilters]
-  )
-  const setShowRechargePrice = useCallback(
-    (v: boolean) => updateFilters({ rechargePrice: v || undefined }),
-    [updateFilters]
-  )
-
-  const availableTags = useMemo(() => {
-    if (!models || models.length === 0) return []
-    return extractAllTags(models)
-  }, [models])
-
-  const filteredModels = useMemo(() => {
-    if (!models || models.length === 0) return []
-
-    return filterAndSortModels(models, {
-      search: debouncedSearchInput,
-      vendor: vendorFilter,
-      group: groupFilter,
-      quotaType: quotaTypeFilter,
-      endpointType: endpointTypeFilter,
-      tag: tagFilter,
-      sortBy,
-      modelOrder,
-    })
-  }, [
-    models,
-    modelOrder,
-    debouncedSearchInput,
-    vendorFilter,
-    groupFilter,
-    quotaTypeFilter,
-    endpointTypeFilter,
-    tagFilter,
-    sortBy,
-  ])
-
-  const hasActiveFilters = useMemo(
-    () =>
-      vendorFilter !== FILTER_ALL ||
-      groupFilter !== FILTER_ALL ||
-      quotaTypeFilter !== QUOTA_TYPES.ALL ||
-      endpointTypeFilter !== ENDPOINT_TYPES.ALL ||
-      tagFilter !== FILTER_ALL,
-    [vendorFilter, groupFilter, quotaTypeFilter, endpointTypeFilter, tagFilter]
-  )
-
-  const activeFilterCount = useMemo(
-    () =>
-      (vendorFilter !== FILTER_ALL ? 1 : 0) +
-      (groupFilter !== FILTER_ALL ? 1 : 0) +
-      (quotaTypeFilter !== QUOTA_TYPES.ALL ? 1 : 0) +
-      (endpointTypeFilter !== ENDPOINT_TYPES.ALL ? 1 : 0) +
-      (tagFilter !== FILTER_ALL ? 1 : 0),
-    [vendorFilter, groupFilter, quotaTypeFilter, endpointTypeFilter, tagFilter]
-  )
-
-  const clearFilters = useCallback(() => {
-    updateFilters({
-      vendor: undefined,
-      group: undefined,
-      quotaType: undefined,
-      endpointType: undefined,
-      tag: undefined,
-    })
-  }, [updateFilters])
-
-  const clearSearch = useCallback(() => {
-    updateFilters({ search: undefined })
-  }, [updateFilters])
+  const activeFilterCount = FILTER_KEYS.filter(
+    (key) => filters[key] !== FILTER_ALL
+  ).length
 
   return {
     searchInput,
+    filters,
     sortBy,
-    vendorFilter,
-    groupFilter,
-    quotaTypeFilter,
-    endpointTypeFilter,
-    tagFilter,
     tokenUnit,
     viewMode,
     showRechargePrice,
     setSearchInput,
+    setFilter,
     setSortBy,
-    setVendorFilter,
-    setGroupFilter,
-    setQuotaTypeFilter,
-    setEndpointTypeFilter,
-    setTagFilter,
     setTokenUnit,
     setViewMode,
     setShowRechargePrice,
     filteredModels,
-    hasActiveFilters,
     activeFilterCount,
     availableTags,
     clearFilters,
