@@ -17,21 +17,13 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import {
-  act,
-  cleanup,
-  render,
-  screen,
-  within,
-  waitFor,
-} from '@testing-library/react'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { STATUS_QUERY_KEY, type StatusData } from '@/lib/status-query'
 
-import { ApiKeysPrimaryButtons } from '../api-keys-primary-buttons'
-import { ApiKeysProvider } from '../api-keys-provider'
+import { ApiAddressBar } from '../api-address-bar'
 
 let client: QueryClient
 
@@ -52,9 +44,7 @@ function renderAddresses(status: StatusData) {
   client.setQueryData(STATUS_QUERY_KEY, status)
   return render(
     <QueryClientProvider client={client}>
-      <ApiKeysProvider>
-        <ApiKeysPrimaryButtons />
-      </ApiKeysProvider>
+      <ApiAddressBar />
     </QueryClientProvider>
   )
 }
@@ -81,7 +71,9 @@ it('shows every configured address and copies only the chosen visible URL', asyn
     ],
   })
 
-  await user.click(screen.getByRole('button', { name: 'API Addresses' }))
+  // The first address is on the page itself, ready to copy.
+  expect(screen.getByText('https://api.example.com/v1')).toBeVisible()
+  await user.click(screen.getByRole('button', { name: 'All addresses' }))
   const dialog = await screen.findByRole('dialog', { name: 'API Addresses' })
   const rows = within(dialog).getAllByRole('listitem')
   expect(rows).toHaveLength(2)
@@ -148,26 +140,16 @@ it.each([
     const writeText = vi.spyOn(navigator.clipboard, 'writeText')
     renderAddresses(status)
 
+    expect(screen.getByText(url)).toHaveAttribute('title', label)
+    // One address needs no list.
+    expect(
+      screen.queryByRole('button', { name: 'All addresses' })
+    ).not.toBeInTheDocument()
     await user.tab()
-    const trigger = screen.getByRole('button', { name: 'API Addresses' })
-    expect(trigger).toHaveFocus()
-    await user.keyboard('{Enter}')
-    const dialog = await screen.findByRole('dialog', { name: 'API Addresses' })
-    expect(trigger).toHaveAttribute('aria-expanded', 'true')
-    expect(within(dialog).getAllByRole('listitem')).toHaveLength(1)
-    expect(within(dialog).getByText(label)).toBeVisible()
-    expect(within(dialog).getByText(url)).toBeVisible()
-    const copy = within(dialog).getByRole('button', {
-      name: `Copy API URL: ${url}`,
-    })
-    await waitFor(() => expect(copy).toHaveFocus())
+    const copy = screen.getByRole('button', { name: `Copy API URL: ${url}` })
+    expect(copy).toHaveFocus()
     await user.keyboard('{Enter}')
     expect(writeText).toHaveBeenCalledWith(url)
-    await user.keyboard('{Escape}')
-    await waitFor(() =>
-      expect(trigger).toHaveAttribute('aria-expanded', 'false')
-    )
-    expect(trigger).toHaveFocus()
   }
 )
 
@@ -175,8 +157,15 @@ it('keeps long addresses readable within the scrollable panel and updates when c
   const user = userEvent.setup()
   const url =
     'https://regional-api-gateway.example.com/organization/production/openai-compatible/v1/'
+  const other = {
+    route: 'Other',
+    description: '',
+    url: 'https://other.example.com',
+    color: 'green',
+  }
   renderAddresses({
     api_info: [
+      other,
       {
         route: 'Regional gateway',
         description: 'Regional production gateway',
@@ -185,7 +174,7 @@ it('keeps long addresses readable within the scrollable panel and updates when c
       },
     ],
   })
-  await user.click(screen.getByRole('button', { name: 'API Addresses' }))
+  await user.click(screen.getByRole('button', { name: 'All addresses' }))
   const dialog = await screen.findByRole('dialog', { name: 'API Addresses' })
   expect(dialog).toHaveClass('max-w-[calc(100vw-2rem)]', 'overflow-y-auto')
   expect(within(dialog).getByText(url)).toHaveClass('break-all')
@@ -194,6 +183,7 @@ it('keeps long addresses readable within the scrollable panel and updates when c
   act(() => {
     client.setQueryData(STATUS_QUERY_KEY, {
       api_info: [
+        other,
         {
           route: 'Replacement',
           description: 'Updated gateway',

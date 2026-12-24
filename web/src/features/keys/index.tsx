@@ -36,6 +36,7 @@ import { getUser } from '@/features/users/api'
 import type { NavigateFn } from '@/hooks/use-table-url-state'
 import { requireServerSuccess } from '@/lib/server-error-message'
 
+import { ApiAddressBar } from './components/api-address-bar'
 import { ApiKeysDialogs } from './components/api-keys-dialogs'
 import { ApiKeysPrimaryButtons } from './components/api-keys-primary-buttons'
 import { ApiKeysProvider } from './components/api-keys-provider'
@@ -80,7 +81,13 @@ export function ApiKeysPage(props: ApiKeysPageProps) {
             <ApiKeysPrimaryButtons />
           </SectionPageLayout.Actions>
           <SectionPageLayout.Content>
-            <ApiKeysTable search={props.search} navigate={props.navigate} />
+            <div className='flex h-full min-h-0 flex-col gap-3'>
+              {/* The address is the signed-in user's own way in. */}
+              {!props.owner && <ApiAddressBar />}
+              <div className='min-h-0 flex-1'>
+                <ApiKeysTable search={props.search} navigate={props.navigate} />
+              </div>
+            </div>
           </SectionPageLayout.Content>
         </SectionPageLayout>
 

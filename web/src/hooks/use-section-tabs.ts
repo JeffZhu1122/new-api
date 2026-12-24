@@ -24,6 +24,7 @@ import type { NavGroup } from '@/components/layout/types'
 import { useStatus } from '@/hooks/use-status'
 import { canReadAllAudit } from '@/lib/admin-permissions'
 import { parseHeaderNavModulesFromStatus } from '@/lib/nav-modules'
+import { ROLE } from '@/lib/roles'
 import { useAuthStore } from '@/stores/auth-store'
 
 import { useSidebarConfig } from './use-sidebar-config'
@@ -51,6 +52,22 @@ export function useSettingsTabs(): SectionTab[] {
     return items
   }, [readsAllAudit, t])
   return useVisibleTabs(tabs)
+}
+
+/** Pages behind the sidebar's Usage Analytics entry. */
+export function useUsageTabs(): SectionTab[] {
+  const { t } = useTranslation()
+  const isAdmin = useAuthStore(
+    (state) => (state.auth.user?.role ?? 0) >= ROLE.ADMIN
+  )
+  return useMemo(() => {
+    const items: SectionTab[] = [
+      { title: t('Models'), url: '/dashboard/models' },
+      { title: t('Flow'), url: '/dashboard/flow' },
+    ]
+    if (isAdmin) items.push({ title: t('Users'), url: '/dashboard/users' })
+    return items
+  }, [isAdmin, t])
 }
 
 /** Pages behind the sidebar's Request Logs entry. */

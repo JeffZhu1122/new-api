@@ -363,23 +363,33 @@ async function renderKeysPage(
   return { post, put }
 }
 
-it('combines creation and last use while keeping expiry, models and IP restrictions separate', async () => {
+it('puts the key under its name and leaves the creation date to the column menu', async () => {
   await renderKeysPage()
-  for (const name of ['Name', 'API Key', 'Group', 'Models', 'IP Restriction']) {
+  for (const name of [
+    'Name',
+    'Status',
+    'Quota ($)',
+    'Group',
+    'Restrictions',
+    'Last Used',
+    'Expires',
+  ]) {
     expect(screen.getByRole('columnheader', { name })).toBeInTheDocument()
   }
-  expect(screen.getByRole('columnheader', { name: 'Time' })).toBeInTheDocument()
-  expect(
-    screen.getByRole('columnheader', { name: 'Expires' })
-  ).toBeInTheDocument()
-  const timeCell = screen.getByRole('cell', { name: /Created.*Last Used/ })
-  expect(within(timeCell).getByText('Last Used')).toBeInTheDocument()
-  const quotaHeader = screen.getByRole('columnheader', { name: 'Quota ($)' })
-  const quotaTrigger = screen.getByRole('button', {
-    name: /Remaining 80; Remaining percentage 40%; Used amount 120/,
+  for (const name of ['API Key', 'IP Restriction', 'Created']) {
+    expect(screen.queryByRole('columnheader', { name })).not.toBeInTheDocument()
+  }
+  const nameCell = screen.getByText('production').closest('td') as HTMLElement
+  expect(within(nameCell).getByText('sk-demo********1234')).toBeInTheDocument()
+})
+
+it('names an IP restriction only on keys that have one', async () => {
+  await renderKeysPage(1, { allow_ips: '192.0.2.1' })
+  const models = screen.getByRole('button', {
+    name: 'Callable models: Unlimited',
   })
-  expect(quotaHeader).not.toHaveClass('pr-8')
-  expect(quotaTrigger.closest('td')).not.toHaveClass('pr-8')
+  const cell = models.closest('td') as HTMLElement
+  expect(within(cell).getByText('1 IP(s)')).toBeInTheDocument()
 })
 
 it('restores dates hidden by the old default and preserves unrelated column preferences', async () => {
@@ -393,12 +403,14 @@ it('restores dates hidden by the old default and preserves unrelated column pref
     })
   )
   await renderKeysPage()
-  expect(screen.getByRole('columnheader', { name: 'Time' })).toBeInTheDocument()
+  expect(
+    screen.getByRole('columnheader', { name: 'Last Used' })
+  ).toBeInTheDocument()
   expect(
     screen.getByRole('columnheader', { name: 'Expires' })
   ).toBeInTheDocument()
   expect(
-    screen.queryByRole('columnheader', { name: 'Models' })
+    screen.queryByRole('columnheader', { name: 'Restrictions' })
   ).not.toBeInTheDocument()
 })
 

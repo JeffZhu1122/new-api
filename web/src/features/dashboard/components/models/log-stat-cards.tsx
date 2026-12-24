@@ -19,14 +19,12 @@ For commercial licensing, please contact support@quantumnous.com
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { IconBadge } from '@/components/ui/icon-badge'
-import { Skeleton } from '@/components/ui/skeleton'
 import { getUserQuotaDates } from '@/features/dashboard/api'
-import { useModelStatCardsConfig } from '@/features/dashboard/hooks/use-dashboard-config'
 import {
   buildQueryParams,
   calculateDashboardStats,
   getDefaultDays,
+  safeDivide,
 } from '@/features/dashboard/lib'
 import type {
   QuotaDataItem,
@@ -35,32 +33,17 @@ import type {
 import { toIntlLocale } from '@/i18n/languages'
 import { formatCompactNumber, formatNumber, formatQuota } from '@/lib/format'
 import { computeTimeRange } from '@/lib/time'
-import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
+
+import { Figure } from '../ui/figure'
 
 interface LogStatCardsProps {
   filters?: DashboardFilters
   onDataUpdate?: (data: QuotaDataItem[], loading: boolean) => void
 }
 
-const MAX_INLINE_STAT_CHARS = 7
-
-function formatStatNumber(value: number, locale: Intl.LocalesArgument) {
-  const fullValue = formatNumber(value, locale)
-  const displayValue =
-    fullValue.length > MAX_INLINE_STAT_CHARS
-      ? formatCompactNumber(value, locale)
-      : fullValue
-
-  return {
-    displayValue,
-    fullValue,
-  }
-}
-
 export function LogStatCards(props: LogStatCardsProps) {
-  const { i18n } = useTranslation()
-  const statCardsConfig = useModelStatCardsConfig()
+  const { t, i18n } = useTranslation()
   const user = useAuthStore((state) => state.auth.user)
   const isAdmin = !!(user?.role && user.role >= 10)
   const [stats, setStats] = useState<ReturnType<
@@ -113,115 +96,48 @@ export function LogStatCards(props: LogStatCardsProps) {
     }
   }, [filters, isAdmin, onDataUpdate])
 
-  const adaptedStats = {
-    rpm: stats?.totalCount ?? 0,
-    quota: stats?.totalQuota ?? 0,
-    tpm: stats?.totalTokens ?? 0,
-    cacheRead: stats?.totalCacheReadTokens ?? 0,
-    cacheCreation: stats?.totalCacheCreationTokens ?? 0,
+  const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
+  const count = (value: number | undefined) =>
+    formatCompactNumber(value ?? 0, locale)
+  const exact = (value: number | undefined) => formatNumber(value ?? 0, locale)
+  const show = (value: string) => {
+    if (loading) return undefined
+    return error ? '--' : value
   }
 
-  const items = statCardsConfig.map((config) => {
-    const rawValue = config.getValue(adaptedStats, timeRangeMinutes)
-    const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
-    const formatted =
-      config.key === 'quota'
-        ? {
-            displayValue: formatQuota(rawValue),
-            fullValue: formatQuota(rawValue),
-          }
-        : formatStatNumber(rawValue, locale)
-
-    return {
-      key: config.key,
-      title: config.title,
-      value: formatted.displayValue,
-      fullValue: formatted.fullValue,
-      desc: config.description,
-      icon: config.icon,
-      iconTone: config.iconTone,
-    }
-  })
-
   return (
-    <div className='brand-surface overflow-hidden rounded-2xl'>
-      <div className='divide-border/60 grid min-w-0 grid-cols-2 divide-x sm:grid-cols-3 lg:grid-cols-7'>
-        {items.map((it, idx) => {
-          const Icon = it.icon
-          let valueContent
-          if (loading) {
-            valueContent = (
-              <div className='mt-1 flex flex-col gap-1 sm:mt-2 sm:gap-1.5'>
-                <Skeleton className='h-5 w-16 sm:h-7 sm:w-20' />
-                <Skeleton className='hidden h-3.5 w-28 md:block' />
-              </div>
-            )
-          } else if (error) {
-            valueContent = (
-              <>
-                <div className='text-muted-foreground mt-1 font-mono text-base leading-tight font-bold tracking-tight tabular-nums sm:mt-2 sm:text-2xl sm:leading-normal'>
-                  --
-                </div>
-                <div className='text-muted-foreground mt-1 hidden text-xs md:block'>
-                  {it.desc}
-                </div>
-              </>
-            )
-          } else {
-            valueContent = (
-              <>
-                <div
-                  className='text-foreground mt-1 max-w-full truncate font-mono text-base leading-tight font-bold tracking-tight tabular-nums sm:mt-2 sm:text-2xl sm:leading-normal'
-                  title={it.fullValue}
-                >
-                  {it.value}
-                </div>
-                <div className='text-muted-foreground mt-1 hidden text-xs md:block'>
-                  {it.desc}
-                </div>
-              </>
-            )
-          }
-
-          return (
-            <div
-              key={it.key}
-              role='group'
-              aria-label={it.title}
-              aria-busy={loading}
-              className={cn(
-                'min-w-0 px-2.5 py-1.5 sm:px-3 sm:py-4 xl:px-4',
-                idx === items.length - 1 &&
-                  items.length % 2 !== 0 &&
-                  'col-span-2 sm:col-span-1'
-              )}
-            >
-              <div className='flex min-w-0 items-center gap-1.5 sm:gap-2'>
-                <IconBadge
-                  tone={it.iconTone}
-                  size='stat'
-                  className='size-4 rounded-sm sm:size-7 sm:rounded-md [&>svg]:size-2.5 sm:[&>svg]:size-3.5'
-                >
-                  <Icon />
-                </IconBadge>
-                <div
-                  className='text-muted-foreground truncate text-[11px] leading-4 font-medium tracking-wide uppercase sm:text-xs sm:tracking-wider'
-                  title={it.title}
-                >
-                  {it.title}
-                </div>
-              </div>
-
-              {valueContent}
-            </div>
-          )
-        })}
-      </div>
-      {/*<p className='text-muted-foreground border-t px-3 py-2 text-xs'>*/}
-      {/*  {t(*/}
-      {/*    'Cache usage is recorded only after the upgrade; historical data is not backfilled.'*/}
-      {/*  )}*/}
-      {/*</p>*/}
+    <div className='brand-surface divide-hairline grid grid-cols-2 gap-x-4 gap-y-5 rounded-2xl p-4 sm:p-5 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:px-0'>
+      <Figure
+        label={t('Cost')}
+        value={show(formatQuota(stats?.totalQuota ?? 0))}
+      />
+      <Figure
+        label={t('Requests')}
+        value={show(count(stats?.totalCount))}
+        title={exact(stats?.totalCount)}
+        note={
+          stats &&
+          `${t('Average RPM')} ${formatNumber(safeDivide(stats.totalCount, timeRangeMinutes), locale)}`
+        }
+      />
+      <Figure
+        label={t('Tokens')}
+        value={show(count(stats?.totalTokens))}
+        title={exact(stats?.totalTokens)}
+        note={
+          stats &&
+          `${t('Average TPM')} ${count(safeDivide(stats.totalTokens, timeRangeMinutes))}`
+        }
+      />
+      <Figure
+        label={t('Cache Read')}
+        value={show(count(stats?.totalCacheReadTokens))}
+        title={exact(stats?.totalCacheReadTokens)}
+        note={
+          stats &&
+          `${t('Cache Write')} ${count(stats.totalCacheCreationTokens)}`
+        }
+      />
     </div>
   )
 }

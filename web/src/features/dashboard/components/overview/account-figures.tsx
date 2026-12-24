@@ -18,11 +18,9 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { Link } from '@tanstack/react-router'
 import { ArrowDown, ArrowUp } from 'lucide-react'
-import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
 import { CheckinButton } from '@/features/profile/components/checkin-button'
 import { useSelfBalance } from '@/hooks/use-self-balance'
 import { toIntlLocale } from '@/i18n/languages'
@@ -41,6 +39,7 @@ import {
   type OverviewPeriod,
 } from '../../lib/overview'
 import type { UserOverview } from '../../types'
+import { Figure } from '../ui/figure'
 
 /** Balance and what the period used, each figure beside the last period. */
 export function AccountFigures(props: {
@@ -102,26 +101,6 @@ export function AccountFigures(props: {
           />
         </>
       )}
-    </div>
-  )
-}
-
-function Figure(props: {
-  label: string
-  value: string | undefined
-  title?: string
-  note?: ReactNode
-}) {
-  return (
-    <div className='flex min-w-0 flex-col gap-1 lg:px-5'>
-      <div className='text-muted-foreground text-xs'>{props.label}</div>
-      <div
-        title={props.title}
-        className='font-display text-lg font-semibold tracking-tight break-all tabular-nums sm:text-2xl'
-      >
-        {props.value ?? <Skeleton className='h-7 w-24 sm:h-8' />}
-      </div>
-      <div className='text-muted-foreground min-h-4 text-xs'>{props.note}</div>
     </div>
   )
 }

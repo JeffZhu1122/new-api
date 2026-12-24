@@ -65,6 +65,8 @@ import { DataTableBulkActions } from './data-table-bulk-actions'
 import { DataTableRowActions } from './data-table-row-actions'
 
 const API_KEYS_COLUMN_VISIBILITY_STORAGE_KEY = 'api-keys:column-visibility'
+// The creation date is one click away in the column menu.
+const API_KEYS_COLUMN_VISIBILITY = { created: false }
 const API_KEYS_MOBILE_SKELETON_IDS = Array.from(
   { length: 5 },
   (_, index) => `api-key-mobile-skeleton-${index + 1}`
@@ -323,6 +325,7 @@ export function ApiKeysTable(props: ApiKeysTableProps) {
     columns,
     enableRowSelection: !owner,
     columnFilters,
+    initialColumnVisibility: API_KEYS_COLUMN_VISIBILITY,
     columnVisibilityStorageKey: API_KEYS_COLUMN_VISIBILITY_STORAGE_KEY,
     globalFilter,
     pagination,
@@ -337,7 +340,7 @@ export function ApiKeysTable(props: ApiKeysTableProps) {
 
   const columnVisibility = table.getState().columnVisibility
   useEffect(() => {
-    // Restore the dates hidden by the previous default when adopting the combined time column.
+    // Restore the dates that an earlier default hid.
     if (
       columnVisibility.activity_time === undefined &&
       columnVisibility.created_time === false &&

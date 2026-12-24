@@ -33,13 +33,11 @@ import {
   apiKeyOwnerGroupsQuery,
   useApiKeyOwner,
 } from '../hooks/use-api-key-owner'
+import { isStaleApiKey } from '../lib/stale-key'
 import type { ApiKey } from '../types'
 import { ApiKeyGroupCell } from './api-key-group-cell'
 import { ApiKeyQuotaCell } from './api-key-quota-cell'
-import {
-  ApiKeyActivityCell,
-  ApiKeyTimestampCell,
-} from './api-key-timestamp-cell'
+import { ApiKeyTimestampCell } from './api-key-timestamp-cell'
 import {
   ApiKeyCell,
   IpRestrictionsCell,
@@ -111,9 +109,14 @@ export function useApiKeysColumns(now: number): ColumnDef<ApiKey>[] {
         accessorKey: 'name',
         header: t('Name'),
         cell: ({ row }) => (
-          <span className='font-medium'>{row.getValue('name')}</span>
+          <div className='min-w-0'>
+            <div className='truncate font-medium' title={row.original.name}>
+              {row.original.name}
+            </div>
+            <ApiKeyCell apiKey={row.original} />
+          </div>
         ),
-        size: 180,
+        size: 250,
         meta: { mobileTitle: true },
       },
       {
@@ -133,24 +136,16 @@ export function useApiKeysColumns(now: number): ColumnDef<ApiKey>[] {
           )
         },
         filterFn: (row, id, value) => value.includes(String(row.getValue(id))),
-        size: 120,
+        size: 90,
         meta: { mobileBadge: true },
-      },
-      {
-        id: 'key',
-        accessorKey: 'key',
-        header: t('API Key'),
-        cell: ({ row }) => <ApiKeyCell apiKey={row.original} />,
-        enableSorting: false,
-        size: 260,
       },
       {
         id: 'quota',
         accessorKey: 'remain_quota',
         header: `${t('Quota')} (${quotaUnit})`,
         cell: ({ row }) => <ApiKeyQuotaCell apiKey={row.original} now={now} />,
-        size: 260,
-        minSize: 260,
+        size: 200,
+        minSize: 200,
       },
       {
         accessorKey: 'group',
@@ -168,35 +163,43 @@ export function useApiKeysColumns(now: number): ColumnDef<ApiKey>[] {
             />
           )
         },
-        size: 220,
+        size: 170,
         meta: { mobileHidden: true },
       },
       {
         id: 'model_limits',
         accessorKey: 'model_limits',
-        header: t('Models'),
-        cell: ({ row }) => <ModelLimitsCell apiKey={row.original} />,
+        header: t('Restrictions'),
+        cell: ({ row }) => (
+          <div className='flex min-w-0 flex-col items-start gap-0.5'>
+            <ModelLimitsCell apiKey={row.original} />
+            {row.original.allow_ips?.trim() && (
+              <IpRestrictionsCell apiKey={row.original} />
+            )}
+          </div>
+        ),
         enableSorting: false,
-        size: 160,
-        meta: { mobileHidden: true },
-      },
-      {
-        id: 'allow_ips',
-        accessorKey: 'allow_ips',
-        header: t('IP Restriction'),
-        cell: ({ row }) => <IpRestrictionsCell apiKey={row.original} />,
-        enableSorting: false,
-        size: 160,
+        size: 120,
         meta: { mobileHidden: true },
       },
       {
         id: 'activity_time',
-        accessorKey: 'created_time',
-        header: t('Time'),
+        accessorKey: 'accessed_time',
+        header: t('Last Used'),
         cell: ({ row }) => (
-          <ApiKeyActivityCell apiKey={row.original} now={now} />
+          <ApiKeyTimestampCell
+            timestamp={row.original.accessed_time}
+            now={now}
+            locale={locale}
+            justNowLabel={justNowLabel}
+            className={
+              isStaleApiKey(row.original, now)
+                ? 'text-warning'
+                : 'text-muted-foreground'
+            }
+          />
         ),
-        size: 220,
+        size: 120,
         meta: { mobileHidden: true },
       },
       {
@@ -228,13 +231,30 @@ export function useApiKeysColumns(now: number): ColumnDef<ApiKey>[] {
             />
           )
         },
-        size: 180,
+        size: 120,
+        meta: { mobileHidden: true },
+      },
+      {
+        id: 'created',
+        accessorKey: 'created_time',
+        header: t('Created'),
+        cell: ({ row }) => (
+          <ApiKeyTimestampCell
+            timestamp={row.original.created_time}
+            now={now}
+            locale={locale}
+            justNowLabel={justNowLabel}
+            className='text-muted-foreground'
+          />
+        ),
+        size: 120,
         meta: { mobileHidden: true },
       },
       {
         id: 'actions',
         header: () => t('Actions'),
         cell: ({ row }) => <DataTableRowActions row={row} />,
+        size: 120,
         meta: { pinned: 'right' as const },
       },
     ],
