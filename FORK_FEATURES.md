@@ -74,6 +74,7 @@
 58. [访客看到的网页不带原项目标识](#58-访客看到的网页不带原项目标识)（57 是 `feat/multi-region-backends` 分支上的多地区部署）
 59. [隐藏公开状态接口](#59-隐藏公开状态接口)
 60. [请求 ID 响应头的名字](#60-请求-id-响应头的名字)
+61. [用户界面重新布局](#61-用户界面重新布局)
 
 ---
 
@@ -4080,3 +4081,62 @@ u("resolution") == "720p" && u("video_input") == "none" ? tier("720p", u("tokens
 - Go：`middleware/request_id_test.go`（默认名、改名、上游同名、非法值），`service/http_test.go` 的 `TestUpstreamRequestIdFromHeader`。
 - 前端：`api-error-settings.test.tsx`（只保存改过的项、去空格、拒绝非法名字）。
 - 端到端（SQLite，本机浏览器和模拟上游）：在设置页填 `X-xxx-request-id` 保存后，网页、`/api/status`、密钥无效、未知路径、非 JSON、普通和流式请求、上游同名响应头、上游报错共 11 种响应都只带新名字；报错正文里的请求 ID 与响应头一致；重启后保持，清空后恢复默认。
+
+---
+
+## 61. 用户界面重新布局
+
+### 动机
+
+§60 之前只换过配色和材质，页面排布仍是上游的：内页套着多层卡片，同一个数字在几处重复，筛选区占掉半屏，概览的引导步骤对老用户没有用。这次重排所有普通用户能看到的页面。classic、modern、kraft 三种站点样式共用同一套布局，管理员专用页面的内容不改。
+
+### 行为
+
+**外壳**
+
+- 访客页：顶栏只有一行，左边标志、中间链接、右边操作；手机上合成一个菜单。
+- 控制台侧边栏：第一组没有标题，是概览、游乐场、聊天、模型广场；下面依次是「开发」（API 密钥、用量分析、调用记录、素材库管理）、「账户」（钱包、设置）和「管理员」。文档、关于等站点链接在侧边栏底部。
+- 控制台顶栏：收起按钮、搜索、余额（点开是钱包）、通知、头像菜单。语言和主题在头像菜单里。
+- 个人资料、安全与访问、审计日志合并成「设置」的三个标签（能看全站审计日志的管理员，审计日志仍是「管理员」下的单独一项）；使用日志、任务日志、绘图日志是「调用记录」的标签；排行榜是模型广场的标签。原来的网址都不变。
+
+**各页面**
+
+| 页面 | 现在的样子 |
+|---|---|
+| 概览 | 去掉「开始使用」。按 24 小时、7 天、30 天显示余额和预计可用天数、费用、请求数、Token（与上一段同样长的时间比较）、趋势、费用最高的模型、需要处理的密钥、任务、订阅、最近请求。接口地址、公告、问答、服务状态只在站点设置了内容时出现 |
+| 模型广场 | 登录后在控制台里打开，访客仍看公开页。列表显示图标和厂商、输入输出类型、价格和分组折扣、上下文长度、发布日期。筛选在弹窗里，条件保存在网址中 |
+| API 密钥 | 密钥在名称下面，模型和 IP 限制合成一列，不用横向滚动；页面上直接有接口地址可复制 |
+| 用量分析 | 七个数字减为四个，RPM、TPM、缓存写入放在所属数字下面；用户能看到按密钥的用量 |
+| 调用记录、审计日志 | 筛选一行，其余条件在「更多筛选」里；统计和工具一行，没有统计时工具并入筛选行 |
+| 钱包 | 余额、已用、请求数一行；充值、订阅、账单在左边，签到日历和推荐计划在右边。账单不再是弹窗，`?show_history=true` 滚动到账单 |
+| 设置 | 左边标题、右边一行一项。登录、双重验证、通行密钥、会话、访问令牌的流程没有改 |
+| 游乐场 | 宽度不小于 1024px 时参数停靠在右边，可以收起，按用户记在浏览器里；更窄时仍是弹层 |
+| 素材库 | 头部精简为一行，标签改成线条式 |
+
+### 接口和数据
+
+- `GET /api/data/overview/self?start_timestamp=&end_timestamp=`：一次返回用量、密钥、任务、订阅的摘要，只含本人数据，时间范围受日志查询上限约束。站点没有开启数据统计时 `usage` 为 `null`，页面改为显示累计值。密钥里被本人停用的不算需要处理；过期或用尽超过 7 天的也不再提醒。
+- `GET /api/log/self/recent`：最近 6 条计费或失败的请求，不统计总数。
+- 访问令牌调用这两个接口需要 `usage:read`。
+- `models` 表加 4 个可为空的列：`context_length`、`release_date`、`input_modalities`、`output_modalities`，启动时自动添加。它们只用来展示，不参与限制和计费。
+- `POST /api/models/fill_specs`（管理员，`model:write`）：从 models.dev 补全上面 4 项，只填空的，不覆盖已填的，记审计日志。只处理精确匹配名称的模型。
+
+### 实现
+
+- 外壳：`components/layout/components/{console-page-layout,section-tabs,sidebar-site-links}.tsx`、`hooks/use-section-tabs.ts`、`hooks/use-sidebar-data.ts`。
+- 共用组件：`components/account-section.tsx`（左标题右内容的设置行）、`components/ui/figure.tsx`（一个数字加说明）、`components/ui/titled-card.tsx`（改成扁平面板）。
+- 概览：`features/dashboard/components/overview/`、`features/dashboard/lib/overview.ts`；后端 `model/user_overview.go`。
+- 模型广场：`features/pricing/components/{pricing-filter-dialog,model-list-price,modality-badge,model-name-cell}.tsx`；后端 `model/model_specs.go`、`controller/model_specs.go`。
+- 已删除，前面各节提到时以本节为准：`setup-guide` 相关代码、`summary-cards.tsx`、`stat-card.tsx`、`pricing-sidebar.tsx`、`cached-price-cell.tsx`、`rankings-hero.tsx`、`top-nav.tsx`、`billing-history-dialog.tsx`、`profile-settings-card.tsx`。
+- 顺带改正了法语和俄语里把「签到」译成「登录」的文案，以及日语、越南语的个别签到文案。
+
+### 限制
+
+- 管理员的调用记录、用量分析、素材库与用户共用组件，所以外观也跟着变；渠道、用户、系统设置等页面只有外壳变化。
+- 新加的 4 列默认是空的，模型广场对应位置显示「—」，需要管理员填写或点一次补全。
+
+### 测试
+
+- Go：`TestUserOverviewDatabaseMatrix`、`TestModelSpecsDatabaseMatrix` 在 SQLite 3.50.4、MySQL 5.7.44、PostgreSQL 18.1 上通过。三种数据库都用旧版本建库，再用新版本启动两次：第一次只加 4 列，第二次结构不变，旧数据保留。ClickHouse 日志库没有实测。
+- 前端：`overview-dashboard`、`model-list`、`ranking-period-toggle`、`playground-parameter-panel`、`mobile-filter`、安全页、钱包、个人资料等测试。
+- 浏览器：390px 宽 17 个页面没有横向溢出；三种站点样式和深色模式看过主要页面；六种非简体语言在 390px 和 1440px 宽各扫过一遍。
