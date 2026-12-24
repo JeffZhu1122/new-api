@@ -254,6 +254,22 @@ func GetUserLogs(c *gin.Context) {
 	return
 }
 
+// GetRecentUserLogs returns the signed-in user's latest requests within the
+// time range their logs may be searched in.
+func GetRecentUserLogs(c *gin.Context) {
+	startTimestamp, err := limitLogTimeRange(0, 0)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	logs, err := model.GetRecentUserLogs(c.GetInt("id"), startTimestamp)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	common.ApiSuccess(c, logs)
+}
+
 // ExportAllLogs streams every user's logs matching the search.
 func ExportAllLogs(c *gin.Context) {
 	exportLogs(c, true)

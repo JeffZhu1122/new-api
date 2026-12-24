@@ -123,3 +123,22 @@ func GetUserFlowQuotaDates(c *gin.Context) {
 	})
 	return
 }
+
+// GetUserOverview summarizes the signed-in user's usage, keys, tasks and
+// subscriptions for a time range.
+func GetUserOverview(c *gin.Context) {
+	startTimestamp, endTimestamp, ok := parseFlowQuotaTimeRange(c)
+	if !ok {
+		return
+	}
+	if _, err := limitLogTimeRange(startTimestamp, endTimestamp); err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	overview, err := model.GetUserOverview(c.GetInt("id"), startTimestamp, endTimestamp)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	common.ApiSuccess(c, overview)
+}
