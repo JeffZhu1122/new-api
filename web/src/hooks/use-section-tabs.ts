@@ -104,6 +104,25 @@ export function useRequestLogTabs(): SectionTab[] {
   return useVisibleTabs(tabs)
 }
 
+/** Pages behind the sidebar's Wallet entry. */
+export function useWalletTabs(): SectionTab[] {
+  const { t } = useTranslation()
+  const { status } = useStatus()
+  const checkinEnabled = status?.checkin_enabled === true
+  return useMemo(() => {
+    const items: SectionTab[] = [
+      { title: t('Recharge'), url: '/wallet' },
+      { title: t('Subscriptions'), url: '/wallet/subscriptions' },
+      { title: t('Billing History'), url: '/wallet/billing' },
+    ]
+    if (checkinEnabled) {
+      items.push({ title: t('Daily Check-in'), url: '/wallet/check-in' })
+    }
+    items.push({ title: t('Referral Program'), url: '/wallet/referral' })
+    return items
+  }, [checkinEnabled, t])
+}
+
 /** Pages behind the sidebar's Model Square entry. */
 export function useModelTabs(): SectionTab[] {
   const { t } = useTranslation()

@@ -4097,7 +4097,7 @@ u("resolution") == "720p" && u("video_input") == "none" ? tier("720p", u("tokens
 - 访客页：顶栏只有一行，左边标志、中间链接、右边操作；手机上合成一个菜单。
 - 控制台侧边栏：第一组没有标题，是概览、游乐场、聊天、模型广场；下面依次是「开发」（API 密钥、用量分析、调用记录、素材库管理）、「账户」（钱包、设置）和「管理员」。文档、关于等站点链接在侧边栏底部。
 - 控制台顶栏：收起按钮、搜索、余额（点开是钱包）、通知、头像菜单。语言和主题在头像菜单里。
-- 「设置」下有账户、安全与访问、通知、偏好设置四个标签，审计日志从设置页右上角进入（能看全站审计日志的管理员，审计日志仍是「管理员」下的单独一项）；使用日志、任务日志、绘图日志是「调用记录」的标签；排行榜是模型广场的标签。原来的网址都不变。
+- 「设置」下有账户、安全与访问、通知、偏好设置四个标签，审计日志从设置页右上角进入（能看全站审计日志的管理员，审计日志仍是「管理员」下的单独一项）；使用日志、任务日志、绘图日志是「调用记录」的标签；充值、订阅、计费历史、每日签到、推荐计划是「钱包」的标签；排行榜是模型广场的标签。原来的网址都不变。
 
 **各页面**
 
@@ -4108,7 +4108,7 @@ u("resolution") == "720p" && u("video_input") == "none" ? tier("720p", u("tokens
 | API 密钥 | 密钥在名称下面，模型和 IP 限制合成一列，不用横向滚动；页面上直接有接口地址可复制 |
 | 用量分析 | 七个数字减为四个，RPM、TPM、缓存写入放在所属数字下面；用户能看到按密钥的用量 |
 | 调用记录、审计日志 | 筛选一行，其余条件在「更多筛选」里；统计和工具一行，没有统计时工具并入筛选行 |
-| 钱包 | 余额、已用、请求数一行；充值、订阅、账单在左边，签到日历和推荐计划在右边。账单不再是弹窗，`?show_history=true` 滚动到账单 |
+| 钱包 | 标题下是线条式标签，一个栏目一页：充值（`/wallet`）、订阅（`/wallet/subscriptions`）、计费历史（`/wallet/billing`）、每日签到（`/wallet/check-in`，站点开启签到才有）、推荐计划（`/wallet/referral`）。余额、总用量、请求数一行放在标签下面，切换时不动。支付后跳回的旧地址仍可用：`/wallet?show_history=true` 转到计费历史，订阅支付的 `/wallet?pay=…` 转到订阅；Stripe 订阅支付直接回到订阅页 |
 | 设置 | 顶部一张账户卡：头像、名称（可修改）、用户名、角色、ID、分组，右侧是账户安全的完成项数，下面是余额、总用量、请求数和近 24 小时走势；切换标签时这张卡不动。下面是四个标签：账户（登录方式、删除账户）、安全与访问（密码、通行密钥、两步验证、会话、访问令牌、记录 IP）、通知、偏好设置（语言、接受未定价模型、侧边栏）。登录方式一格一个，已绑定的打勾，未绑定的点一下就绑定；没有登录密码时提醒先设置。绑定、解绑、改密、两步验证、通行密钥的流程没有改 |
 | 游乐场 | 宽度不小于 1024px 时参数停靠在右边，可以收起，按用户记在浏览器里；更窄时仍是弹层 |
 | 素材库 | 头部精简为一行，标签改成线条式 |
@@ -4125,6 +4125,8 @@ u("resolution") == "720p" && u("video_input") == "none" ? tier("720p", u("tokens
 
 - 外壳：`components/layout/components/{console-page-layout,section-tabs,sidebar-site-links}.tsx`、`hooks/use-section-tabs.ts`、`hooks/use-sidebar-data.ts`。
 - 设置页：`routes/_authenticated/_settings/` 是不带网址的外壳，内容在 `features/profile/components/{settings-layout,account-card,account-settings,notification-settings,preference-settings}.tsx`；`/profile`、`/security` 网址不变，新增 `/profile/notifications`、`/profile/preferences`，它们跟随「个人资料」的侧边栏开关。账户安全的完成项（`use-account-protection.ts`）只供查看，不影响服务端的任何验证。
+- 钱包：`routes/_authenticated/wallet/route.tsx` 是外壳（`features/wallet/components/wallet-layout.tsx`），加载余额和支付设置，经 `use-wallet.ts` 传给各页；支付流程和金额计算没有改。
+- 页面切换（`components/page-transition.tsx`）按当前层的路由播放动画：共用外壳的页面之间切换时，外壳不再重新加载。
 - 共用组件：`components/account-section.tsx`（带标题的设置卡片和设置行）、`components/ui/sparkline.tsx`（数字旁边的走势线）、`components/ui/figure.tsx`（一个数字加说明）、`components/ui/titled-card.tsx`（改成扁平面板）。
 - 概览：`features/dashboard/components/overview/`、`features/dashboard/lib/overview.ts`；后端 `model/user_overview.go`。
 - 模型广场：`features/pricing/components/{pricing-filter-dialog,model-list-price,modality-badge,model-name-cell}.tsx`；后端 `model/model_specs.go`、`controller/model_specs.go`。
@@ -4140,5 +4142,5 @@ u("resolution") == "720p" && u("video_input") == "none" ? tier("720p", u("tokens
 ### 测试
 
 - Go：`TestUserOverviewDatabaseMatrix`、`TestModelSpecsDatabaseMatrix` 在 SQLite 3.50.4、MySQL 5.7.44、PostgreSQL 18.1 上通过。三种数据库都用旧版本建库，再用新版本启动两次：第一次只加 4 列，第二次结构不变，旧数据保留。ClickHouse 日志库没有实测。
-- 前端：`overview-dashboard`、`model-list`、`ranking-period-toggle`、`playground-parameter-panel`、`mobile-filter`、安全页、钱包、个人资料等测试。
+- 前端：`overview-dashboard`、`model-list`、`ranking-period-toggle`、`playground-parameter-panel`、`mobile-filter`、`page-transition`、安全页、钱包（标签切换、支付跳回地址、签到关闭、没有套餐）、个人资料等测试。
 - 浏览器：390px 宽 17 个页面没有横向溢出；三种站点样式和深色模式看过主要页面；六种非简体语言在 390px 和 1440px 宽各扫过一遍。

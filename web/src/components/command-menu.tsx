@@ -37,7 +37,9 @@ import {
   useModelTabs,
   useRequestLogTabs,
   useSettingsTabs,
+  useWalletTabs,
 } from '@/hooks/use-section-tabs'
+import { useIsSidebarModuleVisible } from '@/hooks/use-sidebar-config'
 import { useSidebarView } from '@/hooks/use-sidebar-view'
 
 import { ScrollArea } from './ui/scroll-area'
@@ -51,7 +53,10 @@ export function CommandMenu() {
   // user's role or the sidebar settings hide.
   const { navGroups } = useSidebarView()
   // Pages that share one sidebar entry are still found by their own name.
+  const walletTabs = useWalletTabs()
+  const showsWallet = useIsSidebarModuleVisible('/wallet')
   const sections = [
+    { title: t('Wallet'), tabs: showsWallet ? walletTabs : [] },
     { title: t('Settings'), tabs: useSettingsTabs() },
     { title: t('Request Logs'), tabs: useRequestLogTabs() },
     { title: t('Model Square'), tabs: useModelTabs() },

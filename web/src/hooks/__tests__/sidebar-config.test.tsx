@@ -214,6 +214,20 @@ describe('settings entry', () => {
   })
 })
 
+describe('wallet entry', () => {
+  it.each(['/wallet', '/wallet/subscriptions', '/wallet/referral'])(
+    'is selected on %s',
+    (path) => {
+      const items = sidebarFor().result.current.flatMap((group) => group.items)
+      expect(
+        items
+          .filter((item) => checkIsActive(path, item))
+          .map((item) => item.title)
+      ).toEqual(['Wallet'])
+    }
+  )
+})
+
 describe('model square entry', () => {
   it.each(['/pricing', '/pricing/gpt-4o', '/rankings'])(
     'is selected on %s',

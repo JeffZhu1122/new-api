@@ -16,21 +16,27 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 import { z } from 'zod'
 
-import { Wallet } from '@/features/wallet'
+import { WalletRecharge } from '@/features/wallet'
 
+// Payment providers send the user back to this address with one of these.
 const walletSearchSchema = z.object({
   show_history: z.boolean().optional(),
+  pay: z.string().optional(),
 })
 
 export const Route = createFileRoute('/_authenticated/wallet/')({
-  component: RouteComponent,
   validateSearch: walletSearchSchema,
+  beforeLoad: ({ search }) => {
+    if (search.show_history) {
+      throw redirect({ to: '/wallet/billing', replace: true })
+    }
+    // Only subscription payments report how they went.
+    if (search.pay) {
+      throw redirect({ to: '/wallet/subscriptions', replace: true })
+    }
+  },
+  component: WalletRecharge,
 })
-
-function RouteComponent() {
-  const { show_history } = Route.useSearch()
-  return <Wallet initialShowHistory={show_history} />
-}

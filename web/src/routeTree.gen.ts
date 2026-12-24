@@ -30,6 +30,7 @@ import { Route as errors503RouteImport } from './routes/(errors)/503'
 import { Route as AuthenticatedSettingsRouteRouteImport } from './routes/_authenticated/_settings/route'
 import { Route as AuthenticatedChat2linkRouteImport } from './routes/_authenticated/chat2link'
 import { Route as AuthenticatedSystemSettingsRouteRouteImport } from './routes/_authenticated/system-settings/route'
+import { Route as AuthenticatedWalletRouteRouteImport } from './routes/_authenticated/wallet/route'
 import { Route as AboutIndexRouteImport } from './routes/about/index'
 import { Route as OauthProviderRouteImport } from './routes/oauth/$provider'
 import { Route as PricingIndexRouteImport } from './routes/pricing/index'
@@ -57,6 +58,10 @@ import { Route as AuthenticatedUsageLogsSectionRouteImport } from './routes/_aut
 import { Route as AuthenticatedUsageLogsAuditRouteImport } from './routes/_authenticated/usage-logs/audit'
 import { Route as AuthenticatedUsersIndexRouteImport } from './routes/_authenticated/users/index'
 import { Route as AuthenticatedWalletIndexRouteImport } from './routes/_authenticated/wallet/index'
+import { Route as AuthenticatedWalletBillingRouteImport } from './routes/_authenticated/wallet/billing'
+import { Route as AuthenticatedWalletCheckInRouteImport } from './routes/_authenticated/wallet/check-in'
+import { Route as AuthenticatedWalletReferralRouteImport } from './routes/_authenticated/wallet/referral'
+import { Route as AuthenticatedWalletSubscriptionsRouteImport } from './routes/_authenticated/wallet/subscriptions'
 import { Route as PricingModelIdIndexRouteImport } from './routes/pricing/$modelId/index'
 import { Route as AuthenticatedSettingsProfileIndexRouteImport } from './routes/_authenticated/_settings/profile/index'
 import { Route as AuthenticatedSettingsProfileNotificationsRouteImport } from './routes/_authenticated/_settings/profile/notifications'
@@ -184,6 +189,12 @@ const AuthenticatedSystemSettingsRouteRoute =
   AuthenticatedSystemSettingsRouteRouteImport.update({
     id: '/system-settings',
     path: '/system-settings',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedWalletRouteRoute =
+  AuthenticatedWalletRouteRouteImport.update({
+    id: '/wallet',
+    path: '/wallet',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AboutIndexRoute = AboutIndexRouteImport.update({
@@ -335,9 +346,33 @@ const AuthenticatedUsersIndexRoute = AuthenticatedUsersIndexRouteImport.update({
 } as any)
 const AuthenticatedWalletIndexRoute =
   AuthenticatedWalletIndexRouteImport.update({
-    id: '/wallet/',
-    path: '/wallet/',
-    getParentRoute: () => AuthenticatedRouteRoute,
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedWalletRouteRoute,
+  } as any)
+const AuthenticatedWalletBillingRoute =
+  AuthenticatedWalletBillingRouteImport.update({
+    id: '/billing',
+    path: '/billing',
+    getParentRoute: () => AuthenticatedWalletRouteRoute,
+  } as any)
+const AuthenticatedWalletCheckInRoute =
+  AuthenticatedWalletCheckInRouteImport.update({
+    id: '/check-in',
+    path: '/check-in',
+    getParentRoute: () => AuthenticatedWalletRouteRoute,
+  } as any)
+const AuthenticatedWalletReferralRoute =
+  AuthenticatedWalletReferralRouteImport.update({
+    id: '/referral',
+    path: '/referral',
+    getParentRoute: () => AuthenticatedWalletRouteRoute,
+  } as any)
+const AuthenticatedWalletSubscriptionsRoute =
+  AuthenticatedWalletSubscriptionsRouteImport.update({
+    id: '/subscriptions',
+    path: '/subscriptions',
+    getParentRoute: () => AuthenticatedWalletRouteRoute,
   } as any)
 const PricingModelIdIndexRoute = PricingModelIdIndexRouteImport.update({
   id: '/pricing/$modelId/',
@@ -483,6 +518,7 @@ export interface FileRoutesByFullPath {
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/user-agreement': typeof UserAgreementRoute
   '/system-settings': typeof AuthenticatedSystemSettingsRouteRouteWithChildren
+  '/wallet': typeof AuthenticatedWalletRouteRouteWithChildren
   '/forgot-password': typeof authForgotPasswordRoute
   '/oauth': typeof authOauthRoute
   '/otp': typeof authOtpRoute
@@ -508,6 +544,10 @@ export interface FileRoutesByFullPath {
   '/models/$section': typeof AuthenticatedModelsSectionRoute
   '/usage-logs/$section': typeof AuthenticatedUsageLogsSectionRoute
   '/usage-logs/audit': typeof AuthenticatedUsageLogsAuditRoute
+  '/wallet/billing': typeof AuthenticatedWalletBillingRoute
+  '/wallet/check-in': typeof AuthenticatedWalletCheckInRoute
+  '/wallet/referral': typeof AuthenticatedWalletReferralRoute
+  '/wallet/subscriptions': typeof AuthenticatedWalletSubscriptionsRoute
   '/asset-library/': typeof AuthenticatedAssetLibraryIndexRoute
   '/channels/': typeof AuthenticatedChannelsIndexRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
@@ -577,6 +617,10 @@ export interface FileRoutesByTo {
   '/models/$section': typeof AuthenticatedModelsSectionRoute
   '/usage-logs/$section': typeof AuthenticatedUsageLogsSectionRoute
   '/usage-logs/audit': typeof AuthenticatedUsageLogsAuditRoute
+  '/wallet/billing': typeof AuthenticatedWalletBillingRoute
+  '/wallet/check-in': typeof AuthenticatedWalletCheckInRoute
+  '/wallet/referral': typeof AuthenticatedWalletReferralRoute
+  '/wallet/subscriptions': typeof AuthenticatedWalletSubscriptionsRoute
   '/asset-library': typeof AuthenticatedAssetLibraryIndexRoute
   '/channels': typeof AuthenticatedChannelsIndexRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
@@ -626,6 +670,7 @@ export interface FileRoutesById {
   '/user-agreement': typeof UserAgreementRoute
   '/_authenticated/_settings': typeof AuthenticatedSettingsRouteRouteWithChildren
   '/_authenticated/system-settings': typeof AuthenticatedSystemSettingsRouteRouteWithChildren
+  '/_authenticated/wallet': typeof AuthenticatedWalletRouteRouteWithChildren
   '/(auth)/forgot-password': typeof authForgotPasswordRoute
   '/(auth)/oauth': typeof authOauthRoute
   '/(auth)/otp': typeof authOtpRoute
@@ -651,6 +696,10 @@ export interface FileRoutesById {
   '/_authenticated/models/$section': typeof AuthenticatedModelsSectionRoute
   '/_authenticated/usage-logs/$section': typeof AuthenticatedUsageLogsSectionRoute
   '/_authenticated/usage-logs/audit': typeof AuthenticatedUsageLogsAuditRoute
+  '/_authenticated/wallet/billing': typeof AuthenticatedWalletBillingRoute
+  '/_authenticated/wallet/check-in': typeof AuthenticatedWalletCheckInRoute
+  '/_authenticated/wallet/referral': typeof AuthenticatedWalletReferralRoute
+  '/_authenticated/wallet/subscriptions': typeof AuthenticatedWalletSubscriptionsRoute
   '/_authenticated/asset-library/': typeof AuthenticatedAssetLibraryIndexRoute
   '/_authenticated/channels/': typeof AuthenticatedChannelsIndexRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
@@ -698,6 +747,7 @@ export interface FileRouteTypes {
     | '/privacy-policy'
     | '/user-agreement'
     | '/system-settings'
+    | '/wallet'
     | '/forgot-password'
     | '/oauth'
     | '/otp'
@@ -723,6 +773,10 @@ export interface FileRouteTypes {
     | '/models/$section'
     | '/usage-logs/$section'
     | '/usage-logs/audit'
+    | '/wallet/billing'
+    | '/wallet/check-in'
+    | '/wallet/referral'
+    | '/wallet/subscriptions'
     | '/asset-library/'
     | '/channels/'
     | '/dashboard/'
@@ -792,6 +846,10 @@ export interface FileRouteTypes {
     | '/models/$section'
     | '/usage-logs/$section'
     | '/usage-logs/audit'
+    | '/wallet/billing'
+    | '/wallet/check-in'
+    | '/wallet/referral'
+    | '/wallet/subscriptions'
     | '/asset-library'
     | '/channels'
     | '/dashboard'
@@ -840,6 +898,7 @@ export interface FileRouteTypes {
     | '/user-agreement'
     | '/_authenticated/_settings'
     | '/_authenticated/system-settings'
+    | '/_authenticated/wallet'
     | '/(auth)/forgot-password'
     | '/(auth)/oauth'
     | '/(auth)/otp'
@@ -865,6 +924,10 @@ export interface FileRouteTypes {
     | '/_authenticated/models/$section'
     | '/_authenticated/usage-logs/$section'
     | '/_authenticated/usage-logs/audit'
+    | '/_authenticated/wallet/billing'
+    | '/_authenticated/wallet/check-in'
+    | '/_authenticated/wallet/referral'
+    | '/_authenticated/wallet/subscriptions'
     | '/_authenticated/asset-library/'
     | '/_authenticated/channels/'
     | '/_authenticated/dashboard/'
@@ -1074,6 +1137,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSystemSettingsRouteRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/wallet': {
+      id: '/_authenticated/wallet'
+      path: '/wallet'
+      fullPath: '/wallet'
+      preLoaderRoute: typeof AuthenticatedWalletRouteRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/about/': {
       id: '/about/'
       path: '/about'
@@ -1258,10 +1328,38 @@ declare module '@tanstack/react-router' {
     }
     '/_authenticated/wallet/': {
       id: '/_authenticated/wallet/'
-      path: '/wallet'
+      path: '/'
       fullPath: '/wallet/'
       preLoaderRoute: typeof AuthenticatedWalletIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      parentRoute: typeof AuthenticatedWalletRouteRoute
+    }
+    '/_authenticated/wallet/billing': {
+      id: '/_authenticated/wallet/billing'
+      path: '/billing'
+      fullPath: '/wallet/billing'
+      preLoaderRoute: typeof AuthenticatedWalletBillingRouteImport
+      parentRoute: typeof AuthenticatedWalletRouteRoute
+    }
+    '/_authenticated/wallet/check-in': {
+      id: '/_authenticated/wallet/check-in'
+      path: '/check-in'
+      fullPath: '/wallet/check-in'
+      preLoaderRoute: typeof AuthenticatedWalletCheckInRouteImport
+      parentRoute: typeof AuthenticatedWalletRouteRoute
+    }
+    '/_authenticated/wallet/referral': {
+      id: '/_authenticated/wallet/referral'
+      path: '/referral'
+      fullPath: '/wallet/referral'
+      preLoaderRoute: typeof AuthenticatedWalletReferralRouteImport
+      parentRoute: typeof AuthenticatedWalletRouteRoute
+    }
+    '/_authenticated/wallet/subscriptions': {
+      id: '/_authenticated/wallet/subscriptions'
+      path: '/subscriptions'
+      fullPath: '/wallet/subscriptions'
+      preLoaderRoute: typeof AuthenticatedWalletSubscriptionsRouteImport
+      parentRoute: typeof AuthenticatedWalletRouteRoute
     }
     '/pricing/$modelId/': {
       id: '/pricing/$modelId/'
@@ -1540,9 +1638,33 @@ const AuthenticatedSystemSettingsRouteRouteWithChildren =
     AuthenticatedSystemSettingsRouteRouteChildren,
   )
 
+interface AuthenticatedWalletRouteRouteChildren {
+  AuthenticatedWalletBillingRoute: typeof AuthenticatedWalletBillingRoute
+  AuthenticatedWalletCheckInRoute: typeof AuthenticatedWalletCheckInRoute
+  AuthenticatedWalletReferralRoute: typeof AuthenticatedWalletReferralRoute
+  AuthenticatedWalletSubscriptionsRoute: typeof AuthenticatedWalletSubscriptionsRoute
+  AuthenticatedWalletIndexRoute: typeof AuthenticatedWalletIndexRoute
+}
+
+const AuthenticatedWalletRouteRouteChildren: AuthenticatedWalletRouteRouteChildren =
+  {
+    AuthenticatedWalletBillingRoute: AuthenticatedWalletBillingRoute,
+    AuthenticatedWalletCheckInRoute: AuthenticatedWalletCheckInRoute,
+    AuthenticatedWalletReferralRoute: AuthenticatedWalletReferralRoute,
+    AuthenticatedWalletSubscriptionsRoute:
+      AuthenticatedWalletSubscriptionsRoute,
+    AuthenticatedWalletIndexRoute: AuthenticatedWalletIndexRoute,
+  }
+
+const AuthenticatedWalletRouteRouteWithChildren =
+  AuthenticatedWalletRouteRoute._addFileChildren(
+    AuthenticatedWalletRouteRouteChildren,
+  )
+
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedSettingsRouteRoute: typeof AuthenticatedSettingsRouteRouteWithChildren
   AuthenticatedSystemSettingsRouteRoute: typeof AuthenticatedSystemSettingsRouteRouteWithChildren
+  AuthenticatedWalletRouteRoute: typeof AuthenticatedWalletRouteRouteWithChildren
   AuthenticatedChat2linkRoute: typeof AuthenticatedChat2linkRoute
   AuthenticatedChatChatIdRoute: typeof AuthenticatedChatChatIdRoute
   AuthenticatedDashboardSectionRoute: typeof AuthenticatedDashboardSectionRoute
@@ -1563,7 +1685,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedTaskPluginsIndexRoute: typeof AuthenticatedTaskPluginsIndexRoute
   AuthenticatedUsageLogsIndexRoute: typeof AuthenticatedUsageLogsIndexRoute
   AuthenticatedUsersIndexRoute: typeof AuthenticatedUsersIndexRoute
-  AuthenticatedWalletIndexRoute: typeof AuthenticatedWalletIndexRoute
   AuthenticatedUsersUserIdKeysRoute: typeof AuthenticatedUsersUserIdKeysRoute
   AuthenticatedOauthPluginKeyCallbackRoute: typeof AuthenticatedOauthPluginKeyCallbackRoute
 }
@@ -1572,6 +1693,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSettingsRouteRoute: AuthenticatedSettingsRouteRouteWithChildren,
   AuthenticatedSystemSettingsRouteRoute:
     AuthenticatedSystemSettingsRouteRouteWithChildren,
+  AuthenticatedWalletRouteRoute: AuthenticatedWalletRouteRouteWithChildren,
   AuthenticatedChat2linkRoute: AuthenticatedChat2linkRoute,
   AuthenticatedChatChatIdRoute: AuthenticatedChatChatIdRoute,
   AuthenticatedDashboardSectionRoute: AuthenticatedDashboardSectionRoute,
@@ -1594,7 +1716,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedTaskPluginsIndexRoute: AuthenticatedTaskPluginsIndexRoute,
   AuthenticatedUsageLogsIndexRoute: AuthenticatedUsageLogsIndexRoute,
   AuthenticatedUsersIndexRoute: AuthenticatedUsersIndexRoute,
-  AuthenticatedWalletIndexRoute: AuthenticatedWalletIndexRoute,
   AuthenticatedUsersUserIdKeysRoute: AuthenticatedUsersUserIdKeysRoute,
   AuthenticatedOauthPluginKeyCallbackRoute:
     AuthenticatedOauthPluginKeyCallbackRoute,

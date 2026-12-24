@@ -52,12 +52,24 @@ export function AffiliateRewardsCard({
   ]
 
   return (
-    <TitledCard title={t('Referral Program')} contentClassName='space-y-4'>
-      <p className='text-muted-foreground text-xs text-pretty'>
-        {t(
-          'Earn rewards when users join through your referral link. Transfer accumulated rewards to your balance anytime.'
-        )}
-      </p>
+    <TitledCard
+      title={t('Referral Program')}
+      description={t(
+        'Earn rewards when users join through your referral link. Transfer accumulated rewards to your balance anytime.'
+      )}
+      action={
+        (user?.aff_quota ?? 0) > 0 && (
+          <Button
+            size='sm'
+            onClick={onTransfer}
+            disabled={!complianceConfirmed}
+          >
+            {t('Transfer to Balance')}
+          </Button>
+        )
+      }
+      contentClassName='space-y-4 sm:space-y-5'
+    >
       {loading ? (
         <Skeleton className='h-20 w-full' />
       ) : (
@@ -68,7 +80,7 @@ export function AffiliateRewardsCard({
                 <dt className='text-muted-foreground truncate text-xs'>
                   {label}
                 </dt>
-                <dd className='truncate text-sm font-semibold tabular-nums'>
+                <dd className='truncate text-sm font-semibold tabular-nums sm:text-2xl'>
                   {value}
                 </dd>
               </div>
@@ -89,15 +101,6 @@ export function AffiliateRewardsCard({
             />
           </div>
         </>
-      )}
-      {(user?.aff_quota ?? 0) > 0 && (
-        <Button
-          onClick={onTransfer}
-          disabled={!complianceConfirmed}
-          className='w-full'
-        >
-          {t('Transfer to Balance')}
-        </Button>
       )}
       {!complianceConfirmed && (
         <p className='text-muted-foreground text-xs'>

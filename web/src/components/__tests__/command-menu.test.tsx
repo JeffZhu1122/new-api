@@ -140,6 +140,7 @@ test('pages hidden in the sidebar settings stay out of search', async () => {
   )
 
   expect(entries).not.toContain('Wallet')
+  expect(entries).not.toContain('Billing History')
   expect(entries).toContain('Settings')
 })
 
@@ -158,6 +159,8 @@ test('pages that share a sidebar entry are found by their own name', async () =>
       'Audit Logs',
       'Usage Logs',
       'Task Logs',
+      'Billing History',
+      'Referral Program',
     ])
   )
   expect(entries).not.toContain('Drawing Logs')

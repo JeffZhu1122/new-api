@@ -21,6 +21,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { EmptyState } from '@/components/empty-state'
 import {
   StatusBadge,
   dotColorMap,
@@ -107,6 +108,8 @@ export function SubscriptionPlansCard({
   const [allSubscriptions, setAllSubscriptions] = useState<
     UserSubscriptionRecord[]
   >([])
+  // When the subscriptions were loaded, in seconds: what they expire against.
+  const [loadedAt, setLoadedAt] = useState(0)
   const [billingPreference, setBillingPreference] =
     useState('subscription_first')
   const [loading, setLoading] = useState(true)
@@ -145,6 +148,7 @@ export function SubscriptionPlansCard({
         )
         setActiveSubscriptions(res.data.subscriptions || [])
         setAllSubscriptions(res.data.all_subscriptions || [])
+        setLoadedAt(Date.now() / 1000)
       }
     } catch (error) {
       handleServerError(error)
@@ -218,8 +222,7 @@ export function SubscriptionPlansCard({
   const getRemainingDays = (sub: UserSubscriptionRecord) => {
     const endTime = sub?.subscription?.end_time || 0
     if (!endTime) return 0
-    const now = Date.now() / 1000
-    return Math.max(0, Math.ceil((endTime - now) / 86400))
+    return Math.max(0, Math.ceil((endTime - loadedAt) / 86400))
   }
 
   const getUsagePercent = (sub: UserSubscriptionRecord) => {
@@ -238,7 +241,13 @@ export function SubscriptionPlansCard({
   }
 
   if (plans.length === 0 && !hasAny) {
-    return null
+    return (
+      <EmptyState
+        className='brand-surface rounded-2xl'
+        icon={Sparkles}
+        title={t('No plans available')}
+      />
+    )
   }
 
   return (
@@ -385,8 +394,7 @@ export function SubscriptionPlansCard({
                 const planTitle = planTitleMap.get(subscription?.plan_id) || ''
                 const remainDays = getRemainingDays(sub)
                 const usagePercent = getUsagePercent(sub)
-                const now = Date.now() / 1000
-                const isExpired = (subscription?.end_time || 0) < now
+                const isExpired = (subscription?.end_time || 0) < loadedAt
                 const isCancelled = subscription?.status === 'cancelled'
                 const isActive = subscription?.status === 'active' && !isExpired
                 const nextResetTime = subscription?.next_reset_time ?? 0

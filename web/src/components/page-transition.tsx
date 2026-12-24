@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Outlet, useRouterState } from '@tanstack/react-router'
+import { Outlet, useChildMatches } from '@tanstack/react-router'
 import { motion, useReducedMotion, type Variants } from 'motion/react'
 import type { ReactNode } from 'react'
 
@@ -57,12 +57,14 @@ export function PageTransition(props: PageTransitionProps) {
 
 export function AnimatedOutlet() {
   const shouldReduce = useReducedMotion()
-  // Key the page transition by the matched route id, not the resolved pathname.
-  // Navigating between params of the same route (e.g. dashboard tabs served by
-  // /dashboard/$section) then re-renders in place instead of remounting the
-  // route component and discarding its state (such as the selected time range).
-  const routeKey = useRouterState({
-    select: (s) => s.matches.at(-1)?.routeId ?? s.location.pathname,
+  // Key the page transition by the route rendered right here, not by the last
+  // matched route or the resolved pathname. Pages that share a layout route
+  // (e.g. the wallet's tabs) then leave the layout mounted, and navigating
+  // between params of the same route (e.g. dashboard tabs served by
+  // /dashboard/$section) re-renders in place instead of discarding the state
+  // of the route component (such as the selected time range).
+  const routeKey = useChildMatches({
+    select: (matches) => matches[0]?.routeId,
   })
 
   if (shouldReduce) {
@@ -132,7 +134,7 @@ export function TableStaggerContainer(props: StaggerContainerProps) {
   const shouldReduce = useReducedMotion()
 
   if (shouldReduce) {
-    return <>{props.children}</>
+    return props.children
   }
 
   return (

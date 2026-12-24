@@ -153,6 +153,7 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
           {
             title: t('Wallet'),
             url: '/wallet',
+            activeUrls: ['/wallet'],
             icon: Wallet,
           },
           {

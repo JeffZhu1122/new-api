@@ -34,7 +34,9 @@ export function SubscriptionsPanel(props: {
   return (
     <PanelWrapper
       title={t('My Subscriptions')}
-      headerActions={<PanelLink to='/wallet' label={t('Manage')} />}
+      headerActions={
+        <PanelLink to='/wallet/subscriptions' label={t('Manage')} />
+      }
     >
       <ul className='flex flex-col gap-5'>
         {props.subscriptions.map((subscription) => {

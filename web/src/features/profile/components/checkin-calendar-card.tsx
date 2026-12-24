@@ -39,7 +39,7 @@ import { checkinStatusQueryOptions } from '../lib/checkin'
 import { CheckinButton } from './checkin-button'
 
 const DAY_CLASS =
-  'mx-auto flex size-8 items-center justify-center rounded-full text-xs tabular-nums'
+  'mx-auto flex size-8 items-center justify-center rounded-full text-xs tabular-nums lg:size-10 lg:text-sm'
 
 /** The month's check-ins and what they brought. Hidden while check-in is off. */
 export function CheckinCalendarCard(props: { onCheckedIn?: () => void }) {
@@ -84,13 +84,11 @@ export function CheckinCalendarCard(props: { onCheckedIn?: () => void }) {
   return (
     <TitledCard
       title={t('Daily Check-in')}
+      description={t('Check in daily to receive random quota rewards')}
       action={<CheckinButton onCheckedIn={props.onCheckedIn} />}
-      contentClassName='space-y-4'
+      contentClassName='grid gap-4 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-6'
     >
-      <p className='text-muted-foreground text-xs text-pretty'>
-        {t('Check in daily to receive random quota rewards')}
-      </p>
-      <div className='space-y-2'>
+      <div className='min-w-0 space-y-2'>
         <div className='flex items-center justify-between'>
           <h4 className='text-sm font-medium'>{monthLabel}</h4>
           <div className='flex'>
@@ -161,7 +159,7 @@ export function CheckinCalendarCard(props: { onCheckedIn?: () => void }) {
           })}
         </div>
       </div>
-      <dl className='grid grid-cols-3 gap-3 border-t pt-4'>
+      <dl className='grid grid-cols-3 gap-3 border-t pt-4 lg:grid-cols-1 lg:content-center lg:gap-8 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6'>
         {figures.map(([label, value]) => (
           <div key={label} className='min-w-0'>
             <dt
@@ -170,7 +168,7 @@ export function CheckinCalendarCard(props: { onCheckedIn?: () => void }) {
             >
               {label}
             </dt>
-            <dd className='truncate text-sm font-semibold tabular-nums'>
+            <dd className='truncate text-sm font-semibold tabular-nums lg:text-2xl'>
               {value}
             </dd>
           </div>

@@ -16,56 +16,38 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useQueryClient } from '@tanstack/react-query'
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
-import { useTranslation } from 'react-i18next'
 
-import { SectionPageLayout } from '@/components/layout'
-import { CheckinCalendarCard } from '@/features/profile/components/checkin-calendar-card'
-import { SELF_BALANCE_QUERY_KEY } from '@/hooks/use-self-balance'
 import { useStatus } from '@/hooks/use-status'
 import { useSystemConfig } from '@/hooks/use-system-config'
-import { getSelf } from '@/lib/api'
 
-import { AffiliateRewardsCard } from './components/affiliate-rewards-card'
-import { BillingHistoryCard } from './components/billing-history-card'
 import { CreemConfirmDialog } from './components/dialogs/creem-confirm-dialog'
 import { PaymentConfirmDialog } from './components/dialogs/payment-confirm-dialog'
-import { TransferDialog } from './components/dialogs/transfer-dialog'
 import { RechargeFormCard } from './components/recharge-form-card'
-import { SubscriptionPlansCard } from './components/subscription-plans-card'
-import { WalletStatsCard } from './components/wallet-stats-card'
 import { DEFAULT_DISCOUNT_RATE, PAYMENT_TYPES } from './constants'
 import {
-  useTopupInfo,
   usePayment,
-  useAffiliate,
   useRedemption,
   useCreemPayment,
   useWaffoPayment,
   useWaffoPancakePayment,
 } from './hooks'
+import { useWallet } from './hooks/use-wallet'
 import {
   getDefaultPaymentType,
   getMinTopupAmount,
   dispatchSelectedPayment,
 } from './lib'
 import type {
-  UserWalletData,
   PaymentMethod,
   PresetAmount,
   CreemProduct,
   WaffoPayMethod,
 } from './types'
 
-interface WalletProps {
-  initialShowHistory?: boolean
-}
-
-export function Wallet(props: WalletProps) {
-  const { t } = useTranslation()
-  const queryClient = useQueryClient()
-  const [user, setUser] = useState<UserWalletData | null>(null)
+/** Wallet page for adding funds: online payment and redemption codes. */
+export function WalletRecharge() {
+  const { refreshUser, topupInfo, presetAmounts, topupLoading } = useWallet()
   const [topupAmount, setTopupAmount] = useState(0)
   const [selectedPreset, setSelectedPreset] = useState<number | null>(null)
   const [selectedPaymentMethod, setSelectedPaymentMethod] =
@@ -75,16 +57,13 @@ export function Wallet(props: WalletProps) {
   >(null)
   const [paymentLoading, setPaymentLoading] = useState<string | null>(null)
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false)
-  const [transferDialogOpen, setTransferDialogOpen] = useState(false)
   const [redemptionCode, setRedemptionCode] = useState('')
   const [creemDialogOpen, setCreemDialogOpen] = useState(false)
   const [selectedCreemProduct, setSelectedCreemProduct] =
     useState<CreemProduct | null>(null)
-  const billingRef = useRef<HTMLDivElement>(null)
 
   const { status } = useStatus()
   const { currency } = useSystemConfig()
-  const { topupInfo, presetAmounts, loading: topupLoading } = useTopupInfo()
 
   // Calculate effective exchange rate - when display type is USD, use rate of 1
   const effectiveUsdExchangeRate = useMemo(() => {
@@ -99,47 +78,11 @@ export function Wallet(props: WalletProps) {
     calculatePaymentAmount,
     processPayment,
   } = usePayment()
-  const {
-    affiliateLink,
-    loading: affiliateLoading,
-    transferQuota,
-    transferring,
-  } = useAffiliate()
   const { redeeming, redeemCode } = useRedemption()
   const { processing: creemProcessing, processCreemPayment } = useCreemPayment()
   const { processing: waffoProcessing, processWaffoPayment } = useWaffoPayment()
   const { processing: pancakeProcessing, processWaffoPancakePayment } =
     useWaffoPancakePayment()
-
-  // Fetch and refresh user data; the balance in the page header follows.
-  const fetchUser = useCallback(async () => {
-    try {
-      const response = await getSelf()
-      if (response.success && response.data) {
-        const self = response.data as UserWalletData
-        setUser(self)
-        queryClient.setQueryData(
-          [...SELF_BALANCE_QUERY_KEY, self.id],
-          Number(self.quota ?? 0)
-        )
-      }
-    } catch (error) {
-      // eslint-disable-next-line no-console
-      console.error('Failed to fetch user data:', error)
-    }
-  }, [queryClient])
-
-  useEffect(() => {
-    fetchUser()
-  }, [fetchUser])
-
-  // Coming back from a payment provider lands on the orders.
-  useEffect(() => {
-    if (props.initialShowHistory && !topupLoading) {
-      billingRef.current?.scrollIntoView({ block: 'start' })
-      window.history.replaceState({}, '', window.location.pathname)
-    }
-  }, [props.initialShowHistory, topupLoading])
 
   // Initialize topup amount when topup info is loaded
   const topupAmountInitializedRef = useRef(false)
@@ -212,7 +155,7 @@ export function Wallet(props: WalletProps) {
 
     if (success) {
       setConfirmDialogOpen(false)
-      await fetchUser()
+      await refreshUser()
     }
   }
 
@@ -223,17 +166,8 @@ export function Wallet(props: WalletProps) {
     const success = await redeemCode(redemptionCode)
     if (success) {
       setRedemptionCode('')
-      await fetchUser()
+      await refreshUser()
     }
-  }
-
-  // Handle transfer
-  const handleTransfer = async (amount: number) => {
-    const success = await transferQuota(amount)
-    if (success) {
-      await fetchUser()
-    }
-    return success
   }
 
   // Handle Creem product selection
@@ -250,7 +184,7 @@ export function Wallet(props: WalletProps) {
     if (success) {
       setCreemDialogOpen(false)
       setSelectedCreemProduct(null)
-      await fetchUser()
+      await refreshUser()
     }
   }
 
@@ -282,68 +216,34 @@ export function Wallet(props: WalletProps) {
 
   return (
     <>
-      <SectionPageLayout>
-        <SectionPageLayout.Title>{t('Wallet')}</SectionPageLayout.Title>
-        <SectionPageLayout.Content>
-          <div className='space-y-4 sm:space-y-5'>
-            <WalletStatsCard user={user} />
-            <div className='grid gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start'>
-              <div className='min-w-0 space-y-4 sm:space-y-5'>
-                <RechargeFormCard
-                  topupInfo={topupInfo}
-                  presetAmounts={presetAmounts}
-                  selectedPreset={selectedPreset}
-                  onSelectPreset={handleSelectPreset}
-                  topupAmount={topupAmount}
-                  onTopupAmountChange={handleTopupAmountChange}
-                  paymentAmount={paymentAmount}
-                  calculating={calculating}
-                  onPaymentMethodSelect={handlePaymentMethodSelect}
-                  paymentLoading={paymentLoading}
-                  redemptionCode={redemptionCode}
-                  onRedemptionCodeChange={setRedemptionCode}
-                  onRedeem={handleRedeem}
-                  redeeming={redeeming}
-                  topupLink={topupInfo?.topup_link}
-                  loading={topupLoading}
-                  priceRatio={(status?.price as number) || 1}
-                  usdExchangeRate={effectiveUsdExchangeRate}
-                  creemProducts={topupInfo?.creem_products}
-                  enableCreemTopup={topupInfo?.enable_creem_topup}
-                  onCreemProductSelect={handleCreemProductSelect}
-                  enableWaffoTopup={topupInfo?.enable_waffo_topup}
-                  waffoPayMethods={topupInfo?.waffo_pay_methods}
-                  waffoMinTopup={topupInfo?.waffo_min_topup}
-                  onWaffoMethodSelect={handleWaffoMethodSelect}
-                  enableWaffoPancakeTopup={
-                    topupInfo?.enable_waffo_pancake_topup
-                  }
-                />
-                <SubscriptionPlansCard
-                  topupInfo={topupInfo}
-                  userQuota={user?.quota}
-                  onPurchaseSuccess={fetchUser}
-                />
-                <div ref={billingRef} className='scroll-mt-4'>
-                  <BillingHistoryCard />
-                </div>
-              </div>
-              <div className='min-w-0 space-y-4 sm:space-y-5'>
-                <CheckinCalendarCard onCheckedIn={fetchUser} />
-                <AffiliateRewardsCard
-                  user={user}
-                  affiliateLink={affiliateLink}
-                  onTransfer={() => setTransferDialogOpen(true)}
-                  complianceConfirmed={
-                    topupInfo?.payment_compliance_confirmed !== false
-                  }
-                  loading={affiliateLoading}
-                />
-              </div>
-            </div>
-          </div>
-        </SectionPageLayout.Content>
-      </SectionPageLayout>
+      <RechargeFormCard
+        topupInfo={topupInfo}
+        presetAmounts={presetAmounts}
+        selectedPreset={selectedPreset}
+        onSelectPreset={handleSelectPreset}
+        topupAmount={topupAmount}
+        onTopupAmountChange={handleTopupAmountChange}
+        paymentAmount={paymentAmount}
+        calculating={calculating}
+        onPaymentMethodSelect={handlePaymentMethodSelect}
+        paymentLoading={paymentLoading}
+        redemptionCode={redemptionCode}
+        onRedemptionCodeChange={setRedemptionCode}
+        onRedeem={handleRedeem}
+        redeeming={redeeming}
+        topupLink={topupInfo?.topup_link}
+        loading={topupLoading}
+        priceRatio={(status?.price as number) || 1}
+        usdExchangeRate={effectiveUsdExchangeRate}
+        creemProducts={topupInfo?.creem_products}
+        enableCreemTopup={topupInfo?.enable_creem_topup}
+        onCreemProductSelect={handleCreemProductSelect}
+        enableWaffoTopup={topupInfo?.enable_waffo_topup}
+        waffoPayMethods={topupInfo?.waffo_pay_methods}
+        waffoMinTopup={topupInfo?.waffo_min_topup}
+        onWaffoMethodSelect={handleWaffoMethodSelect}
+        enableWaffoPancakeTopup={topupInfo?.enable_waffo_pancake_topup}
+      />
 
       <PaymentConfirmDialog
         open={confirmDialogOpen}
@@ -356,14 +256,6 @@ export function Wallet(props: WalletProps) {
         processing={processing || waffoProcessing || pancakeProcessing}
         discountRate={getDiscountRate()}
         usdExchangeRate={effectiveUsdExchangeRate}
-      />
-
-      <TransferDialog
-        open={transferDialogOpen}
-        onOpenChange={setTransferDialogOpen}
-        onConfirm={handleTransfer}
-        availableQuota={user?.aff_quota ?? 0}
-        transferring={transferring}
       />
 
       <CreemConfirmDialog
