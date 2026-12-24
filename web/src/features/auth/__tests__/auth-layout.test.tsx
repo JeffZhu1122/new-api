@@ -242,6 +242,28 @@ describe('AuthLayout', () => {
     expect(getBrandPanel()).toHaveAttribute('aria-hidden', 'true')
   })
 
+  it('uses the kraft style on the auth screens when the home page style is kraft', async () => {
+    seedLoadedSystemConfig()
+    client.setQueryData(STATUS_QUERY_KEY, { home_page_style: 'kraft' })
+    const { container } = await renderAuthLayout()
+
+    expect(container.firstElementChild).toHaveClass('kraft-theme')
+    expect(container.firstElementChild).not.toHaveClass('modern-theme')
+    expect(getAuthCard()).not.toHaveClass('brand-glass')
+    expect(container.querySelector('[data-brand-backdrop]')).toBeNull()
+
+    // The waybill panel is decoration: hidden, with no headings or controls.
+    const panel = getBrandPanel()
+    expect(panel).toHaveClass('hidden', 'lg:flex')
+    expect(panel).toHaveAttribute('aria-hidden', 'true')
+    expect(panel).toHaveTextContent('Aurora Gateway')
+    expect(
+      panel.querySelectorAll(
+        'h1, h2, h3, a, button, input, select, textarea, [tabindex]'
+      )
+    ).toHaveLength(0)
+  })
+
   it('draws open models only in the modern panel', async () => {
     client.setQueryData(STATUS_QUERY_KEY, { home_page_style: 'modern' })
     await renderAuthLayout()

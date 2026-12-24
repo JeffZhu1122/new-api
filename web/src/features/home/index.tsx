@@ -25,6 +25,7 @@ import { RichContent } from '@/components/rich-content'
 import { useTheme } from '@/context/theme-provider'
 import { useStatus } from '@/hooks/use-status'
 import { isLikelyHtml } from '@/lib/content-format'
+import { resolveSiteStyle } from '@/lib/site-style'
 import { useAuthStore } from '@/stores/auth-store'
 
 import {
@@ -32,6 +33,8 @@ import {
   Features,
   Hero,
   HowItWorks,
+  KRAFT_THEME_CLASS,
+  KraftHome,
   MODERN_THEME_CLASS,
   ModernHome,
 } from './components'
@@ -129,11 +132,22 @@ export function Home() {
     )
   }
 
-  if (status?.home_page_style === 'modern') {
+  const siteStyle = resolveSiteStyle(status?.home_page_style)
+  if (siteStyle === 'modern') {
     return (
       <div className={MODERN_THEME_CLASS}>
         <PublicLayout showMainContainer={false}>
           <ModernHome isAuthenticated={isAuthenticated} />
+        </PublicLayout>
+      </div>
+    )
+  }
+
+  if (siteStyle === 'kraft') {
+    return (
+      <div className={KRAFT_THEME_CLASS}>
+        <PublicLayout showMainContainer={false}>
+          <KraftHome isAuthenticated={isAuthenticated} />
         </PublicLayout>
       </div>
     )

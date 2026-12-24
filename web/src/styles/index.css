@@ -28,11 +28,13 @@ For commercial licensing, please contact support@quantumnous.com
 @import '@fontsource-variable/lora';
 @import '@fontsource-variable/geist'; /* display face (default preset) */
 @import '@fontsource-variable/geist-mono'; /* mono face (default preset) */
+@import '@fontsource-variable/outfit'; /* kraft site style */
 
 @import './theme.css';
 @import './theme-presets.css';
 @import './brand.css'; /* Aurora Glass brand layer */
 @import './modern.css'; /* modern home page style */
+@import './kraft.css'; /* kraft home page style */
 
 @layer base {
   :root {

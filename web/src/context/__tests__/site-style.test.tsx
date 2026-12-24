@@ -24,10 +24,12 @@ import {
   ThemeCustomizationProvider,
   useThemeCustomization,
 } from '@/context/theme-customization-provider'
+import { resolveSiteStyle, type SiteStyle } from '@/lib/site-style'
 
-// The modern site style restyles every page through one mark on <body>
-// (data-site-style, read by src/styles/modern.css). A color preset the user
-// picked keeps its own look, so the mark is only set on the default preset.
+// The modern and kraft site styles restyle every page through one mark on
+// <body> (data-site-style, read by src/styles/modern.css and kraft.css). A
+// color preset the user picked keeps its own look, so the mark is only set on
+// the default preset.
 
 function PresetButtons() {
   const customization = useThemeCustomization()
@@ -46,7 +48,7 @@ function PresetButtons() {
   )
 }
 
-function renderWithSiteStyle(siteStyle: 'classic' | 'modern') {
+function renderWithSiteStyle(siteStyle: SiteStyle) {
   return render(
     <ThemeCustomizationProvider siteStyle={siteStyle}>
       <PresetButtons />
@@ -71,6 +73,18 @@ describe('site style mark', () => {
     renderWithSiteStyle('modern')
 
     expect(document.body).toHaveAttribute('data-site-style', 'modern')
+  })
+
+  it('marks the page kraft when the site style is kraft on the default preset', () => {
+    renderWithSiteStyle('kraft')
+
+    expect(document.body).toHaveAttribute('data-site-style', 'kraft')
+  })
+
+  it('leaves the mark off when the server reports a style this version lacks', () => {
+    renderWithSiteStyle(resolveSiteStyle('retro'))
+
+    expect(document.body).not.toHaveAttribute('data-site-style')
   })
 
   it('leaves the mark off when the site style is classic', () => {

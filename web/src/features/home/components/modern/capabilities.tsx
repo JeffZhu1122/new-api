@@ -22,6 +22,7 @@ import { CopyButton } from '@/components/copy-button'
 import { useStatus } from '@/hooks/use-status'
 
 import { MODERN_CAPABILITIES } from '../../constants'
+import { buildExampleRequest, resolveBaseUrl } from '../../lib/example-request'
 import { MODERN_COLUMN_CLASS } from './modern-theme'
 import { ModernActions, SectionTitle } from './modern-ui'
 
@@ -29,13 +30,6 @@ import { ModernActions, SectionTitle } from './modern-ui'
 const BASE_URL_COLOR = 'bg-[#1c97c1]'
 const API_KEY_COLOR = 'bg-[#ea8a00]'
 const MODEL_COLOR = 'bg-[#8fcf1f]'
-
-function resolveBaseUrl(serverAddress: unknown): string {
-  const configured =
-    typeof serverAddress === 'string' ? serverAddress.trim() : ''
-  const base = configured || window.location.origin
-  return base.replace(/\/+$/, '')
-}
 
 type CapabilitiesProps = {
   isAuthenticated: boolean
@@ -48,18 +42,14 @@ type CapabilitiesProps = {
 export function Capabilities(props: CapabilitiesProps) {
   const { t } = useTranslation()
   const { status } = useStatus()
-  const baseUrl = resolveBaseUrl(status?.server_address)
+  const [address, key, contentType, body] = buildExampleRequest(
+    resolveBaseUrl(status?.server_address)
+  )
   const lines = [
-    { text: `curl ${baseUrl}/v1/chat/completions \\`, marker: BASE_URL_COLOR },
-    {
-      text: '  -H "Authorization: Bearer $API_KEY" \\',
-      marker: API_KEY_COLOR,
-    },
-    { text: '  -H "Content-Type: application/json" \\', marker: null },
-    {
-      text: '  -d \'{"model": "MODEL_ID", "messages": [{"role": "user", "content": "Hello"}]}\'',
-      marker: MODEL_COLOR,
-    },
+    { text: address, marker: BASE_URL_COLOR },
+    { text: key, marker: API_KEY_COLOR },
+    { text: contentType, marker: null },
+    { text: body, marker: MODEL_COLOR },
   ]
   const command = lines.map((line) => line.text).join('\n')
   const legend = [

@@ -24,6 +24,7 @@ import {
   RouterProvider,
 } from '@tanstack/react-router'
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { api } from '@/lib/api'
@@ -196,5 +197,77 @@ describe('home page style', () => {
       '03Billing',
       '04Your app',
     ])
+  })
+})
+
+describe('kraft home page', () => {
+  async function renderKraftHero() {
+    const view = await renderHome({
+      home_page_style: 'kraft',
+      server_address: 'https://api.example.com/',
+    })
+    const heading = await screen.findByRole('heading', {
+      level: 1,
+      name: 'Every major open model, behind one API.',
+    })
+    return { ...view, hero: heading.closest('section') as HTMLElement }
+  }
+
+  function recipientOf(hero: HTMLElement) {
+    return within(hero).getByText('Delivered to').nextElementSibling
+  }
+
+  it('replaces the classic and modern home pages when the style is kraft', async () => {
+    const { container } = await renderKraftHero()
+
+    expect(container.querySelector('.kraft-theme')).not.toBeNull()
+    expect(container.querySelector('.modern-theme')).toBeNull()
+    expect(
+      screen.queryByRole('heading', { name: /Unified API Gateway for/ })
+    ).not.toBeInTheDocument()
+  })
+
+  it('addresses the waybill to the model family the visitor picks', async () => {
+    const user = userEvent.setup()
+    const { hero } = await renderKraftHero()
+    expect(recipientOf(hero)).toHaveTextContent('LlamaMeta')
+    expect(within(hero).getByText('https://api.example.com')).toBeVisible()
+
+    const qwen = within(hero).getByRole('button', { name: 'Qwen' })
+    await user.click(qwen)
+
+    expect(recipientOf(hero)).toHaveTextContent('QwenAlibaba Cloud')
+    expect(qwen).toHaveAttribute('aria-pressed', 'true')
+    expect(within(hero).getByRole('button', { name: 'Llama' })).toHaveAttribute(
+      'aria-pressed',
+      'false'
+    )
+  })
+
+  it('keeps the chosen model family when it is pressed again', async () => {
+    const user = userEvent.setup()
+    const { hero } = await renderKraftHero()
+
+    const llama = within(hero).getByRole('button', { name: 'Llama' })
+    await user.click(llama)
+
+    expect(llama).toHaveAttribute('aria-pressed', 'true')
+    expect(recipientOf(hero)).toHaveTextContent('LlamaMeta')
+  })
+
+  it('links the signed-out actions to sign-up and pricing', async () => {
+    await renderKraftHero()
+
+    // Hero and closing box.
+    expect(
+      screen
+        .getAllByRole('button', { name: 'Get Started' })
+        .map((el) => el.getAttribute('href'))
+    ).toEqual(['/sign-up', '/sign-up'])
+    expect(
+      screen
+        .getAllByRole('button', { name: 'View Pricing' })
+        .map((el) => el.getAttribute('href'))
+    ).toEqual(['/pricing', '/pricing'])
   })
 })

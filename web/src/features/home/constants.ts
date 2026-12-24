@@ -165,6 +165,9 @@ export const MODERN_STAGES = [
   { title: 'Your app', description: 'One OpenAI-compatible endpoint' },
 ] as const
 
+// The families, capabilities, steps and questions below are the copy of both
+// the modern and the kraft home page.
+
 /**
  * Open model families only, no closed-source ones: open models from outside
  * mainland China first, then those from mainland China. `icon` names a

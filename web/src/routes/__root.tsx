@@ -44,6 +44,7 @@ import {
 } from '@/lib/auth-session'
 import { subscribeAuthSessionEvents } from '@/lib/auth-session-sync'
 import { resolveLegacyRoute } from '@/lib/legacy-route'
+import { resolveSiteStyle } from '@/lib/site-style'
 import { useAuthStore } from '@/stores/auth-store'
 
 function RootComponent() {
@@ -98,7 +99,7 @@ function RootComponent() {
 
   return (
     <ThemeCustomizationProvider
-      siteStyle={status?.home_page_style === 'modern' ? 'modern' : 'classic'}
+      siteStyle={resolveSiteStyle(status?.home_page_style)}
     >
       <NavigationProgress />
       <Outlet />

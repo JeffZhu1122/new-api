@@ -43,6 +43,7 @@ import {
   getInterfaceLanguageOptions,
   isInterfaceLanguageAllowed,
 } from '@/i18n/languages'
+import { resolveSiteStyle, type SiteStyle } from '@/lib/site-style'
 
 import { FormDirtyIndicator } from '../components/form-dirty-indicator'
 import { FormNavigationGuard } from '../components/form-navigation-guard'
@@ -128,10 +129,9 @@ export function InterfaceSection(props: InterfaceSectionProps) {
         interface: {
           home_page_mode: savedMode,
           home_page_link: savedLink,
-          home_page_style:
-            props.defaultValues.home_page_style === 'modern'
-              ? 'modern'
-              : 'classic',
+          home_page_style: resolveSiteStyle(
+            props.defaultValues.home_page_style
+          ),
           default_language:
             props.defaultValues.default_language || FOLLOW_BROWSER,
           chinese_disabled: props.defaultValues.chinese_disabled,
@@ -191,9 +191,10 @@ export function InterfaceSection(props: InterfaceSectionProps) {
     { value: 'sign_in', label: t('Open the sign-in page') },
     { value: 'link', label: t('Go to a link') },
   ]
-  const homeStyleItems = [
+  const homeStyleItems: { value: SiteStyle; label: string }[] = [
     { value: 'classic', label: t('Classic') },
     { value: 'modern', label: t('Modern') },
+    { value: 'kraft', label: t('Kraft') },
   ]
 
   const handleChineseDisabledChange = (checked: boolean) => {
@@ -315,7 +316,7 @@ export function InterfaceSection(props: InterfaceSectionProps) {
                     </Select>
                     <FormDescription>
                       {t(
-                        'The built-in home page; the modern style also restyles the sign-in pages, the console and the other pages, except for users who picked a color preset. Home Page Content under System Information replaces the home page when set.'
+                        'The built-in home page; the modern and kraft styles also restyle the sign-in pages, the console and the other pages, except for users who picked a color preset. Home Page Content under System Information replaces the home page when set.'
                       )}
                     </FormDescription>
                   </FormItem>

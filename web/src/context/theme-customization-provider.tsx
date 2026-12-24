@@ -25,6 +25,7 @@ import {
   useState,
 } from 'react'
 
+import type { SiteStyle } from '@/lib/site-style'
 import {
   CONTENT_LAYOUT_VALUES,
   type ContentLayout,
@@ -56,12 +57,6 @@ function applyAttribute(name: string, value: string | null) {
     body.setAttribute(name, value)
   }
 }
-
-/**
- * The site's own style, interface.home_page_style. `modern` restyles every
- * page (src/styles/modern.css) while the user keeps the default preset.
- */
-export type SiteStyle = 'classic' | 'modern'
 
 type ThemeCustomizationContextType = {
   defaults: ThemeCustomization
@@ -144,13 +139,14 @@ export function ThemeCustomizationProvider(props: {
     )
   }, [preset])
 
-  // The modern site style takes the place of the default preset only: a
-  // preset the user picked keeps its own colours.
+  // A site style other than classic restyles every page (modern.css,
+  // kraft.css) in place of the default preset only: a preset the user picked
+  // keeps its own colours.
   useEffect(() => {
     applyAttribute(
       'data-site-style',
-      siteStyle === 'modern' && preset === DEFAULT_THEME_CUSTOMIZATION.preset
-        ? 'modern'
+      siteStyle !== 'classic' && preset === DEFAULT_THEME_CUSTOMIZATION.preset
+        ? siteStyle
         : null
     )
   }, [siteStyle, preset])

@@ -17,7 +17,11 @@ const (
 
 	HomePageStyleClassic = "classic"
 	HomePageStyleModern  = "modern"
+	HomePageStyleKraft   = "kraft"
 )
+
+// HomePageStyles are the built-in styles, the default first.
+var HomePageStyles = []string{HomePageStyleClassic, HomePageStyleModern, HomePageStyleKraft}
 
 // InterfaceLanguages are the web interface languages, written the way the
 // frontend stores them (zhCN and zhTW rather than BCP 47 tags).
@@ -71,8 +75,8 @@ func IsChineseDisabled() bool {
 // EffectiveHomePageStyle returns the stored style, or classic for a value an
 // older or hand-edited database holds that this version does not know.
 func EffectiveHomePageStyle() string {
-	if interfaceSettings.HomePageStyle == HomePageStyleModern {
-		return HomePageStyleModern
+	if slices.Contains(HomePageStyles, interfaceSettings.HomePageStyle) {
+		return interfaceSettings.HomePageStyle
 	}
 	return HomePageStyleClassic
 }
@@ -85,7 +89,7 @@ func ValidateInterfaceOption(key string, value string) error {
 		}
 		return common.NewMessage("Unsupported interface language: {{language}}", map[string]any{"language": value})
 	case InterfaceHomePageStyleOptionKey:
-		if value == HomePageStyleClassic || value == HomePageStyleModern {
+		if slices.Contains(HomePageStyles, value) {
 			return nil
 		}
 		return common.NewMessage("Unsupported home page style: {{style}}", map[string]any{"style": value})

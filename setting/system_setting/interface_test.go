@@ -23,6 +23,7 @@ func TestValidateInterfaceOption(t *testing.T) {
 		{InterfaceDefaultLanguageOptionKey, "de", false},
 		{InterfaceHomePageStyleOptionKey, HomePageStyleClassic, true},
 		{InterfaceHomePageStyleOptionKey, HomePageStyleModern, true},
+		{InterfaceHomePageStyleOptionKey, HomePageStyleKraft, true},
 		{InterfaceHomePageStyleOptionKey, "", false},
 		{InterfaceHomePageStyleOptionKey, "retro", false},
 		{InterfaceChineseDisabledOptionKey, "true", true},
@@ -98,8 +99,15 @@ func TestEffectiveHomePageStyleFallsBackToClassic(t *testing.T) {
 	previous := interfaceSettings
 	t.Cleanup(func() { interfaceSettings = previous })
 
-	for _, stored := range []string{"", "retro", HomePageStyleClassic} {
+	cases := map[string]string{
+		"":                   HomePageStyleClassic,
+		"retro":              HomePageStyleClassic,
+		HomePageStyleClassic: HomePageStyleClassic,
+		HomePageStyleModern:  HomePageStyleModern,
+		HomePageStyleKraft:   HomePageStyleKraft,
+	}
+	for stored, want := range cases {
 		interfaceSettings.HomePageStyle = stored
-		assert.Equal(t, HomePageStyleClassic, EffectiveHomePageStyle(), stored)
+		assert.Equal(t, want, EffectiveHomePageStyle(), stored)
 	}
 }

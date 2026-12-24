@@ -267,3 +267,23 @@ test('a saved link shows as going to a link, and showing the home page clears it
     ['/api/option/', { key: 'interface.home_page_disabled', value: false }],
   ])
 })
+
+test('choosing the kraft style saves only that option', async () => {
+  const user = userEvent.setup()
+  await renderSection({
+    home_page_disabled: false,
+    home_page_link: '',
+    home_page_style: 'classic',
+    default_language: '',
+    chinese_disabled: false,
+  })
+
+  await user.click(screen.getByRole('combobox', { name: 'Home page style' }))
+  await user.click(await screen.findByRole('option', { name: 'Kraft' }))
+  await user.click(screen.getByRole('button', { name: 'Save Changes' }))
+
+  await waitFor(() => expect(api.put).toHaveBeenCalled())
+  expect(vi.mocked(api.put).mock.calls).toEqual([
+    ['/api/option/', { key: 'interface.home_page_style', value: 'kraft' }],
+  ])
+})

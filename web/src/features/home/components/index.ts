@@ -19,6 +19,8 @@ For commercial licensing, please contact support@quantumnous.com
 export { CTA } from './sections/cta'
 export { Features } from './sections/features'
 export { Hero } from './sections/hero'
+export { KraftHome } from './kraft/kraft-home'
+export { KRAFT_THEME_CLASS } from './kraft/kraft-theme'
 export { ModernHome } from './modern/modern-home'
 export { MODERN_THEME_CLASS } from './modern/modern-theme'
 export { HowItWorks } from './sections/how-it-works'

@@ -125,7 +125,7 @@
 | 47 | 使用日志：按请求处理记录与插件规则筛选 | 与本文档同一提交 | 不选即不过滤 | 无（读已有的 `logs.other`） | 使用日志列表、统计与导出接口的筛选参数；日志页「展开」里的「请求处理」下拉框和管理员的「请求处理规则」输入框 |
 | 48 | 任务插件：MAGI-2（DMC） | 与本文档同一提交 | 不绑定渠道就不生效 | 任务插件渠道（类型 61）的 `task_plugin_key` | 新增内置任务插件 `miga`：原生路由 `POST /miga/v2/generations`、`GET /miga/v2/generations/:task_id`，按请求时长计费 |
 | 49 | 渠道：响应中的模型名 | 与本文档同一提交 | 不设置即保持上游返回的名字（渠道级，默认不设置） | 渠道 `setting.response_model_rewrite` | 文本生成响应（Chat、Completions、Responses、Claude、Gemini，流式与非流式）发给客户端之前，把其中的模型名换成客户端请求的名字或模型映射后的名字；使用日志仍记上游返回的名字 |
-| 50 | 首页样式、默认界面语言与关闭中文 | 与本文档同一提交 | 默认经典首页、跟随浏览器语言、中文开启 | 选项 `interface.home_page_style`、`interface.default_language`、`interface.chinese_disabled`；环境变量 `DISABLE_CHINESE` | 系统设置 →「站点与品牌」→「界面」；`/api/status` 新增 4 个字段；新增「现代」内置首页，选「现代」时认证页、控制台和其他页面也换成同一风格；语言切换、个人设置与登录后的语言按站点规则选择 |
+| 50 | 首页样式、默认界面语言与关闭中文 | 与本文档同一提交 | 默认经典首页、跟随浏览器语言、中文开启 | 选项 `interface.home_page_style`、`interface.default_language`、`interface.chinese_disabled`；环境变量 `DISABLE_CHINESE` | 系统设置 →「站点与品牌」→「界面」；`/api/status` 新增 4 个字段；新增「现代」「牛皮」两种内置首页，选它们时认证页、控制台和其他页面也换成同一风格；语言切换、个人设置与登录后的语言按站点规则选择 |
 | 51 | API 报错的错误类型名 | 与本文档同一提交 | 不设置即保持 `new_api_error` | 选项 `api_error.type_name` | 系统设置 →「站点与品牌」→「API 报错」；网关自己生成、返回给 API 调用方的报错里，`type` 从 `new_api_error` 换成设置的名字 |
 | 52 | 关闭首页或跳转到链接 | 与本文档同一提交 | 显示首页 | 选项 `interface.home_page_disabled`、`interface.home_page_link` | 系统设置 →「站点与品牌」→「界面」→「首页」：显示首页、打开登录页或跳转到链接；`/api/status` 新增 2 个字段 |
 | 53 | 渠道「拒收图片 / 视频」与「记录图片 / 视频请求」开关 | 与本文档同一提交 | 三个开关都关闭 | `channel_extend.reject_image_input` / `reject_video_input` / `log_media_input`（新列） | Chat Completions、Responses（HTTP 与 WebSocket）、Claude Messages 请求的渠道选择（随机、令牌指定、会话亲和、重试）；WebSocket 锁定渠道的每一轮；服务器日志每次选中渠道多一行 INFO |
@@ -3384,7 +3384,7 @@ Jev 是 TypeSafe 的决策模型（System One），不生成文字：给它一�
 ### 行为
 
 - 系统设置 →「站点与品牌」→「界面」（`/system-settings/site/interface`）：
-  - 「首页样式」`interface.home_page_style`：`classic`（经典，默认，即上游首页）或 `modern`（现代）。「系统信息」里填了首页内容时，仍以首页内容为准。
+  - 「首页样式」`interface.home_page_style`：`classic`（经典，默认，即上游首页）、`modern`（现代）或 `kraft`（牛皮，2026-12-24 新增）。「系统信息」里填了首页内容时，仍以首页内容为准。
   - 「默认界面语言」`interface.default_language`：空（跟随浏览器语言，默认）或 `en`、`zhCN`、`zhTW`、`fr`、`ru`、`ja`、`vi` 之一。用的是前端的语言代码，和用户设置里保存的一致。
   - 「关闭中文」`interface.chinese_disabled`：去掉简体中文和繁体中文。打开时若默认语言是中文，表单把它改回「跟随浏览器语言」。
 - 环境变量 `DISABLE_CHINESE=true` 强制关闭中文，设置页的开关显示为已关闭且不可操作（`.env.example`、`docker-compose.yml` 有说明）。
@@ -3431,6 +3431,13 @@ Jev 是 TypeSafe 的决策模型（System One），不生成文字：给它一�
   - 首页和认证页原本就是这套样式，没有变化。经典样式的站点完全不受影响。
   - 设置页「首页样式」的说明改为也提到控制台和其他页面。
 
+- 「牛皮」样式（2026-12-24）：配色、圆角、阴影和 Outfit 字体取自 tweakcn 主题「Claude +」（`tweakcn.com/r/themes/cmdght103000n04lh3e2ae93r`），首页把一次请求画成一个包裹：
+  - 首屏：左边标题和按钮，右边是一直铺到窗口边缘的牛皮纸板，上面贴一张运单（发件方是你的应用，经由本站，收件方是模型）。点下面的模型按键，运单的收件方、条形码和邮戳跟着换。
+  - 往下依次是：模型系列（一版带齿孔的邮票）、平台能力（装箱单）、快速开始（配送路线加示例请求）、常见问题、封好的纸箱（胶带加标签）。文案、模型列表与「现代」首页共用。
+  - 认证页：左侧是牛皮纸板和运单（装饰，对读屏隐藏），右侧表单不带卡片。
+  - 其他页面：暖米白底、陶土橙主色、1rem 圆角，去掉光晕、毛玻璃和渐变。用户选了别的颜色预设时，与「现代」一样以用户的选择为准。
+  - 与源主题不同的地方：浅色主色调深一级（原色配白字只有 3.9:1，原色留作装饰色）；浅色次要文字调深一级；浅色危险色改为红色（原来是近黑色）；深色的次要底色和侧栏边框改为跟随深色配色；图表 2–5 号色加深或提亮。
+
 ### 实现
 
 - 后端：
@@ -3466,6 +3473,12 @@ Jev 是 TypeSafe 的决策模型（System One），不生成文字：给它一�
   - 标题拆成两个 key（`Every major open model,`、`behind one API.`），「首页样式」的说明换成新 key，七个语言文件同步，用脚本写入后跑了 `sync-i18n.mjs`。
   - 七个语言文件各新增 56 个 key，用脚本写入后再跑 `sync-i18n.mjs`。`sync-i18n.mjs` 顺带把 `360` / `1000` / `10000` 三个数字键移到了最前面。`footer.newapi` 的转义保持不变。重做时又加了首屏四段说明的 6 个 key。
 - 没有表结构变化：三个选项存在已有的 `options` 表里。
+- 「牛皮」样式：
+  - `lib/site-style.ts` 是站点样式的清单（`SITE_STYLES`、`resolveSiteStyle`），根组件、首页、认证页、设置页都从这里取值；后端对应 `system_setting.HomePageStyles`。再加样式时改这两处。
+  - 首页在 `features/home/components/kraft/*`，运单是 `components/kraft-waybill.tsx`（首页和认证页共用），认证页面板是 `features/auth/components/kraft-auth-panel.tsx`。
+  - 样式在 `src/styles/kraft.css`：同一套配色同时用于 `.kraft-theme`（首页、认证页）和 `body[data-site-style='kraft']`（其他页面），层叠规则同 `modern.css`。
+  - 示例请求和本站地址抽到 `features/home/lib/example-request.ts`，「现代」首页也改用它。
+  - 新增依赖 `@fontsource-variable/outfit`（OFL-1.1）。
 
 ### 已知限制
 

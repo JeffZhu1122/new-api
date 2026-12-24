@@ -1,0 +1,541 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
+/* ============================================================================
+ * Kraft style: the "kraft" value of interface.home_page_style.
+ * Imported once from index.css AFTER brand.css and modern.css.
+ *
+ * Colours, radius, shadows and the Outfit face come from the tweakcn theme
+ * "Claude +" (tweakcn.com/r/themes/cmdght103000n04lh3e2ae93r): warm
+ * off-white, clay and soft brown greys. The home page and the auth panel add
+ * one material, kraft board, with shipping labels, stamps and tape on it.
+ *
+ * Where the source theme does not work in this app it is adjusted:
+ *  - light --primary is a darker step of the same clay (the source's gives
+ *    white text 3.9:1); the source clay stays as --kraft-clay for decoration
+ *  - light --muted-foreground is a step darker, for 4.5:1 on --muted
+ *  - light --destructive is red (the source's near-black hides errors)
+ *  - dark --secondary, --sidebar-primary and --sidebar-border follow the dark
+ *    palette (the source keeps light or colourless values there)
+ *  - --chart-2..5 are strong enough to read as lines on the background
+ *
+ *  .kraft-theme                      root of the kraft home page, and of
+ *                                    AuthLayout when the style is on
+ *  body[data-site-style='kraft']     every other page, dialogs and popups; set
+ *                                    by ThemeCustomizationProvider while the
+ *                                    user keeps the default color preset
+ *
+ * Cascade as in modern.css: the palettes carry html (0,2,2) to beat B4's dark
+ * body in their own mode only; --radius and the fonts sit in :where() so the
+ * user's Radius and Font choices (0,1,0) still win. brand.css resolves its
+ * var()-derived tokens on body, so they are declared again here.
+ * ========================================================================== */
+
+:where(body[data-site-style='kraft']) {
+  --radius: 1rem;
+  --font-ui-sans:
+    'Outfit Variable', 'Outfit', -apple-system, BlinkMacSystemFont,
+    'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC',
+    sans-serif;
+  --font-display: var(--font-ui-sans);
+}
+
+/* ── Light ────────────────────────────────────────────────────────────── */
+html:not(.dark) body[data-site-style='kraft'],
+html:not(.dark) .kraft-theme {
+  --background: oklch(0.9818 0.0054 95.0986);
+  --foreground: oklch(0.3438 0.0269 95.7226);
+  --card: oklch(0.9665 0.0067 97.3521);
+  --card-foreground: oklch(0.1908 0.002 106.5859);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.2671 0.0196 98.939);
+  --primary: oklch(0.555 0.1375 39.0427);
+  --primary-foreground: oklch(1 0 0);
+  --primary-hover: oklch(0.5 0.13 39.0427);
+  --secondary: oklch(0.9245 0.0138 92.9892);
+  --secondary-foreground: oklch(0.4334 0.0177 98.6048);
+  --muted: oklch(0.9341 0.0153 90.239);
+  --muted-foreground: oklch(0.515 0.0078 97.4503);
+  --accent: oklch(0.9245 0.0138 92.9892);
+  --accent-foreground: oklch(0.2671 0.0196 98.939);
+  --destructive: oklch(0.53 0.19 27);
+  --destructive-foreground: oklch(1 0 0);
+  --success: oklch(0.5 0.11 155);
+  --success-foreground: oklch(1 0 0);
+  --warning: oklch(0.53 0.115 65);
+  --warning-foreground: oklch(1 0 0);
+  --info: oklch(0.5 0.1 240);
+  --info-foreground: oklch(1 0 0);
+  --neutral: oklch(0.7 0.012 97);
+  --neutral-foreground: oklch(0.2671 0.0196 98.939);
+  --border: oklch(0.8847 0.0069 97.3627);
+  --input: oklch(0.7621 0.0156 98.3528);
+  --ring: oklch(0.6171 0.1375 39.0427);
+  --chart-1: oklch(0.5583 0.1276 42.9956);
+  --chart-2: oklch(0.58 0.1581 290.4107);
+  --chart-3: oklch(0.62 0.1 80);
+  --chart-4: oklch(0.52 0.09 200);
+  --chart-5: oklch(0.45 0.05 60);
+  --overview-accent-1: var(--chart-1);
+  --overview-accent-2: var(--chart-2);
+  --overview-accent-3: var(--chart-3);
+  --sidebar: oklch(0.9663 0.008 98.8792);
+  --sidebar-foreground: oklch(0.359 0.0051 106.6524);
+  --sidebar-primary: oklch(0.555 0.1375 39.0427);
+  --sidebar-primary-foreground: oklch(0.9881 0 0);
+  --sidebar-accent: oklch(0.9245 0.0138 92.9892);
+  --sidebar-accent-foreground: oklch(0.325 0 0);
+  --sidebar-border: oklch(0.9 0.008 97);
+  --sidebar-ring: oklch(0.6171 0.1375 39.0427);
+  --skeleton-base: oklch(0.9341 0.0153 90.239);
+  --skeleton-highlight: oklch(0.9665 0.0067 97.3521);
+
+  --kraft-clay: oklch(0.6171 0.1375 39.0427);
+  --kraft-ink: oklch(0.2671 0.0196 98.939);
+  --kraft-muted: var(--muted-foreground);
+  --kraft-panel: oklch(0.9663 0.008 98.8792);
+  --kraft-sheet: oklch(1 0 0);
+  --kraft-line: oklch(0.8847 0.0069 97.3627);
+  --kraft-line-strong: oklch(0.7621 0.0156 98.3528);
+  --kraft-board: oklch(0.8 0.055 72);
+  --kraft-board-ink: oklch(0.2671 0.0196 98.939);
+  --kraft-stamp: oklch(1 0 0); /* the perforated margin */
+  --kraft-tape: oklch(0.87 0.045 78 / 0.85);
+  --kraft-fibre: 0.32;
+}
+
+/* ── Dark ─────────────────────────────────────────────────────────────── */
+html.dark body[data-site-style='kraft'],
+body[data-site-style='kraft'] .dark,
+html.dark .kraft-theme {
+  --background: oklch(0.2679 0.0036 106.6427);
+  --foreground: oklch(0.9576 0.0027 106.4494);
+  --card: oklch(0.2928 0.0018 106.5092);
+  --card-foreground: oklch(0.9818 0.0054 95.0986);
+  --popover: oklch(0.3085 0.0035 106.6039);
+  --popover-foreground: oklch(0.9211 0.004 106.4781);
+  --primary: oklch(0.6724 0.1308 38.7559);
+  --primary-foreground: oklch(0.1908 0.002 106.5859);
+  --primary-hover: oklch(0.73 0.12 38.7559);
+  --secondary: oklch(0.35 0.006 100);
+  --secondary-foreground: oklch(0.9576 0.0027 106.4494);
+  --muted: oklch(0.2213 0.0038 106.707);
+  --muted-foreground: oklch(0.7713 0.0169 99.0657);
+  --accent: oklch(0.213 0.0078 95.4245);
+  --accent-foreground: oklch(0.9663 0.008 98.8792);
+  --destructive: oklch(0.7 0.18 25.3313);
+  --destructive-foreground: oklch(0.1908 0.002 106.5859);
+  --success: oklch(0.75 0.13 155);
+  --success-foreground: oklch(0.1908 0.002 106.5859);
+  --warning: oklch(0.8 0.13 75);
+  --warning-foreground: oklch(0.1908 0.002 106.5859);
+  --info: oklch(0.75 0.1 235);
+  --info-foreground: oklch(0.1908 0.002 106.5859);
+  --neutral: oklch(0.7 0.012 97);
+  --neutral-foreground: oklch(0.1908 0.002 106.5859);
+  --border: oklch(0.3618 0.0101 106.8928);
+  --input: oklch(0.4336 0.0113 100.2195);
+  --ring: oklch(0.6724 0.1308 38.7559);
+  --chart-1: oklch(0.6724 0.1308 38.7559);
+  --chart-2: oklch(0.6898 0.1581 290.4107);
+  --chart-3: oklch(0.8 0.1 85);
+  --chart-4: oklch(0.72 0.09 200);
+  --chart-5: oklch(0.72 0.05 70);
+  --overview-accent-1: var(--chart-1);
+  --overview-accent-2: var(--chart-2);
+  --overview-accent-3: var(--chart-3);
+  --sidebar: oklch(0.2357 0.0024 67.7077);
+  --sidebar-foreground: oklch(0.8074 0.0142 93.0137);
+  --sidebar-primary: oklch(0.6724 0.1308 38.7559);
+  --sidebar-primary-foreground: oklch(0.1908 0.002 106.5859);
+  --sidebar-accent: oklch(0.168 0.002 106.6177);
+  --sidebar-accent-foreground: oklch(0.9211 0.004 106.4781);
+  --sidebar-border: oklch(0.33 0.008 100);
+  --sidebar-ring: oklch(0.6724 0.1308 38.7559);
+  --skeleton-base: oklch(0.32 0.004 100);
+  --skeleton-highlight: oklch(0.38 0.006 100);
+
+  --kraft-clay: oklch(0.6724 0.1308 38.7559);
+  --kraft-ink: oklch(0.9818 0.0054 95.0986);
+  --kraft-muted: var(--muted-foreground);
+  --kraft-panel: oklch(0.2357 0.0024 67.7077);
+  --kraft-sheet: oklch(0.2928 0.0018 106.5092);
+  --kraft-line: oklch(0.3618 0.0101 106.8928);
+  --kraft-line-strong: oklch(0.4336 0.0113 100.2195);
+  --kraft-board: oklch(0.4 0.035 65);
+  --kraft-board-ink: oklch(0.9818 0.0054 95.0986);
+  --kraft-stamp: oklch(0.42 0.02 75);
+  --kraft-tape: oklch(0.47 0.035 70 / 0.85);
+  --kraft-fibre: 0.22;
+}
+
+/* ── Derived tokens: flat surfaces, a small neutral shadow, no glow ───── */
+body[data-site-style='kraft'],
+body[data-site-style='kraft'] .dark,
+.kraft-theme {
+  --fx: 0;
+  --popover-solid: var(--popover);
+  --card-elevation:
+    0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --surface-sheen: transparent;
+  --glass-bg: var(--card);
+  --glass-bg-strong: var(--background);
+  --glass-bg-solid: var(--card);
+  --glass-border: transparent;
+  --glass-highlight: transparent;
+  --glass-shadow: 0 0 #0000;
+  --panel-shadow: transparent;
+  --glow-color: transparent;
+  --glow-cta: 0 0 #0000;
+  --glow-cta-hover: 0 0 #0000;
+  --mesh-1: transparent;
+  --mesh-2: transparent;
+  --mesh-3: transparent;
+  --mesh-dawn: transparent;
+  --ripple-color: transparent;
+  --console-canvas: none;
+  --panel-dawn-image: none;
+  --panel-rim: none;
+  --brand-a: var(--kraft-clay);
+  --brand-b: var(--kraft-clay);
+  --brand-c: var(--kraft-clay);
+  --cta-from: var(--primary);
+  --cta-to: var(--primary);
+  --cta-foreground: var(--primary-foreground);
+  --text-aurora-1: var(--primary);
+  --text-aurora-2: var(--primary);
+  --text-aurora-3: var(--primary);
+  --tick-from: var(--kraft-clay);
+  --hairline: color-mix(in oklch, var(--foreground) 10%, transparent);
+  --hairline-strong: color-mix(in oklch, var(--foreground) 18%, transparent);
+  --hairline-accent: var(--hairline);
+  --grid-line: color-mix(in oklch, var(--foreground) 5%, transparent);
+  --dot-color: color-mix(in oklch, var(--foreground) 12%, transparent);
+  --table-row: var(--background);
+  --table-header: var(--card);
+  --table-header-hover: var(--muted);
+  --table-disabled: color-mix(
+    in oklch,
+    var(--foreground) 4%,
+    var(--background)
+  );
+  --table-disabled-hover: color-mix(
+    in oklch,
+    var(--foreground) 6%,
+    var(--background)
+  );
+  --table-disabled-border: color-mix(
+    in oklch,
+    var(--foreground) 18%,
+    var(--background)
+  );
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+ * Home page and auth panel. In @layer components so utilities still win.
+ * ════════════════════════════════════════════════════════════════════════ */
+@layer components {
+  .kraft-theme {
+    background-color: var(--background);
+    color: var(--foreground);
+  }
+
+  .kraft-display {
+    font-family:
+      'Outfit Variable', 'Outfit', -apple-system, BlinkMacSystemFont,
+      'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC',
+      sans-serif;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    color: var(--kraft-ink);
+  }
+
+  /* ── Kraft board: brown stock with paper fibres ── */
+  .kraft-board {
+    position: relative;
+    isolation: isolate;
+    background-color: var(--kraft-board);
+    color: var(--kraft-board-ink);
+  }
+  .kraft-board::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.24 0 0 0 0 0.15 0 0 0 0 0.07 0 0 0 1.1 -0.38'/%3E%3C/filter%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.06 0.22' numOctaves='2' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.24 0 0 0 0 0.15 0 0 0 0 0.07 0 0 0 7 -4.7'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23g)'/%3E%3Crect width='400' height='400' filter='url(%23f)' opacity='0.55'/%3E%3C/svg%3E");
+    background-size: 400px 400px;
+    opacity: var(--kraft-fibre);
+  }
+  /* Tape along the seam of the closed box. */
+  .kraft-taped::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    top: 50%;
+    z-index: -1;
+    height: 5rem;
+    translate: 0 -50%;
+    background-color: var(--kraft-tape);
+  }
+
+  /* ── Waybill: a paper label with a tear-off stub ── */
+  .kraft-label {
+    color: var(--foreground);
+    filter: drop-shadow(0 1px 1px rgb(60 35 10 / 0.18))
+      drop-shadow(0 10px 18px rgb(60 35 10 / 0.16));
+  }
+  .kraft-label-body,
+  .kraft-label-stub {
+    --notch: 9px;
+    background-color: var(--kraft-sheet);
+    mask-composite: intersect;
+  }
+  .kraft-label-body {
+    border-radius: 14px 14px 0 0;
+    mask-image:
+      radial-gradient(circle var(--notch) at 0 100%, #0000 97%, #000),
+      radial-gradient(circle var(--notch) at 100% 100%, #0000 97%, #000);
+  }
+  .kraft-label-stub {
+    margin-top: -1px; /* no hairline of board between the two parts */
+    border-radius: 0 0 14px 14px;
+    background-image: repeating-linear-gradient(
+      90deg,
+      var(--kraft-line-strong) 0 6px,
+      transparent 6px 12px
+    );
+    background-repeat: no-repeat;
+    background-position: center top;
+    background-size: calc(100% - 2.5rem) 1px;
+    mask-image:
+      radial-gradient(circle var(--notch) at 0 0, #0000 97%, #000),
+      radial-gradient(circle var(--notch) at 100% 0, #0000 97%, #000);
+  }
+  .kraft-postmark {
+    rotate: -8deg;
+  }
+
+  /* Recipient keys under the waybill. */
+  .kraft-recipient[aria-pressed='true'] {
+    box-shadow:
+      0 0 0 2px var(--kraft-board),
+      0 0 0 4px var(--kraft-board-ink);
+  }
+  .kraft-recipient:focus-visible {
+    outline: 3px solid var(--kraft-board-ink);
+    outline-offset: 5px;
+  }
+
+  /* ── Stamps: perforated on all four sides ──
+   * The mask keeps the inner rectangle and punches half circles along the
+   * edges; `round` fits a whole number of teeth to any size. */
+  .kraft-stamp-shadow {
+    filter: drop-shadow(0 1px 1.5px rgb(60 35 10 / 0.22));
+  }
+  .kraft-stamp {
+    --tooth: 14px;
+    padding: 9px;
+    background-color: var(--kraft-stamp);
+    mask-image:
+      linear-gradient(#000 0 0),
+      radial-gradient(circle at center, #0000 3.9px, #000 4.3px);
+    mask-size:
+      calc(100% - var(--tooth)) calc(100% - var(--tooth)),
+      var(--tooth) var(--tooth);
+    mask-position:
+      center,
+      calc(var(--tooth) / -2) calc(var(--tooth) / -2);
+    mask-repeat: no-repeat, round;
+  }
+  .kraft-stamp-face {
+    min-height: 11rem;
+    background-color: var(--kraft-panel);
+    outline-offset: -3px;
+  }
+  .kraft-stamp:focus-visible {
+    outline: none;
+  }
+  .kraft-stamp:focus-visible .kraft-stamp-face {
+    outline: 3px solid var(--ring);
+  }
+
+  /* ── Delivery route: a line from each stop to the next ── */
+  .kraft-stop:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: calc(1.125rem - 1px);
+    top: 2.25rem;
+    bottom: 0;
+    width: 2px;
+    background-color: var(--kraft-line-strong);
+  }
+
+  .kraft-footer [data-slot='footer-glow'],
+  .kraft-footer > .brand-rule {
+    display: none;
+  }
+
+  /* ════════ Motion (everything gated) ════════ */
+  @media (prefers-reduced-motion: no-preference) {
+    .kraft-settle {
+      animation: kraft-settle 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .kraft-postmark {
+      animation: kraft-postmark 0.32s cubic-bezier(0.3, 0, 0.2, 1) both;
+    }
+  }
+}
+
+@keyframes kraft-settle {
+  from {
+    opacity: 0;
+    transform: translateY(-20px) rotate(-3deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes kraft-postmark {
+  from {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+ * Shared components in this style, on every page.
+ * ════════════════════════════════════════════════════════════════════════ */
+@layer components {
+  :is(body[data-site-style='kraft'], .kraft-theme)
+    [data-slot='button'][data-variant='default'] {
+    background-image: none;
+    --tw-inset-shadow: 0 0 #0000;
+    --tw-shadow: var(--card-elevation);
+  }
+  :is(body[data-site-style='kraft'], .kraft-theme) .brand-cta {
+    background-image: none;
+  }
+
+  body[data-site-style='kraft'] [data-slot='card'] {
+    background-image: none;
+    --tw-inset-shadow: 0 0 #0000;
+  }
+
+  /* Sidebar: the active item is a flat fill in heavier type. */
+  body[data-site-style='kraft']
+    :is(
+      [data-slot='sidebar-menu-button'],
+      [data-slot='sidebar-menu-sub-button']
+    )[data-active]:not([data-active='false']) {
+    background-image: none;
+    box-shadow: none;
+    font-weight: 600;
+  }
+  body[data-site-style='kraft'] [data-slot='sidebar-group-label'] {
+    font-family: inherit;
+  }
+
+  body[data-site-style='kraft']
+    :is(
+      [data-slot='dialog-content'],
+      [data-slot='alert-dialog-content'],
+      [data-slot='sheet-content']
+    ) {
+    background-image: none;
+  }
+
+  body[data-site-style='kraft']
+    :is(
+      [data-slot='popover-content'],
+      [data-slot='dropdown-menu-content'],
+      [data-slot='dropdown-menu-sub-content'],
+      [data-slot='select-content']
+    ):not(.dark) {
+    --popover: var(--popover-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Unlayered: these beat a utility on the same element or a brand.css rule
+ * that sits outside the layers. */
+
+/* The header's sign-in button: rounded like the others, not a pill. */
+:is(body[data-site-style='kraft'], .kraft-theme) .brand-cta {
+  border-radius: 10px;
+}
+
+/* No aurora tick beside the active item. */
+body[data-site-style='kraft'] [data-slot='sidebar-menu-item']::before {
+  content: none;
+}
+
+@media (min-width: 768px) {
+  body[data-site-style='kraft']
+    [data-slot='sidebar'][data-variant='inset']
+    ~ [data-slot='sidebar-inset'] {
+    box-shadow:
+      0 0 0 1px var(--hairline),
+      var(--card-elevation);
+  }
+}
+
+body[data-site-style='kraft']
+  :is(
+    [data-slot='dialog-overlay'],
+    [data-slot='alert-dialog-overlay'],
+    [data-slot='sheet-overlay']
+  ) {
+  background-color: rgb(45 32 18 / 0.32);
+}
+html.dark
+  body[data-site-style='kraft']
+  :is(
+    [data-slot='dialog-overlay'],
+    [data-slot='alert-dialog-overlay'],
+    [data-slot='sheet-overlay']
+  ) {
+  background-color: rgb(0 0 0 / 0.6);
+}
+
+/* Card hover: the lift index.css gives, with a neutral shadow instead of the
+ * aurora glow (as specific as brand.css's rules, later). */
+@media (prefers-reduced-motion: no-preference) and (min-width: 641px) {
+  :root
+    body[data-site-style='kraft']
+    [data-slot='card']:not([data-card-hover='false']):hover,
+  :root
+    body[data-site-style='kraft']
+    [data-brand-page='pricing']
+    [data-slot='card']:not([data-card-hover='false']):hover {
+    box-shadow:
+      var(--tw-inset-shadow, 0 0 #0000),
+      var(--tw-inset-ring-shadow, 0 0 #0000),
+      var(--tw-ring-offset-shadow, 0 0 #0000),
+      var(--tw-ring-shadow, 0 0 #0000),
+      0 1px 3px 0 rgb(0 0 0 / 0.1),
+      0 8px 10px -4px rgb(0 0 0 / 0.1);
+  }
+}

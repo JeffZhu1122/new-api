@@ -25,9 +25,11 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useStatus } from '@/hooks/use-status'
 import { useSystemConfig } from '@/hooks/use-system-config'
 import { getHomePageLink } from '@/lib/home-page-link'
+import { resolveSiteStyle } from '@/lib/site-style'
 import { cn } from '@/lib/utils'
 
 import { AuthBrandPanel } from './components/auth-brand-panel'
+import { KraftAuthPanel } from './components/kraft-auth-panel'
 import { ModernAuthPanel } from './components/modern-auth-panel'
 
 type AuthLayoutProps = {
@@ -38,14 +40,18 @@ export function AuthLayout({ children }: AuthLayoutProps) {
   const { t } = useTranslation()
   const { systemName, logo, loading } = useSystemConfig()
   const { status } = useStatus()
-  // The modern home page style restyles the auth screens too: white paper,
-  // the form without a card and the home page's near-black card as the brand
-  // panel (src/styles/modern.css).
-  const modern = status?.home_page_style === 'modern'
+  // The modern and kraft home page styles restyle the auth screens too: the
+  // form sits on the page without a card, beside the home page's near-black
+  // card (src/styles/modern.css) or kraft board (src/styles/kraft.css).
+  const siteStyle = resolveSiteStyle(status?.home_page_style)
+  const classic = siteStyle === 'classic'
+  const modern = siteStyle === 'modern'
+  const kraft = siteStyle === 'kraft'
   const brandClassName = cn(
     'absolute start-4 top-4 z-20 flex items-center gap-2.5 sm:start-8 sm:top-8',
-    // From lg it sits on the dark brand panel.
-    modern && 'lg:text-(--home-night-ink)'
+    // From lg it sits on the brand panel.
+    modern && 'lg:text-(--home-night-ink)',
+    kraft && 'lg:text-(--kraft-board-ink)'
   )
   const brand = (
     <>
@@ -108,15 +114,30 @@ export function AuthLayout({ children }: AuthLayoutProps) {
   // 80px (no seam in the margins around the panel), and its indigo peak sits
   // behind the card's top-right corner so the glass has colour to frost.
   // The 480px card keeps the original 416px text measure at sm:p-8. The
-  // modern style drops the backdrop and the glass: the form sits on paper.
+  // modern and kraft styles drop the backdrop and the glass: the form sits
+  // on the page.
+  let brandPanel = (
+    <AuthBrandPanel className='hidden lg:col-start-1 lg:row-start-1 lg:flex' />
+  )
+  if (modern) {
+    brandPanel = (
+      <ModernAuthPanel className='hidden lg:col-start-1 lg:row-start-1 lg:flex' />
+    )
+  } else if (kraft) {
+    brandPanel = (
+      <KraftAuthPanel className='hidden lg:col-start-1 lg:row-start-1 lg:flex' />
+    )
+  }
+
   return (
     <div
       className={cn(
         'relative isolate grid min-h-svh lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]',
-        modern && 'modern-theme text-foreground'
+        modern && 'modern-theme text-foreground',
+        kraft && 'kraft-theme text-foreground'
       )}
     >
-      {!modern && (
+      {classic && (
         <BrandBackdrop
           variant='auth'
           className='lg:start-1/2 lg:[mask-image:linear-gradient(to_right,transparent,#000_80px)] lg:[--mesh-p1:82%_26%] lg:[--mesh-s1:46%_44%] lg:[&>.brand-mesh]:opacity-100'
@@ -128,17 +149,13 @@ export function AuthLayout({ children }: AuthLayoutProps) {
           data-slot='auth-card'
           className={cn(
             'relative flex w-full max-w-[480px] flex-col justify-center space-y-2 p-4 py-6 sm:p-8 [:where(&_p)]:text-pretty',
-            !modern && 'brand-glass brand-hairline rounded-3xl'
+            classic && 'brand-glass brand-hairline rounded-3xl'
           )}
         >
           {children}
         </div>
       </div>
-      {modern ? (
-        <ModernAuthPanel className='hidden lg:col-start-1 lg:row-start-1 lg:flex' />
-      ) : (
-        <AuthBrandPanel className='hidden lg:col-start-1 lg:row-start-1 lg:flex' />
-      )}
+      {brandPanel}
     </div>
   )
 }
