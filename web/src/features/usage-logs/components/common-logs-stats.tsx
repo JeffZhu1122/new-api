@@ -89,10 +89,11 @@ export function CommonLogsStats() {
   }
 
   // Quota of the selected time range: one logs-table query per filter change.
-  const { data: stats, isLoading } = useQuery({
+  // Summing a long range can take minutes, so the previous range's figure is
+  // not kept meanwhile: it would read as the total of the new one.
+  const usageQuery = useQuery({
     queryKey: ['usage-logs-stats', isAdmin, searchParams],
     queryFn: () => fetchStats(false),
-    placeholderData: (previousData) => previousData,
   })
 
   // RPM / TPM of the last settled minute, refreshed without touching the logs table.
@@ -110,7 +111,12 @@ export function CommonLogsStats() {
   const rateValue = (value: number | undefined) =>
     rateAvailable ? formatNumber(value ?? 0, locale) : '-'
 
-  const usage = sensitiveVisible ? formatLogQuota(stats?.quota || 0) : '••••'
+  let usage = '••••'
+  if (sensitiveVisible) {
+    if (usageQuery.data) usage = formatLogQuota(usageQuery.data.quota || 0)
+    else usage = usageQuery.isError ? '-' : t('Loading...')
+  }
+  const isFirstLoad = usageQuery.isLoading && rateQuery.isLoading
   const rateNote = (
     <>
       {rate?.rate_source === 'memory' && (
@@ -129,7 +135,7 @@ export function CommonLogsStats() {
   )
 
   if (!compact) {
-    if (isLoading) {
+    if (isFirstLoad) {
       return (
         <div className='flex items-center gap-2'>
           <Skeleton className='h-7 w-[150px] rounded-md' />
@@ -177,7 +183,7 @@ export function CommonLogsStats() {
     )
   }
 
-  if (isLoading) return <Skeleton className='h-5 w-72' />
+  if (isFirstLoad) return <Skeleton className='h-5 w-72' />
 
   const tpm = rateValue(rate?.tpm)
   return (

@@ -24,7 +24,7 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router'
-import { cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
 
@@ -46,7 +46,8 @@ afterEach(() => {
 
 function renderStats(
   rate: Partial<LogStatistics>,
-  layout: PageLayout = 'compact'
+  layout: PageLayout = 'compact',
+  loadQuota: (url: string) => number | Promise<number> = () => 1000
 ) {
   const get = vi.spyOn(api, 'get').mockImplementation(async (url) => {
     const rateOnly = String(url).includes('rate_only=true')
@@ -55,7 +56,12 @@ function renderStats(
         success: true,
         data: rateOnly
           ? { quota: 0, rpm: 0, tpm: 0, ...rate }
-          : { quota: 1000, rpm: 0, tpm: 0, rate_source: 'redis' },
+          : {
+              quota: await loadQuota(String(url)),
+              rpm: 0,
+              tpm: 0,
+              rate_source: 'redis',
+            },
       },
     }
   })
@@ -88,7 +94,15 @@ function renderStats(
       </QueryClientProvider>
     </PageLayoutProvider>
   )
-  return get
+  const selectRange = (startTime: number, endTime: number) =>
+    act(() =>
+      router.navigate({
+        to: '/usage-logs/$section',
+        params: { section: 'common' },
+        search: { startTime, endTime },
+      })
+    )
+  return { get, selectRange }
 }
 
 function badgeValue(label: string) {
@@ -103,7 +117,7 @@ async function openTokenSplit() {
 }
 
 it('shows the live token split from a rate-only poll with the same filters', async () => {
-  const get = renderStats({
+  const { get } = renderStats({
     rpm: 12,
     tpm: 1500,
     tpm_input: 1000,
@@ -185,3 +199,54 @@ it('shows the token split beside the other figures in the classic layout', async
     screen.getByText('Counted on this server instance only.')
   ).toBeInTheDocument()
 })
+
+const december = { startTime: 1_796_054_400_000, endTime: 1_798_214_299_000 }
+
+it.each(['compact', 'classic'] as const)(
+  'shows the usage as loading until the newly selected range is summed in the %s layout',
+  async (layout) => {
+    let finishMonth = (_quota: number) => {}
+    const month = new Promise<number>((resolve) => {
+      finishMonth = resolve
+    })
+    const { selectRange } = renderStats(
+      { rpm: 12, tpm: 1500, rate_source: 'redis' },
+      layout,
+      (url) => (url.includes('start_timestamp=1796054400') ? month : 500_000)
+    )
+    await screen.findByText('Usage')
+    await vi.waitFor(() => expect(badgeValue('Usage')).toHaveTextContent('$1'))
+
+    await selectRange(december.startTime, december.endTime)
+
+    expect(badgeValue('Usage')).toHaveTextContent('Loading...')
+    expect(badgeValue('Usage')).not.toHaveTextContent('$')
+    expect(badgeValue('RPM')).toHaveTextContent('12')
+
+    await act(async () => finishMonth(25_000_000))
+    await vi.waitFor(() => expect(badgeValue('Usage')).toHaveTextContent('$50'))
+  }
+)
+
+it.each(['compact', 'classic'] as const)(
+  'shows a dash instead of an amount when the usage cannot be summed in the %s layout',
+  async (layout) => {
+    const { selectRange } = renderStats(
+      { rpm: 12, tpm: 1500, rate_source: 'redis' },
+      layout,
+      (url) => {
+        if (!url.includes('start_timestamp=1796054400')) return 500_000
+        throw new Error('timeout')
+      }
+    )
+    await screen.findByText('Usage')
+    await vi.waitFor(() => expect(badgeValue('Usage')).toHaveTextContent('$1'))
+
+    await selectRange(december.startTime, december.endTime)
+
+    await vi.waitFor(() =>
+      expect(badgeValue('Usage')).toHaveTextContent(/^Usage-$/)
+    )
+    expect(badgeValue('RPM')).toHaveTextContent('12')
+  }
+)

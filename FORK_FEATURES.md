@@ -862,6 +862,7 @@ token 统计的字段为 `requests`、`input`、`cache_read`、`cache_write`、`
 - 共享组件 `web/src/components/live-rpm.tsx`：`useLiveRpmTotals` 按当前页 ID 每 10 秒轮询（页面不可见时暂停，失败时显示"-"而不是旧数字）；`LiveRpmCell` 点开为懒加载的明细弹层，每行显示 RPM 与 TPM；`LiveTpmCell` 显示 TPM，点开为四项细分。`QuotaDetailsPopover` 兼容扩展了可选的 `onOpenChange`。
 - 渠道列表与卡片视图、用户列表：新增 RPM、TPM 两列；标签聚合行显示其下渠道之和；隐藏敏感信息时明细只隐藏用户名。
 - 使用日志页统计条：额度、RPM、TPM、输入 TPM、缓存读取 TPM、缓存写入 TPM、输出 TPM。RPM / TPM 用 `rate_only` 请求单独每 10 秒刷新，不重复执行额度 SQL；`memory` 时标注"仅统计当前服务实例"，不可用时显示"-"。
+- 额度按所选时间段汇总 logs 表，范围长、日志多时可能要几分钟。换了时间段或其他筛选后，算完之前显示"加载中..."，查询失败显示"-"，不沿用上一次查询的数字，也不显示 $0；RPM / TPM 不受影响。两套页面布局相同。
 - 7 种语言新增 14 条文案。
 
 ### 兼容性
@@ -870,7 +871,7 @@ token 统计的字段为 `requests`、`input`、`cache_read`、`cache_write`、`
 
 ### 测试
 
-`service/rpm_stats_test.go`：经 `BeginAttempt` 的重试计数口径；miniredis 下两个实例写同一个 Redis 后相加（分发次数与结算 token），窗口只含已结算的完整一分钟，所有键都带过期；关闭时返回 `disabled`；配置专用 Redis 后统计键只落在专用 Redis、主 Redis 不增加任何键，连接串错误时退回内存而不是主 Redis；四种用量格式的输入去缓存规则（OpenAI、重叠封底、Claude、Claude 拆分写入、旧版 Claude 转换）与实时语音；使用日志页 14 种筛选组合在内存与 Redis 两种模式下结果相同，非法模式返回错误。前端 `components/__tests__/live-rpm.test.tsx`（明细行 RPM 与 TPM、标签行 TPM 求和与细分弹层、缺数据显示"-"等）与 `features/usage-logs/components/__tests__/live-rate-stats.test.tsx`（细分徽标、`rate_only` 轮询带同样的筛选、不可用显示"-"、仅本实例提示）。
+`service/rpm_stats_test.go`：经 `BeginAttempt` 的重试计数口径；miniredis 下两个实例写同一个 Redis 后相加（分发次数与结算 token），窗口只含已结算的完整一分钟，所有键都带过期；关闭时返回 `disabled`；配置专用 Redis 后统计键只落在专用 Redis、主 Redis 不增加任何键，连接串错误时退回内存而不是主 Redis；四种用量格式的输入去缓存规则（OpenAI、重叠封底、Claude、Claude 拆分写入、旧版 Claude 转换）与实时语音；使用日志页 14 种筛选组合在内存与 Redis 两种模式下结果相同，非法模式返回错误。前端 `components/__tests__/live-rpm.test.tsx`（明细行 RPM 与 TPM、标签行 TPM 求和与细分弹层、缺数据显示"-"等）与 `features/usage-logs/components/__tests__/live-rate-stats.test.tsx`（细分徽标、`rate_only` 轮询带同样的筛选、不可用显示"-"、仅本实例提示；两套布局下换时间段后额度先显示"加载中..."再显示新数字、查询失败显示"-"）。
 
 本地端到端（专用 Redis）：主 Redis 与统计 Redis 分别是两个 miniredis，两个网关实例都配置 `RPM_STATS_REDIS_CONN_STRING`。上述 11 种日志页筛选组合全部与预期一致，主 Redis 上的 `rpmstat:*` 键数量不变，新键全部出现在统计 Redis。统计 Redis 停掉后重启网关：启动日志提示 ping 失败，转发正常，日志页额度照常、RPM / TPM 显示不可用；统计 Redis 恢复后无需重启即恢复。
 
