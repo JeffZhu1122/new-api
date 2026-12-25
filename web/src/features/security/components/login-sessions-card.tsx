@@ -35,6 +35,7 @@ import {
   EmptyTitle,
 } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
+import { usePageLayout } from '@/context/page-layout-provider'
 import {
   getLoginSessions,
   revokeLoginSession,
@@ -43,6 +44,7 @@ import {
 import { clearAuthenticatedClientState } from '@/lib/api'
 import { handleServerError } from '@/lib/handle-server-error'
 import { createServerError } from '@/lib/server-error-message'
+import { cn } from '@/lib/utils'
 import type { LoginSession } from '@/stores/auth-store'
 
 import { LoginSessionDialogs } from './login-session-dialogs'
@@ -52,6 +54,7 @@ const sessionQueryKey = ['profile', 'login-sessions'] as const
 
 export function LoginSessionsCard() {
   const { t } = useTranslation()
+  const compact = usePageLayout() === 'compact'
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [revokeTarget, setRevokeTarget] = useState<LoginSession | null>(null)
@@ -115,7 +118,7 @@ export function LoginSessionsCard() {
   let sessionsContent: ReactNode
   if (sessionsQuery.isLoading) {
     sessionsContent = (
-      <div className='flex flex-col gap-3 p-4 sm:p-5'>
+      <div className={cn('flex flex-col gap-3', compact && 'p-4 sm:p-5')}>
         <Skeleton className='h-14 w-full' />
         <Skeleton className='h-14 w-full' />
       </div>
@@ -175,9 +178,7 @@ export function LoginSessionsCard() {
         description={t(
           'Review and sign out devices currently using your account.'
         )}
-      >
-        {sessionsContent}
-        <div className='flex justify-end px-4 py-3 sm:px-5'>
+        actions={
           <Button
             type='button'
             variant='outline'
@@ -192,7 +193,9 @@ export function LoginSessionsCard() {
             />
             {t('Sign out other sessions')}
           </Button>
-        </div>
+        }
+      >
+        {sessionsContent}
       </AccountSection>
 
       <LoginSessionDialogs

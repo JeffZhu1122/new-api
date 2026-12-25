@@ -24,7 +24,10 @@ import { toast } from 'sonner'
 
 import { AccountRow } from '@/components/account-section'
 import { Button } from '@/components/ui/button'
+import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
+import { TitledCard } from '@/components/ui/titled-card'
+import { usePageLayout } from '@/context/page-layout-provider'
 import { handleServerError } from '@/lib/handle-server-error'
 import { createServerError } from '@/lib/server-error-message'
 
@@ -41,9 +44,13 @@ type SettingSwitchRowProps = {
   onUpdate: () => void
 }
 
-/** One on/off user setting that is saved on its own. */
+/**
+ * One on/off user setting that is saved on its own: a settings row in the
+ * compact layout, a card in the classic one.
+ */
 export function SettingSwitchRow(props: SettingSwitchRowProps) {
   const { t } = useTranslation()
+  const compact = usePageLayout() === 'compact'
   const [checked, setChecked] = useState(() =>
     Boolean(parseUserSettings(props.profile.setting)[props.setting])
   )
@@ -63,27 +70,50 @@ export function SettingSwitchRow(props: SettingSwitchRowProps) {
       handleServerError(error, t('Failed to update settings')),
   })
 
+  const control = (
+    <Switch
+      id={props.id}
+      checked={checked}
+      onCheckedChange={setChecked}
+      disabled={save.isPending}
+    />
+  )
+  const saveButton = (
+    <Button
+      type='button'
+      size={compact ? 'sm' : 'default'}
+      variant={compact ? 'outline' : 'default'}
+      onClick={() => save.mutate()}
+      disabled={save.isPending}
+    >
+      {save.isPending && <Loader2 className='size-4 animate-spin' />}
+      {save.isPending ? t('Saving...') : t('Save Settings')}
+    </Button>
+  )
+
+  if (!compact) {
+    return (
+      <TitledCard
+        title={props.title}
+        description={props.description}
+        disableHoverEffect
+      >
+        <div className='flex items-center justify-between gap-4'>
+          <Label htmlFor={props.id}>{props.title}</Label>
+          {control}
+        </div>
+        <div className='mt-4 flex justify-end'>{saveButton}</div>
+      </TitledCard>
+    )
+  }
+
   return (
     <AccountRow
       title={<label htmlFor={props.id}>{props.title}</label>}
       description={props.description}
     >
-      <Switch
-        id={props.id}
-        checked={checked}
-        onCheckedChange={setChecked}
-        disabled={save.isPending}
-      />
-      <Button
-        type='button'
-        size='sm'
-        variant='outline'
-        onClick={() => save.mutate()}
-        disabled={save.isPending}
-      >
-        {save.isPending && <Loader2 className='size-4 animate-spin' />}
-        {save.isPending ? t('Saving...') : t('Save Settings')}
-      </Button>
+      {control}
+      {saveButton}
     </AccountRow>
   )
 }

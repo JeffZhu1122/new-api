@@ -31,6 +31,7 @@ import {
   CommandList,
   CommandSeparator,
 } from '@/components/ui/command'
+import { usePageLayout } from '@/context/page-layout-provider'
 import { useSearch } from '@/context/search-provider'
 import { useTheme } from '@/context/theme-provider'
 import {
@@ -52,7 +53,9 @@ export function CommandMenu() {
   // Offer the same pages as the sidebar, so search never lists pages the
   // user's role or the sidebar settings hide.
   const { navGroups } = useSidebarView()
-  // Pages that share one sidebar entry are still found by their own name.
+  // Pages that share one entry of the compact sidebar are still found by their
+  // own name; the classic sidebar lists each of them.
+  const compact = usePageLayout() === 'compact'
   const walletTabs = useWalletTabs()
   const showsWallet = useIsSidebarModuleVisible('/wallet')
   const sections = [
@@ -60,7 +63,7 @@ export function CommandMenu() {
     { title: t('Settings'), tabs: useSettingsTabs() },
     { title: t('Request Logs'), tabs: useRequestLogTabs() },
     { title: t('Model Square'), tabs: useModelTabs() },
-  ].filter((section) => section.tabs.length > 1)
+  ].filter((section) => compact && section.tabs.length > 1)
 
   const runCommand = React.useCallback(
     (command: () => unknown) => {

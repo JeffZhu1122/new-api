@@ -26,15 +26,19 @@ import {
   FlaskConical,
   Images,
   Key,
+  LayoutDashboard,
   LayoutGrid,
+  ListTodo,
   MessageSquare,
   PlugZap,
   Radio,
   ServerCog,
   Settings,
+  ShieldCheck,
   SlidersHorizontal,
   Ticket,
   Trophy,
+  User,
   Users,
   Wallet,
   Workflow,
@@ -42,35 +46,129 @@ import {
 import { useTranslation } from 'react-i18next'
 
 import type {
+  NavGroup,
   NavItem,
   SidebarBadges,
   SidebarData,
 } from '@/components/layout/types'
+import { usePageLayout } from '@/context/page-layout-provider'
 import { useStatus } from '@/hooks/use-status'
 import { canReadAllAudit } from '@/lib/admin-permissions'
 import { parseHeaderNavModulesFromStatus } from '@/lib/nav-modules'
 import { ROLE } from '@/lib/roles'
 import { useAuthStore } from '@/stores/auth-store'
 
-/**
- * Root navigation groups for the application sidebar.
- *
- * These are shown when the URL does not match any nested sidebar view
- * registered in `layout/lib/sidebar-view-registry.ts`. An entry that stands
- * for several pages lists them in `configUrls`; the tabs on those pages are
- * defined in `use-section-tabs.ts`.
- */
-export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
+/** Entries both layouts have; only their grouping differs. */
+function useSharedItems() {
   const { t } = useTranslation()
   const { status } = useStatus()
-  const readsAllAudit = useAuthStore((state) =>
-    canReadAllAudit(state.auth.user)
-  )
+  return {
+    overviewItem: {
+      title: t('Overview'),
+      url: '/dashboard/overview',
+      icon: Activity,
+    },
+    playgroundItem: {
+      title: t('Playground'),
+      url: '/playground',
+      icon: FlaskConical,
+    },
+    chatItem: {
+      title: t('Chat'),
+      icon: MessageSquare,
+      type: 'chat-presets',
+    },
+    keysItem: { title: t('API Keys'), url: '/keys', icon: Key },
+    auditItem: {
+      title: t('Audit Logs'),
+      url: '/usage-logs/audit',
+      icon: ClipboardList,
+    },
+    // The asset library page only exists while the library is enabled.
+    assetLibraryItems: status?.asset_library_enabled
+      ? [{ title: t('Asset Library'), url: '/asset-library', icon: Images }]
+      : [],
+  } satisfies Record<string, NavItem | NavItem[]>
+}
+
+/** User groups of the classic layout: every page has an entry of its own. */
+function useClassicGroups(): NavGroup[] {
+  const { t } = useTranslation()
+  const {
+    overviewItem,
+    playgroundItem,
+    chatItem,
+    keysItem,
+    auditItem,
+    assetLibraryItems,
+  } = useSharedItems()
+
+  return [
+    {
+      id: 'chat',
+      title: t('Chat'),
+      items: [playgroundItem, chatItem],
+    },
+    {
+      id: 'general',
+      title: t('General'),
+      items: [
+        overviewItem,
+        {
+          title: t('Dashboard'),
+          url: '/dashboard/models',
+          activeUrls: ['/dashboard/flow', '/dashboard/users'],
+          icon: LayoutDashboard,
+        },
+        keysItem,
+        {
+          title: t('Usage Logs'),
+          url: '/usage-logs/common',
+          icon: FileText,
+        },
+        auditItem,
+        {
+          title: t('Task Logs'),
+          url: '/usage-logs/task',
+          activeUrls: ['/usage-logs/drawing'],
+          configUrls: ['/usage-logs/drawing', '/usage-logs/task'],
+          icon: ListTodo,
+        },
+        ...assetLibraryItems,
+      ],
+    },
+    {
+      id: 'personal',
+      title: t('Personal'),
+      items: [
+        { title: t('Wallet'), url: '/wallet', icon: Wallet },
+        { title: t('Profile'), url: '/profile', icon: User },
+        {
+          title: t('Security & Access'),
+          url: '/security',
+          icon: ShieldCheck,
+        },
+      ],
+    },
+  ]
+}
+
+/**
+ * User groups of the compact layout. An entry that stands for several pages
+ * lists them in `configUrls`; the tabs on those pages are defined in
+ * `use-section-tabs.ts`.
+ */
+function useCompactGroups(readsAllAudit: boolean): NavGroup[] {
+  const { t } = useTranslation()
+  const { status } = useStatus()
+  const {
+    overviewItem,
+    playgroundItem,
+    chatItem,
+    keysItem,
+    assetLibraryItems,
+  } = useSharedItems()
   const { pricing, rankings } = parseHeaderNavModulesFromStatus(status)
-  // The asset library page only exists while the library is enabled.
-  const assetLibraryItems = status?.asset_library_enabled
-    ? [{ title: t('Asset Library'), url: '/asset-library', icon: Images }]
-    : []
   const modelItems: NavItem[] = []
   if (pricing.enabled) {
     modelItems.push({
@@ -82,89 +180,86 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
   } else if (rankings.enabled) {
     modelItems.push({ title: t('Rankings'), url: '/rankings', icon: Trophy })
   }
-  const auditItem: NavItem = {
-    title: t('Audit Logs'),
-    url: '/usage-logs/audit',
-    icon: ClipboardList,
-  }
   // Audit records of the whole site belong to the admin's own entry; everyone
   // else finds their records under Settings.
   const settingsUrls = readsAllAudit
     ? ['/profile', '/security']
     : ['/profile', '/security', '/usage-logs/audit']
 
+  return [
+    {
+      id: 'home',
+      title: '',
+      items: [overviewItem, playgroundItem, chatItem, ...modelItems],
+    },
+    {
+      id: 'develop',
+      title: t('Development'),
+      items: [
+        keysItem,
+        {
+          title: t('Usage Analytics'),
+          url: '/dashboard/models',
+          activeUrls: ['/dashboard/flow', '/dashboard/users'],
+          icon: BarChart3,
+        },
+        {
+          title: t('Request Logs'),
+          url: '/usage-logs/common',
+          activeUrls: ['/usage-logs/task', '/usage-logs/drawing'],
+          configUrls: [
+            '/usage-logs/common',
+            '/usage-logs/task',
+            '/usage-logs/drawing',
+          ],
+          icon: FileText,
+        },
+        ...assetLibraryItems,
+      ],
+    },
+    {
+      id: 'account',
+      title: t('Account'),
+      items: [
+        {
+          title: t('Wallet'),
+          url: '/wallet',
+          activeUrls: ['/wallet'],
+          icon: Wallet,
+        },
+        {
+          title: t('Settings'),
+          url: '/profile',
+          activeUrls: settingsUrls,
+          configUrls: settingsUrls,
+          icon: SlidersHorizontal,
+        },
+      ],
+    },
+  ]
+}
+
+/**
+ * Root navigation groups for the application sidebar.
+ *
+ * These are shown when the URL does not match any nested sidebar view
+ * registered in `layout/lib/sidebar-view-registry.ts`. The page layout decides
+ * how the user pages are grouped; the admin group is the same in both, except
+ * that the compact one keeps the site's audit records there.
+ */
+export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
+  const { t } = useTranslation()
+  const compact = usePageLayout() === 'compact'
+  const readsAllAudit = useAuthStore((state) =>
+    canReadAllAudit(state.auth.user)
+  )
+  const classicGroups = useClassicGroups()
+  const compactGroups = useCompactGroups(readsAllAudit)
+  const { auditItem } = useSharedItems()
+
   return {
     navGroups: [
-      {
-        id: 'home',
-        title: '',
-        items: [
-          {
-            title: t('Overview'),
-            url: '/dashboard/overview',
-            icon: Activity,
-          },
-          {
-            title: t('Playground'),
-            url: '/playground',
-            icon: FlaskConical,
-          },
-          {
-            title: t('Chat'),
-            icon: MessageSquare,
-            type: 'chat-presets',
-          },
-          ...modelItems,
-        ],
-      },
-      {
-        id: 'develop',
-        title: t('Development'),
-        items: [
-          {
-            title: t('API Keys'),
-            url: '/keys',
-            icon: Key,
-          },
-          {
-            title: t('Usage Analytics'),
-            url: '/dashboard/models',
-            activeUrls: ['/dashboard/flow', '/dashboard/users'],
-            icon: BarChart3,
-          },
-          {
-            title: t('Request Logs'),
-            url: '/usage-logs/common',
-            activeUrls: ['/usage-logs/task', '/usage-logs/drawing'],
-            configUrls: [
-              '/usage-logs/common',
-              '/usage-logs/task',
-              '/usage-logs/drawing',
-            ],
-            icon: FileText,
-          },
-          ...assetLibraryItems,
-        ],
-      },
-      {
-        id: 'account',
-        title: t('Account'),
-        items: [
-          {
-            title: t('Wallet'),
-            url: '/wallet',
-            activeUrls: ['/wallet'],
-            icon: Wallet,
-          },
-          {
-            title: t('Settings'),
-            url: '/profile',
-            activeUrls: settingsUrls,
-            configUrls: settingsUrls,
-            icon: SlidersHorizontal,
-          },
-        ],
-      },
+      ...(compact ? compactGroups : classicGroups),
       {
         id: 'admin',
         title: t('Admin'),
@@ -194,7 +289,7 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
             url: '/subscriptions',
             icon: CreditCard,
           },
-          ...(readsAllAudit ? [auditItem] : []),
+          ...(compact && readsAllAudit ? [auditItem] : []),
           {
             title: t('System Info'),
             url: '/system-info',

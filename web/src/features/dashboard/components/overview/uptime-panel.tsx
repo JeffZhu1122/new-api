@@ -16,12 +16,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { RotateCw } from 'lucide-react'
+import { Activity, RotateCw } from 'lucide-react'
 import { memo, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
-import { ScrollArea } from '@/components/ui/scroll-area'
 import { getUptimeStatus } from '@/features/dashboard/api'
 import type {
   UptimeGroupResult,
@@ -29,7 +28,7 @@ import type {
 } from '@/features/dashboard/types'
 import { cn } from '@/lib/utils'
 
-import { PanelWrapper } from '../ui/panel-wrapper'
+import { StatusPanel } from './status-panel'
 
 const STATUS_COLOR_MAP: Record<number, string> = {
   1: 'bg-emerald-500',
@@ -47,6 +46,7 @@ const StatusDot = memo(function StatusDot(props: { status: number }) {
 export function UptimePanel() {
   const { t } = useTranslation()
   const [groups, setGroups] = useState<UptimeGroupResult[]>([])
+  const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
 
   useEffect(() => {
@@ -60,6 +60,11 @@ export function UptimePanel() {
       .catch(() => {
         if (abortController.signal.aborted) return
         setGroups([])
+      })
+      .finally(() => {
+        if (!abortController.signal.aborted) {
+          setLoading(false)
+        }
       })
 
     return () => {
@@ -87,14 +92,17 @@ export function UptimePanel() {
       })
   }
 
-  // Nothing to report, or nothing yet: the panel stays away.
-  if (groups.length === 0) return null
-
   return (
-    <PanelWrapper
+    <StatusPanel
       title={t('Uptime')}
-      contentClassName='p-0 sm:p-0'
-      headerActions={
+      description={t('Grouped monitor status from Uptime Kuma')}
+      icon={<Activity />}
+      iconTone='success'
+      loading={loading}
+      empty={groups.length === 0}
+      emptyMessage={t('No uptime monitoring configured')}
+      size='lg'
+      actions={
         <Button
           variant='ghost'
           size='sm'
@@ -109,53 +117,51 @@ export function UptimePanel() {
         </Button>
       }
     >
-      <ScrollArea className='max-h-80'>
-        <div>
-          {groups.map((group, groupIdx) => (
-            <div key={group.categoryName}>
-              <div className='bg-muted/30 border-border/60 border-b px-3 py-2 sm:px-5'>
-                <div className='flex items-center gap-2'>
-                  <h4 className='text-muted-foreground text-xs font-semibold tracking-wider uppercase'>
-                    {group.categoryName}
-                  </h4>
-                  <span className='text-muted-foreground/40 font-mono text-xs tabular-nums'>
-                    {group.monitors?.length || 0}
+      <div>
+        {groups.map((group, groupIdx) => (
+          <div key={group.categoryName}>
+            <div className='bg-muted/30 border-border/60 border-b px-3 py-2 sm:px-5'>
+              <div className='flex items-center gap-2'>
+                <h4 className='text-muted-foreground text-xs font-semibold tracking-wider uppercase'>
+                  {group.categoryName}
+                </h4>
+                <span className='text-muted-foreground/40 font-mono text-xs tabular-nums'>
+                  {group.monitors?.length || 0}
+                </span>
+              </div>
+            </div>
+
+            {group.monitors?.map(
+              (monitor: UptimeMonitor, monitorIdx: number) => (
+                <div
+                  key={monitor.name}
+                  className={cn(
+                    'hover:bg-muted/40 flex items-center justify-between gap-2 px-3 py-2 transition-colors sm:px-5 sm:py-2.5',
+                    monitorIdx < (group.monitors?.length || 0) - 1 &&
+                      'border-border/40 border-b',
+                    groupIdx < groups.length - 1 &&
+                      monitorIdx === (group.monitors?.length || 0) - 1 &&
+                      'border-border/60 border-b'
+                  )}
+                >
+                  <div className='flex min-w-0 items-center gap-2.5'>
+                    <StatusDot status={monitor.status} />
+                    <span className='truncate text-sm'>{monitor.name}</span>
+                    {monitor.group && (
+                      <span className='text-muted-foreground/40 shrink-0 text-xs'>
+                        ({monitor.group})
+                      </span>
+                    )}
+                  </div>
+                  <span className='text-foreground shrink-0 font-mono text-sm font-semibold tabular-nums'>
+                    {((monitor.uptime ?? 0) * 100).toFixed(2)}%
                   </span>
                 </div>
-              </div>
-
-              {group.monitors?.map(
-                (monitor: UptimeMonitor, monitorIdx: number) => (
-                  <div
-                    key={monitor.name}
-                    className={cn(
-                      'hover:bg-muted/40 flex items-center justify-between gap-2 px-3 py-2 transition-colors sm:px-5 sm:py-2.5',
-                      monitorIdx < (group.monitors?.length || 0) - 1 &&
-                        'border-border/40 border-b',
-                      groupIdx < groups.length - 1 &&
-                        monitorIdx === (group.monitors?.length || 0) - 1 &&
-                        'border-border/60 border-b'
-                    )}
-                  >
-                    <div className='flex min-w-0 items-center gap-2.5'>
-                      <StatusDot status={monitor.status} />
-                      <span className='truncate text-sm'>{monitor.name}</span>
-                      {monitor.group && (
-                        <span className='text-muted-foreground/40 shrink-0 text-xs'>
-                          ({monitor.group})
-                        </span>
-                      )}
-                    </div>
-                    <span className='text-foreground shrink-0 font-mono text-sm font-semibold tabular-nums'>
-                      {((monitor.uptime ?? 0) * 100).toFixed(2)}%
-                    </span>
-                  </div>
-                )
-              )}
-            </div>
-          ))}
-        </div>
-      </ScrollArea>
-    </PanelWrapper>
+              )
+            )}
+          </div>
+        ))}
+      </div>
+    </StatusPanel>
   )
 }

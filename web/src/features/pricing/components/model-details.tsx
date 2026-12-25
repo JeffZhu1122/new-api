@@ -37,7 +37,7 @@ import { CopyButton } from '@/components/copy-button'
 import { StaticDataTable } from '@/components/data-table'
 import { sideDrawerContentClassName } from '@/components/drawer-layout'
 import { GroupBadge } from '@/components/group-badge'
-import { ConsolePageLayout } from '@/components/layout'
+import { ConsolePageLayout, PublicLayout } from '@/components/layout'
 import { Button } from '@/components/ui/button'
 import {
   Sheet,
@@ -48,6 +48,7 @@ import {
 } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { usePageLayout } from '@/context/page-layout-provider'
 import { getPerfMetrics } from '@/features/performance-metrics/api'
 import {
   formatLatency,
@@ -1630,6 +1631,26 @@ export function ModelDetailsDrawer(props: ModelDetailsDrawerProps) {
   )
 }
 
+function ModelDetailsFrame(props: { children: React.ReactNode }) {
+  const { t } = useTranslation()
+  const compact = usePageLayout() === 'compact'
+  const tabs = useModelTabs()
+
+  if (!compact) {
+    return (
+      <PublicLayout>
+        <div className='mx-auto max-w-5xl px-4 sm:px-6'>{props.children}</div>
+      </PublicLayout>
+    )
+  }
+
+  return (
+    <ConsolePageLayout title={t('Model Square')} tabs={tabs} hideVisitorHeading>
+      <div className='mx-auto max-w-5xl'>{props.children}</div>
+    </ConsolePageLayout>
+  )
+}
+
 export function ModelDetails() {
   const { t } = useTranslation()
   const { modelId } = useParams({ from: '/pricing/$modelId/' })
@@ -1655,47 +1676,36 @@ export function ModelDetails() {
     return models.find((m) => m.model_name === modelId) || null
   }, [models, modelId])
 
-  const tabs = useModelTabs()
   const handleBack = () => {
     navigate({ to: '/pricing', search })
   }
 
   if (isLoading) {
     return (
-      <ConsolePageLayout
-        title={t('Model Square')}
-        tabs={tabs}
-        hideVisitorHeading
-      >
-        <div className='mx-auto max-w-5xl'>
-          <Skeleton className='mb-4 h-5 w-16' />
-          <div className='space-y-2'>
-            <Skeleton className='h-7 w-64' />
-            <Skeleton className='h-4 w-40' />
-            <Skeleton className='h-4 w-full max-w-md' />
-          </div>
-          <div className='mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4'>
-            {MODEL_DETAILS_SKELETON_KEYS.map((key) => (
-              <Skeleton key={`metric-${key}`} className='h-16 w-full' />
-            ))}
-          </div>
-          <div className='mt-6 space-y-3'>
-            {MODEL_DETAILS_SKELETON_KEYS.map((key) => (
-              <Skeleton key={`section-${key}`} className='h-24 w-full' />
-            ))}
-          </div>
+      <ModelDetailsFrame>
+        <Skeleton className='mb-4 h-5 w-16' />
+        <div className='space-y-2'>
+          <Skeleton className='h-7 w-64' />
+          <Skeleton className='h-4 w-40' />
+          <Skeleton className='h-4 w-full max-w-md' />
         </div>
-      </ConsolePageLayout>
+        <div className='mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4'>
+          {MODEL_DETAILS_SKELETON_KEYS.map((key) => (
+            <Skeleton key={`metric-${key}`} className='h-16 w-full' />
+          ))}
+        </div>
+        <div className='mt-6 space-y-3'>
+          {MODEL_DETAILS_SKELETON_KEYS.map((key) => (
+            <Skeleton key={`section-${key}`} className='h-24 w-full' />
+          ))}
+        </div>
+      </ModelDetailsFrame>
     )
   }
 
   if (!model) {
     return (
-      <ConsolePageLayout
-        title={t('Model Square')}
-        tabs={tabs}
-        hideVisitorHeading
-      >
+      <ModelDetailsFrame>
         <div className='mx-auto max-w-2xl py-12 text-center'>
           <h2 className='mb-1 text-base font-semibold'>
             {t('Model not found')}
@@ -1707,40 +1717,36 @@ export function ModelDetails() {
             {t('Back to Models')}
           </Button>
         </div>
-      </ConsolePageLayout>
+      </ModelDetailsFrame>
     )
   }
 
   return (
-    <ConsolePageLayout title={t('Model Square')} tabs={tabs} hideVisitorHeading>
-      <div className='mx-auto max-w-5xl'>
-        <Button
-          variant='ghost'
-          size='sm'
-          onClick={handleBack}
-          className='text-muted-foreground hover:text-foreground mb-4 h-auto gap-1 px-0 py-1 text-xs'
-        >
-          <ArrowLeft className='size-3.5' />
-          {t('Back')}
-        </Button>
+    <ModelDetailsFrame>
+      <Button
+        variant='ghost'
+        size='sm'
+        onClick={handleBack}
+        className='text-muted-foreground hover:text-foreground mb-4 h-auto gap-1 px-0 py-1 text-xs'
+      >
+        <ArrowLeft className='size-3.5' />
+        {t('Back')}
+      </Button>
 
-        <ModelDetailsContent
-          model={model}
-          groupRatio={groupRatio || {}}
-          usableGroup={usableGroup || {}}
-          autoGroups={autoGroups || []}
-          priceRate={priceRate ?? 1}
-          usdExchangeRate={usdExchangeRate ?? 1}
-          tokenUnit={tokenUnit}
-          showRechargePrice={search.rechargePrice ?? false}
-          endpointMap={
-            (endpointMap as Record<
-              string,
-              { path?: string; method?: string }
-            >) || {}
-          }
-        />
-      </div>
-    </ConsolePageLayout>
+      <ModelDetailsContent
+        model={model}
+        groupRatio={groupRatio || {}}
+        usableGroup={usableGroup || {}}
+        autoGroups={autoGroups || []}
+        priceRate={priceRate ?? 1}
+        usdExchangeRate={usdExchangeRate ?? 1}
+        tokenUnit={tokenUnit}
+        showRechargePrice={search.rechargePrice ?? false}
+        endpointMap={
+          (endpointMap as Record<string, { path?: string; method?: string }>) ||
+          {}
+        }
+      />
+    </ModelDetailsFrame>
   )
 }

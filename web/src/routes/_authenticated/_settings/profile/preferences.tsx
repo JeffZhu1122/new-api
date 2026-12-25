@@ -18,10 +18,19 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { createFileRoute } from '@tanstack/react-router'
 
+import { CompactOnlyPage } from '@/components/layout'
 import { PreferenceSettings } from '@/features/profile/components/preference-settings'
 
 export const Route = createFileRoute(
   '/_authenticated/_settings/profile/preferences'
 )({
-  component: PreferenceSettings,
+  component: RouteComponent,
 })
+
+function RouteComponent() {
+  return (
+    <CompactOnlyPage classic={{ to: '/profile' }}>
+      <PreferenceSettings />
+    </CompactOnlyPage>
+  )
+}

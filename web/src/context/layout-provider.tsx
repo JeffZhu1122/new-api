@@ -18,7 +18,9 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { createContext, useContext, useState } from 'react'
 
-import { getCookie, setCookie } from '@/lib/cookies'
+import { usePageLayout } from '@/context/page-layout-provider'
+import { getCookie, removeCookie, setCookie } from '@/lib/cookies'
+import type { PageLayout } from '@/lib/page-layout'
 
 export type Collapsible = 'offcanvas' | 'icon' | 'none'
 export type Variant = 'inset' | 'sidebar' | 'floating'
@@ -29,7 +31,10 @@ const LAYOUT_VARIANT_COOKIE_NAME = 'layout_variant'
 const LAYOUT_COOKIE_MAX_AGE = 60 * 60 * 24 * 7 // 7 days
 
 // Default values
-const DEFAULT_VARIANT = 'sidebar'
+const DEFAULT_VARIANTS: Record<PageLayout, Variant> = {
+  classic: 'inset',
+  compact: 'sidebar',
+}
 const DEFAULT_COLLAPSIBLE = 'icon'
 
 type LayoutContextType = {
@@ -56,10 +61,12 @@ export function LayoutProvider({ children }: LayoutProviderProps) {
     return (saved as Collapsible) || DEFAULT_COLLAPSIBLE
   })
 
-  const [variant, _setVariant] = useState<Variant>(() => {
-    const saved = getCookie(LAYOUT_VARIANT_COOKIE_NAME)
-    return (saved as Variant) || DEFAULT_VARIANT
-  })
+  // Undefined until the user picks one, so the default follows the page layout.
+  const [chosenVariant, setChosenVariant] = useState(
+    () => getCookie(LAYOUT_VARIANT_COOKIE_NAME) as Variant | undefined
+  )
+  const defaultVariant = DEFAULT_VARIANTS[usePageLayout()]
+  const variant = chosenVariant || defaultVariant
 
   const setCollapsible = (newCollapsible: Collapsible) => {
     _setCollapsible(newCollapsible)
@@ -71,13 +78,14 @@ export function LayoutProvider({ children }: LayoutProviderProps) {
   }
 
   const setVariant = (newVariant: Variant) => {
-    _setVariant(newVariant)
+    setChosenVariant(newVariant)
     setCookie(LAYOUT_VARIANT_COOKIE_NAME, newVariant, LAYOUT_COOKIE_MAX_AGE)
   }
 
   const resetLayout = () => {
     setCollapsible(DEFAULT_COLLAPSIBLE)
-    setVariant(DEFAULT_VARIANT)
+    setChosenVariant(undefined)
+    removeCookie(LAYOUT_VARIANT_COOKIE_NAME)
   }
 
   const contextValue: LayoutContextType = {
@@ -85,7 +93,7 @@ export function LayoutProvider({ children }: LayoutProviderProps) {
     defaultCollapsible: DEFAULT_COLLAPSIBLE,
     collapsible,
     setCollapsible,
-    defaultVariant: DEFAULT_VARIANT,
+    defaultVariant,
     variant,
     setVariant,
   }

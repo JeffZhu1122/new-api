@@ -27,7 +27,9 @@ import {
 import { render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { PageLayoutProvider } from '@/context/page-layout-provider'
 import { api } from '@/lib/api'
+import type { PageLayout } from '@/lib/page-layout'
 import { STATUS_QUERY_KEY } from '@/lib/status-query'
 
 import { Rankings } from '../index'
@@ -92,7 +94,7 @@ function mockRankingsResponse(rankings: () => Promise<unknown>) {
   })
 }
 
-async function renderRankings() {
+async function renderRankings(layout: PageLayout = 'compact') {
   const rootRoute = createRootRoute()
   const rankingsRoute = createRoute({
     getParentRoute: () => rootRoute,
@@ -105,9 +107,11 @@ async function renderRankings() {
   })
   await router.load()
   return render(
-    <QueryClientProvider client={client}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
+    <PageLayoutProvider value={layout}>
+      <QueryClientProvider client={client}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </PageLayoutProvider>
   )
 }
 
@@ -127,6 +131,21 @@ describe('rankings page states', () => {
     ).toBeNull()
   })
 
+  it('keeps the hero and its period tabs while loading in the classic layout', async () => {
+    mockRankingsResponse(() => new Promise(() => undefined))
+
+    await renderRankings('classic')
+
+    const periodTabs = await screen.findByRole('tablist', { name: 'Period' })
+    const placeholders = periodTabs
+      .closest('section')
+      ?.nextElementSibling?.querySelectorAll('[data-slot="skeleton"]')
+    expect(placeholders).toHaveLength(3)
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Rankings' })
+    ).toBeVisible()
+  })
+
   it('shows the server reason when rankings fail to load', async () => {
     mockRankingsResponse(async () => ({
       data: { success: false, message: 'Rankings are disabled' },
@@ -141,22 +160,31 @@ describe('rankings page states', () => {
     expect(screen.queryByRole('heading', { name: 'Top Models' })).toBeNull()
   })
 
-  it('renders the model, market share and movement sections once data arrives', async () => {
-    mockRankingsResponse(async () => ({
-      data: { success: true, data: snapshot },
-    }))
+  it.each<PageLayout>(['compact', 'classic'])(
+    'renders every section once data arrives in the %s layout',
+    async (layout) => {
+      mockRankingsResponse(async () => ({
+        data: { success: true, data: snapshot },
+      }))
 
-    await renderRankings()
+      await renderRankings(layout)
 
-    expect(
-      await screen.findByRole('heading', { name: 'Top Models' })
-    ).toBeVisible()
-    expect(screen.getByRole('heading', { name: 'Market Share' })).toBeVisible()
-    expect(screen.getByRole('heading', { name: 'Trending up' })).toBeVisible()
-    expect(screen.getByRole('heading', { name: 'Trending down' })).toBeVisible()
-    expect(screen.getAllByRole('link', { name: 'gpt-4o' })).not.toHaveLength(0)
-    expect(
-      screen.queryByRole('heading', { name: 'Unable to load rankings' })
-    ).toBeNull()
-  })
+      expect(
+        await screen.findByRole('heading', { name: 'Top Models' })
+      ).toBeVisible()
+      expect(
+        screen.getByRole('heading', { name: 'Market Share' })
+      ).toBeVisible()
+      expect(screen.getByRole('heading', { name: 'Trending up' })).toBeVisible()
+      expect(
+        screen.getByRole('heading', { name: 'Trending down' })
+      ).toBeVisible()
+      expect(screen.getAllByRole('link', { name: 'gpt-4o' })).not.toHaveLength(
+        0
+      )
+      expect(
+        screen.queryByRole('heading', { name: 'Unable to load rankings' })
+      ).toBeNull()
+    }
+  )
 })

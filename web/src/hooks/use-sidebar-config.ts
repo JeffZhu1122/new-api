@@ -257,9 +257,10 @@ function filterNavItems(
           items: filteredSubItems,
         }
       }
-      // An entry for several pages opens the first one that is visible.
+      // An entry for several pages opens its own page, or else the first one
+      // that is visible.
       if (item.url && item.configUrls) {
-        const url = item.configUrls.find((candidate) =>
+        const url = [item.url, ...item.configUrls].find((candidate) =>
           isModuleEnabled(candidate as string, adminConfig, userConfig)
         )
         return url ? { ...item, url } : item

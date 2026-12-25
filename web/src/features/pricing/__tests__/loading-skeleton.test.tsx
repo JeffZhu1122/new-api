@@ -19,23 +19,29 @@ For commercial licensing, please contact support@quantumnous.com
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
+import { PageLayoutProvider } from '@/context/page-layout-provider'
+
 import { LoadingSkeleton } from '../components/loading-skeleton'
 import { SearchBar } from '../components/search-bar'
 import { VIEW_MODES } from '../constants'
 
 describe('pricing loading skeleton', () => {
-  it('reserves one slot with the search bar height and radius so the toolbar does not shift', () => {
-    render(<SearchBar value='' onChange={vi.fn()} onClear={vi.fn()} />)
+  it('reserves one slot with the search bar height and radius so the header does not shift', () => {
+    render(
+      <PageLayoutProvider value='classic'>
+        <SearchBar value='' onChange={vi.fn()} onClear={vi.fn()} />
+      </PageLayoutProvider>
+    )
     const searchInput = screen.getByRole('textbox', { name: 'Search models' })
     const { container } = render(<LoadingSkeleton />)
 
     const searchSlots = container.querySelectorAll(
-      '[data-slot="skeleton"].h-10.basis-full'
+      '[data-slot="skeleton"].h-12'
     )
 
-    expect(searchInput).toHaveClass('h-10', 'rounded-lg')
+    expect(searchInput).toHaveClass('h-12', 'rounded-2xl')
     expect(searchSlots).toHaveLength(1)
-    expect(searchSlots[0]).toHaveClass('rounded-lg')
+    expect(searchSlots[0]).toHaveClass('rounded-2xl')
   })
 
   it('marks the region busy and shows six model card placeholders in card view', () => {

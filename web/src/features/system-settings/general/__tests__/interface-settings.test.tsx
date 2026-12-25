@@ -38,6 +38,7 @@ type Defaults = {
   home_page_disabled: boolean
   home_page_link: string
   home_page_style: string
+  page_layout?: string
   default_language: string
   chinese_disabled: boolean
   status_api_hidden?: boolean
@@ -50,7 +51,11 @@ function Fixture(props: { defaults: Defaults }) {
       <div ref={setContainer} />
       <SettingsPageProvider actionsContainer={container}>
         <InterfaceSection
-          defaultValues={{ status_api_hidden: false, ...props.defaults }}
+          defaultValues={{
+            status_api_hidden: false,
+            page_layout: 'compact',
+            ...props.defaults,
+          }}
         />
       </SettingsPageProvider>
     </>
@@ -285,5 +290,29 @@ test('choosing the kraft style saves only that option', async () => {
   await waitFor(() => expect(api.put).toHaveBeenCalled())
   expect(vi.mocked(api.put).mock.calls).toEqual([
     ['/api/option/', { key: 'interface.home_page_style', value: 'kraft' }],
+  ])
+})
+
+test('choosing the classic layout saves only that option', async () => {
+  const user = userEvent.setup()
+  await renderSection({
+    home_page_disabled: false,
+    home_page_link: '',
+    home_page_style: 'classic',
+    default_language: '',
+    chinese_disabled: false,
+  })
+
+  const layout = screen.getByRole('combobox', { name: 'Page layout' })
+  expect(layout).toHaveTextContent('Kraft layout')
+  await user.click(layout)
+  await user.click(
+    await screen.findByRole('option', { name: 'Classic layout' })
+  )
+  await user.click(screen.getByRole('button', { name: 'Save Changes' }))
+
+  await waitFor(() => expect(api.put).toHaveBeenCalled())
+  expect(vi.mocked(api.put).mock.calls).toEqual([
+    ['/api/option/', { key: 'interface.page_layout', value: 'classic' }],
   ])
 })

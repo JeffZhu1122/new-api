@@ -74,7 +74,7 @@
 58. [访客看到的网页不带原项目标识](#58-访客看到的网页不带原项目标识)（57 是 `feat/multi-region-backends` 分支上的多地区部署）
 59. [隐藏公开状态接口](#59-隐藏公开状态接口)
 60. [请求 ID 响应头的名字](#60-请求-id-响应头的名字)
-61. [用户界面重新布局](#61-用户界面重新布局)
+61. [两套页面布局：经典与牛皮](#61-两套页面布局经典与牛皮)
 
 ---
 
@@ -136,8 +136,9 @@
 | 58 | 访客看到的网页不带原项目标识 | 与本文档同一提交 | 始终生效 | 无 | 网页源码、JS、CSS；登录 Cookie 与浏览器存储的名字；默认「关于」页、`/500` 页和页脚；更新检查的地址改由管理员接口提供 |
 | 59 | 隐藏公开状态接口 | 与本文档同一提交 | 关闭，与原来相同 | 选项 `interface.status_api_hidden` | 系统设置 →「站点与品牌」→「界面」；直接访问 `GET /api/status` 时返回 404，返回内容不带版本号和启动时间；`GET /api/status/update_source` 多返回这两项 |
 | 60 | 请求 ID 响应头的名字 | 与本文档同一提交 | 不设置即保持 `X-Oneapi-Request-Id` | 选项 `RequestIdHeader` | 系统设置 →「站点与品牌」→「API 报错」；所有响应里带请求 ID 的响应头换成设置的名字，上游的同名响应头不再转给客户 |
+| 61 | 两套页面布局：经典与牛皮 | 与本文档同一提交 | **牛皮布局**（与上游的排布不同） | 选项 `interface.page_layout` | 系统设置 →「站点与品牌」→「界面」→「页面布局」，对全站生效；`/api/status` 新增 `page_layout`；控制台外壳、模型广场、排行榜和所有普通用户页面 |
 
-所有功能均**默认保持上游行为**：开关默认关闭、数值默认 0、JSON 默认为空，因此把 fork 部署到现有环境不会改变任何既有请求的处理结果（第 12 节"新建默认禁用"是唯一的例外，它只影响新建和复制操作；第 17 节实时统计默认开启，但只计数，不改变请求的处理结果；它改变了使用日志页 RPM / TPM 的口径，见该节"兼容性"；第 22 节品牌主题层对默认预设直接生效，但只改变前端外观，不改变任何功能、接口与数据）。
+所有功能均**默认保持上游行为**：开关默认关闭、数值默认 0、JSON 默认为空，因此把 fork 部署到现有环境不会改变任何既有请求的处理结果（第 12 节"新建默认禁用"是唯一的例外，它只影响新建和复制操作；第 17 节实时统计默认开启，但只计数，不改变请求的处理结果；它改变了使用日志页 RPM / TPM 的口径，见该节"兼容性"；第 22 节品牌主题层对默认预设直接生效，但只改变前端外观，不改变任何功能、接口与数据；第 61 节的页面布局默认是牛皮布局，要用原来的排布需选「经典布局」）。
 
 ---
 
@@ -4084,13 +4085,27 @@ u("resolution") == "720p" && u("video_input") == "none" ? tier("720p", u("tokens
 
 ---
 
-## 61. 用户界面重新布局
+## 61. 两套页面布局：经典与牛皮
+
+同一个站点有两套页面布局，由管理员在后台统一选择，用户不能自己换。**两套都长期维护**：以后加功能、改功能，两套都要做、都要测，规则见 `web/AGENTS.md` §3.17。
+
+| 布局 | `interface.page_layout` | 样子 |
+|---|---|---|
+| 牛皮布局（默认） | `compact` | 菜单在顶栏旁边，相关页面合并成标签页。下面「牛皮布局的行为」描述的就是它 |
+| 经典布局 | `classic` | 顶栏横跨整个窗口，每个页面各占一个菜单项；概览有「开始使用」引导，模型广场有左侧筛选栏，钱包和个人资料各是一整页。与重新布局之前相同 |
+
+- 在系统设置 →「站点与品牌」→「界面」→「页面布局」里切换，保存后管理员自己的页面立刻换，其他人刷新后换。没有保存过的站点用牛皮布局。
+- 「牛皮布局」是界面上的名称，存储值、接口和代码里仍叫 `compact`。它与「首页样式」里的「牛皮」（`kraft`）是两个设置，选其中一个不会改变另一个。
+- 与「首页样式」（§50 的经典、现代、牛皮）互不影响：样式管颜色和材质，布局管排布，可以任意搭配。
+- 首次访问的人等站点状态返回后才显示页面（最多等 3 秒），不会先看到一套再换成另一套；之后用浏览器里缓存的值。
+- 只有牛皮布局有的网址，在经典布局下会转到对应的页面：`/wallet/billing` 转到 `/wallet?show_history=true`（打开计费历史弹窗），`/wallet/subscriptions`、`/wallet/referral` 转到 `/wallet`，`/wallet/check-in`、`/profile/notifications`、`/profile/preferences` 转到 `/profile`。
+- 这些内容目前只在牛皮布局里：概览里可切换时间段的数字、趋势、各模型费用、需要处理的密钥、任务、订阅和最近请求；模型广场按输入、输出类型筛选，以及列表里的上下文长度和发布日期；普通用户的「按密钥的用量」；设置页顶部的账户卡；游乐场停靠在右边的参数面板。
 
 ### 动机
 
-§60 之前只换过配色和材质，页面排布仍是上游的：内页套着多层卡片，同一个数字在几处重复，筛选区占掉半屏，概览的引导步骤对老用户没有用。这次重排所有普通用户能看到的页面。classic、modern、kraft 三种站点样式共用同一套布局，管理员专用页面的内容不改。
+§60 之前只换过配色和材质，页面排布仍是上游的：内页套着多层卡片，同一个数字在几处重复，筛选区占掉半屏，概览的引导步骤对老用户没有用。这次重排所有普通用户能看到的页面。新布局最初直接替换了旧布局，后来改为两套并存。classic、modern、kraft 三种站点样式都能用任意一套布局，管理员专用页面的内容不改。
 
-### 行为
+### 牛皮布局的行为
 
 **外壳**
 
@@ -4104,7 +4119,7 @@ u("resolution") == "720p" && u("video_input") == "none" ? tier("720p", u("tokens
 | 页面 | 现在的样子 |
 |---|---|
 | 概览 | 去掉「开始使用」。按 24 小时、7 天、30 天显示余额和预计可用天数、费用、请求数、Token（与上一段同样长的时间比较）、趋势、费用最高的模型、需要处理的密钥、任务、订阅、最近请求。接口地址、公告、问答、服务状态只在站点设置了内容时出现，每一行都占满宽度，最后一行只剩一块时也占满 |
-| 模型广场 | 登录后在控制台里打开，访客仍看公开页。列表显示图标和厂商、输入输出类型、价格和分组折扣、上下文长度、发布日期。筛选在弹窗里，条件保存在网址中 |
+| 模型广场 | 登录后在控制台里打开，访客仍看公开页。列表显示图标和厂商、输入输出类型、价格和分组折扣、上下文长度、发布日期。筛选在弹窗里；打开带条件的网址时按条件筛选，之后改动条件不写回网址 |
 | API 密钥 | 密钥在名称下面，模型和 IP 限制合成一列，不用横向滚动；页面上直接有接口地址可复制 |
 | 用量分析 | 七个数字减为四个，RPM、TPM、缓存写入放在所属数字下面；用户能看到按密钥的用量 |
 | 调用记录、审计日志 | 筛选一行，其余条件在「更多筛选」里；统计和工具一行，没有统计时工具并入筛选行 |
@@ -4123,14 +4138,17 @@ u("resolution") == "720p" && u("video_input") == "none" ? tier("720p", u("tokens
 
 ### 实现
 
-- 外壳：`components/layout/components/{console-page-layout,section-tabs,sidebar-site-links}.tsx`、`hooks/use-section-tabs.ts`、`hooks/use-sidebar-data.ts`。
+- 设置：`setting/system_setting/interface.go`（默认值与校验，只接受 `classic`、`compact`）、`controller/misc.go`（`/api/status` 的 `page_layout`）；前端 `lib/page-layout.ts`、`context/page-layout-provider.tsx`（`usePageLayout()`），在 `routes/__root.tsx` 里提供。
+- 两套布局的文件：经典布局在原来的路径，牛皮布局的同名文件在旁边的 `compact/` 目录；差别小的只有一个文件，里面按 `usePageLayout()` 区分。数据、支付、安全和管理员页面的代码只有一份。
+- 整页不同的路由用 `pageByLayout`（`components/layout/components/page-by-layout.tsx`）：只下载当前布局的页面代码。它必须从该文件直接引入，从 `components/layout` 的汇总入口引入会把整个控制台外壳带进首屏。只有牛皮布局才有的网址用 `CompactOnlyPage` 包住。
+- 外壳：`components/layout/components/{console-page-layout,section-tabs}.tsx`、`components/layout/components/compact/`、`hooks/use-section-tabs.ts`、`hooks/use-sidebar-data.ts`。
 - 设置页：`routes/_authenticated/_settings/` 是不带网址的外壳，内容在 `features/profile/components/{settings-layout,account-card,account-settings,notification-settings,preference-settings}.tsx`；`/profile`、`/security` 网址不变，新增 `/profile/notifications`、`/profile/preferences`，它们跟随「个人资料」的侧边栏开关。账户安全的完成项（`use-account-protection.ts`）只供查看，不影响服务端的任何验证。
 - 钱包：`routes/_authenticated/wallet/route.tsx` 是外壳（`features/wallet/components/wallet-layout.tsx`），加载余额和支付设置，经 `use-wallet.ts` 传给各页；支付流程和金额计算没有改。
 - 页面切换（`components/page-transition.tsx`）按当前层的路由播放动画：共用外壳的页面之间切换时，外壳不再重新加载。
 - 共用组件：`components/account-section.tsx`（带标题的设置卡片和设置行）、`components/ui/sparkline.tsx`（数字旁边的走势线）、`components/ui/figure.tsx`（一个数字加说明）、`components/ui/titled-card.tsx`（改成扁平面板）。
-- 概览：`features/dashboard/components/overview/`、`features/dashboard/lib/overview.ts`；后端 `model/user_overview.go`。
-- 模型广场：`features/pricing/components/{pricing-filter-dialog,model-list-price,modality-badge,model-name-cell}.tsx`；后端 `model/model_specs.go`、`controller/model_specs.go`。
-- 已删除，前面各节提到时以本节为准：`setup-guide` 相关代码、`summary-cards.tsx`、`stat-card.tsx`、`pricing-sidebar.tsx`、`cached-price-cell.tsx`、`rankings-hero.tsx`、`top-nav.tsx`、`billing-history-dialog.tsx`、`profile-settings-card.tsx`、`profile-header.tsx`。
+- 概览：`features/dashboard/components/overview/compact/`、`features/dashboard/lib/overview.ts`；后端 `model/user_overview.go`。
+- 模型广场：`features/pricing/compact/pricing.tsx`、`features/pricing/components/compact/`；后端 `model/model_specs.go`、`controller/model_specs.go`。
+- 前面各节提到的 `summary-cards.tsx`、`stat-card.tsx`、`pricing-sidebar.tsx`、`cached-price-cell.tsx`、`rankings-hero.tsx`、`top-nav.tsx`、`billing-history-dialog.tsx`、`profile-settings-card.tsx`、`profile-header.tsx` 和概览的设置引导属于经典布局。
 - 顺带改正了法语和俄语里把「签到」译成「登录」的文案，以及日语、越南语的个别签到文案。
 
 ### 限制
@@ -4143,4 +4161,5 @@ u("resolution") == "720p" && u("video_input") == "none" ? tier("720p", u("tokens
 
 - Go：`TestUserOverviewDatabaseMatrix`、`TestModelSpecsDatabaseMatrix` 在 SQLite 3.50.4、MySQL 5.7.44、PostgreSQL 18.1 上通过。三种数据库都用旧版本建库，再用新版本启动两次：第一次只加 4 列，第二次结构不变，旧数据保留。ClickHouse 日志库没有实测。
 - 前端：`overview-dashboard`、`model-list`、`ranking-period-toggle`、`playground-parameter-panel`、`mobile-filter`、`page-transition`、安全页、钱包（标签切换、支付跳回地址、签到关闭、没有套餐）、个人资料等测试。
-- 浏览器：390px 宽 17 个页面没有横向溢出；三种站点样式和深色模式看过主要页面；六种非简体语言在 390px 和 1440px 宽各扫过一遍。
+- 两套布局：`TestValidateInterfaceOption`、`TestEffectivePageLayoutFallsBackToCompact`（默认值与校验）、`page-layout`、`page-by-layout`、`sidebar-classic`、安全页 `classic-page`、`usage-logs/__tests__/page`、`setup-guide`、`rankings-hero`；钱包、个人资料、密钥、模型广场、游乐场、素材库、命令面板和日志筛选的测试分别覆盖两套。
+- 浏览器：两套布局各打开约 30 个网址，1280px 和 390px 宽都没有横向溢出和脚本报错，跳转和侧边栏高亮正确；以下是牛皮布局单独做的检查：390px 宽 17 个页面没有横向溢出；三种站点样式和深色模式看过主要页面；六种非简体语言在 390px 和 1440px 宽各扫过一遍。

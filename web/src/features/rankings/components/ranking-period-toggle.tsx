@@ -20,14 +20,8 @@ import { useTranslation } from 'react-i18next'
 
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
+import { RANKING_PERIODS } from '../constants'
 import type { RankingPeriod } from '../types'
-
-const PERIODS: { id: RankingPeriod; labelKey: string }[] = [
-  { id: 'today', labelKey: 'Today' },
-  { id: 'week', labelKey: 'Week' },
-  { id: 'month', labelKey: 'Month' },
-  { id: 'year', labelKey: 'Year' },
-]
 
 export function RankingPeriodToggle(props: {
   period: RankingPeriod
@@ -39,7 +33,7 @@ export function RankingPeriodToggle(props: {
     <ToggleGroup
       value={[props.period]}
       onValueChange={(values) => {
-        const next = PERIODS.find((period) => period.id === values[0])
+        const next = RANKING_PERIODS.find((period) => period.id === values[0])
         // Pressing the selected period again keeps it selected.
         if (next) props.onPeriodChange(next.id)
       }}
@@ -47,7 +41,7 @@ export function RankingPeriodToggle(props: {
       size='sm'
       aria-label={t('Period')}
     >
-      {PERIODS.map((period) => (
+      {RANKING_PERIODS.map((period) => (
         <ToggleGroupItem key={period.id} value={period.id} className='h-8 px-3'>
           {t(period.labelKey)}
         </ToggleGroupItem>

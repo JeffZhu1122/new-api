@@ -20,7 +20,7 @@ import { useSearch } from '@tanstack/react-router'
 import { renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
-import { SORT_OPTIONS } from '../constants'
+import { SORT_OPTIONS, VIEW_MODES } from '../constants'
 import { useFilters } from '../hooks/use-filters'
 import { compareModelUsage, sortModels } from '../lib/filters'
 import type { ModelOrder, PricingModel } from '../types'
@@ -196,7 +196,9 @@ describe('model order sorting', () => {
   )
 
   test('defaults to the recommended order without a sort in the link', () => {
-    const { result } = renderHook(() => useFilters(squareModels, order))
+    const { result } = renderHook(() =>
+      useFilters(squareModels, order, VIEW_MODES.CARD)
+    )
 
     expect(result.current.sortBy).toBe(SORT_OPTIONS.RECOMMENDED)
     expect(result.current.filteredModels.map((m) => m.model_name)).toEqual([
@@ -210,7 +212,9 @@ describe('model order sorting', () => {
   test('keeps name order for old links with sort=name', () => {
     vi.mocked(useSearch).mockReturnValue({ sort: 'name' })
 
-    const { result } = renderHook(() => useFilters(squareModels, order))
+    const { result } = renderHook(() =>
+      useFilters(squareModels, order, VIEW_MODES.CARD)
+    )
 
     expect(result.current.filteredModels.map((m) => m.model_name)).toEqual(
       nameOrder

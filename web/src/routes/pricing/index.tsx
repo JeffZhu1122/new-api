@@ -19,7 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import z from 'zod'
 
-import { Pricing } from '@/features/pricing'
+import { pageByLayout } from '@/components/layout/components/page-by-layout'
 import { getModuleAccessForGuard } from '@/lib/nav-modules'
 import { useAuthStore } from '@/stores/auth-store'
 
@@ -55,5 +55,13 @@ export const Route = createFileRoute('/pricing/')({
       }
     }
   },
-  component: Pricing,
+  codeSplitGroupings: [],
+  component: pageByLayout({
+    classic: () =>
+      import('@/features/pricing').then((m) => ({ default: m.Pricing })),
+    compact: () =>
+      import('@/features/pricing/compact/pricing').then((m) => ({
+        default: m.Pricing,
+      })),
+  }),
 })

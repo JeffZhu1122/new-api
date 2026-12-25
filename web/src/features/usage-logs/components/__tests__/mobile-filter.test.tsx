@@ -35,11 +35,14 @@ import {
 } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import i18next from 'i18next'
+import type { ReactNode } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
+import { PageLayoutProvider } from '@/context/page-layout-provider'
 import zhTW from '@/i18n/locales/zh-TW.json'
 import zh from '@/i18n/locales/zh.json'
 import { api } from '@/lib/api'
+import type { PageLayout } from '@/lib/page-layout'
 
 import { CommonLogsFilterBar } from '../common-logs-filter-bar'
 import { CompactDateTimeRangePicker } from '../compact-date-time-range-picker'
@@ -252,12 +255,14 @@ it('places the end action between Search and View on desktop', () => {
   expect(names.slice(-4)).toEqual(['Reset', 'Search', 'Export', 'View'])
 })
 
-it.each([
-  { stats: undefined, shared: true },
-  { stats: <span>Usage</span>, shared: false },
+it.each<{ layout: PageLayout; stats?: ReactNode; shared: boolean }>([
+  { layout: 'compact', shared: true },
+  { layout: 'compact', stats: <span>Usage</span>, shared: false },
+  { layout: 'classic', shared: true },
+  { layout: 'classic', stats: <span>Usage</span>, shared: true },
 ])(
-  'keeps the desktop tools beside Search only without figures ($shared)',
-  ({ stats, shared }) => {
+  'keeps the desktop tools beside Search unless figures take a row ($layout, $shared)',
+  ({ layout, stats, shared }) => {
     function DesktopFixture() {
       const table = useReactTable({
         data: [],
@@ -275,7 +280,11 @@ it.each([
         />
       )
     }
-    render(<DesktopFixture />)
+    render(
+      <PageLayoutProvider value={layout}>
+        <DesktopFixture />
+      </PageLayoutProvider>
+    )
     const row = screen.getByRole('button', { name: 'Search' }).parentElement
     const view = screen.getByRole('button', { name: 'View' })
     expect(row?.contains(view)).toBe(shared)

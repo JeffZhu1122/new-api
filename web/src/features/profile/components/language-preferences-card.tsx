@@ -16,13 +16,15 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Loader2 } from 'lucide-react'
+import { Languages, Loader2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { AccountRow } from '@/components/account-section'
 import { Combobox } from '@/components/ui/combobox'
+import { TitledCard } from '@/components/ui/titled-card'
+import { usePageLayout } from '@/context/page-layout-provider'
 import {
   chooseInterfaceLanguage,
   useInterfaceLanguageOptions,
@@ -44,6 +46,7 @@ type LanguagePreferencesCardProps = {
 export function LanguagePreferencesCard(props: LanguagePreferencesCardProps) {
   const { t, i18n } = useTranslation()
   const { auth } = useAuthStore()
+  const compact = usePageLayout() === 'compact'
   const [saving, setSaving] = useState(false)
   const languageOptions = useInterfaceLanguageOptions()
 
@@ -104,27 +107,55 @@ export function LanguagePreferencesCard(props: LanguagePreferencesCardProps) {
     }
   }
 
+  const description = t(
+    'Language preferences sync across your signed-in devices and affect API error messages.'
+  )
+  const spinner = saving && (
+    <Loader2 className='text-muted-foreground size-4 animate-spin' />
+  )
+  const picker = (
+    <Combobox
+      options={languageOptions.map((language) => ({
+        value: language.code,
+        label: language.label,
+      }))}
+      value={currentLanguage}
+      onValueChange={handleLanguageChange}
+      disabled={saving}
+      className={compact ? 'w-48' : 'w-full sm:w-48'}
+      placeholder={t('Select language')}
+    />
+  )
+
+  if (!compact) {
+    return (
+      <TitledCard
+        title={t('Language Preferences')}
+        description={t('Set the language used across the interface')}
+        icon={<Languages className='h-4 w-4' />}
+        iconTone='chart-4'
+        disableHoverEffect
+      >
+        <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4'>
+          <div className='space-y-1'>
+            <div className='text-sm font-medium'>{t('Interface Language')}</div>
+            <p className='text-muted-foreground line-clamp-2 text-xs sm:text-sm'>
+              {description}
+            </p>
+          </div>
+          <div className='flex items-center gap-2 sm:min-w-48'>
+            {picker}
+            {spinner}
+          </div>
+        </div>
+      </TitledCard>
+    )
+  }
+
   return (
-    <AccountRow
-      title={t('Interface Language')}
-      description={t(
-        'Language preferences sync across your signed-in devices and affect API error messages.'
-      )}
-    >
-      {saving && (
-        <Loader2 className='text-muted-foreground size-4 animate-spin' />
-      )}
-      <Combobox
-        options={languageOptions.map((language) => ({
-          value: language.code,
-          label: language.label,
-        }))}
-        value={currentLanguage}
-        onValueChange={handleLanguageChange}
-        disabled={saving}
-        className='w-48'
-        placeholder={t('Select language')}
-      />
+    <AccountRow title={t('Interface Language')} description={description}>
+      {spinner}
+      {picker}
     </AccountRow>
   )
 }

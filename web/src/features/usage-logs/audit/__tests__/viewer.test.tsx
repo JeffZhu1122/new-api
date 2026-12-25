@@ -38,6 +38,7 @@ import { useState } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
+import { PageLayoutProvider } from '@/context/page-layout-provider'
 import en from '@/i18n/locales/en.json'
 import fr from '@/i18n/locales/fr.json'
 import ja from '@/i18n/locales/ja.json'
@@ -46,6 +47,7 @@ import viLocale from '@/i18n/locales/vi.json'
 import zhTW from '@/i18n/locales/zh-TW.json'
 import zh from '@/i18n/locales/zh.json'
 import { api } from '@/lib/api'
+import type { PageLayout } from '@/lib/page-layout'
 import { useAuthStore } from '@/stores/auth-store'
 
 import { AuditLogs } from '..'
@@ -671,6 +673,32 @@ it.each([1, 10])(
       screen.queryByRole('tablist', { name: 'View scope' })
     ).not.toBeInTheDocument()
     expect(screen.queryByRole('tab', { name: 'All' })).not.toBeInTheDocument()
+  }
+)
+
+it.each<[PageLayout, boolean]>([
+  ['compact', true],
+  ['classic', false],
+])(
+  'in the %s layout a way back to the settings is offered: %s',
+  async (layout, offered) => {
+    useAuthStore.getState().auth.setUser({ id: 2, username: 'bob', role: 1 })
+    vi.spyOn(api, 'get').mockResolvedValue({
+      data: { success: true, data: { items: [], total: 0 } },
+    })
+    render(
+      <PageLayoutProvider value={layout}>
+        <QueryClientProvider client={new QueryClient()}>
+          <RoutedAuditLogs />
+        </QueryClientProvider>
+      </PageLayoutProvider>
+    )
+    expect(
+      await screen.findByRole('heading', { name: 'Audit Logs' })
+    ).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Settings' }) !== null).toBe(
+      offered
+    )
   }
 )
 

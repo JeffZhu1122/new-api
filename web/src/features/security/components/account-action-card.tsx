@@ -16,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { Shield, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -45,16 +46,23 @@ export function AccountActionCard(props: AccountActionCardProps) {
           ? 'Add a password after verifying your identity'
           : 'Update your password to keep your account secure'
       ),
+      icon: Shield,
     },
     delete: {
       title: t('Delete Account'),
       description: t('Permanently delete your account and all data'),
+      icon: Trash2,
     },
   }
   const action = actions[props.action]
   return (
     <>
-      <AccountRow title={action.title} description={action.description}>
+      <AccountRow
+        title={action.title}
+        description={action.description}
+        icon={action.icon}
+        destructive={props.action === 'delete'}
+      >
         <Button
           type='button'
           size='sm'

@@ -32,6 +32,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb'
+import { usePageLayout } from '@/context/page-layout-provider'
 import { getUser } from '@/features/users/api'
 import type { NavigateFn } from '@/hooks/use-table-url-state'
 import { requireServerSuccess } from '@/lib/server-error-message'
@@ -61,6 +62,7 @@ type ApiKeysPageProps = {
 
 export function ApiKeysPage(props: ApiKeysPageProps) {
   const { t } = useTranslation()
+  const compact = usePageLayout() === 'compact'
   return (
     <ApiKeyOwnerContext value={props.owner ?? null}>
       <ApiKeysProvider>
@@ -83,7 +85,7 @@ export function ApiKeysPage(props: ApiKeysPageProps) {
           <SectionPageLayout.Content>
             <div className='flex h-full min-h-0 flex-col gap-3'>
               {/* The address is the signed-in user's own way in. */}
-              {!props.owner && <ApiAddressBar />}
+              {compact && !props.owner && <ApiAddressBar />}
               <div className='min-h-0 flex-1'>
                 <ApiKeysTable search={props.search} navigate={props.navigate} />
               </div>

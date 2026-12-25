@@ -24,6 +24,11 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover'
+import {
   Sheet,
   SheetContent,
   SheetDescription,
@@ -38,6 +43,8 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
+import { usePageLayout } from '@/context/page-layout-provider'
+import { useIsMobile } from '@/hooks/use-mobile'
 import { cn } from '@/lib/utils'
 
 import {
@@ -65,13 +72,15 @@ type PlaygroundParameterPanelProps = {
 }
 
 function PlaygroundParameterContent({
+  className,
   config,
   disabled,
   onConfigChange,
   onParameterEnabledChange,
   parameterEnabled,
-}: PlaygroundParameterPanelProps) {
+}: PlaygroundParameterPanelProps & { className?: string }) {
   const { t } = useTranslation()
+  const compact = usePageLayout() === 'compact'
 
   const updateParameterConfig = (
     key: PlaygroundParameterKey,
@@ -86,7 +95,15 @@ function PlaygroundParameterContent({
   }
 
   return (
-    <div className='min-h-0 flex-1 divide-y overflow-y-auto overscroll-contain px-4'>
+    <div
+      className={cn(
+        'overflow-y-auto',
+        compact
+          ? 'min-h-0 flex-1 divide-y overscroll-contain px-4'
+          : 'grid max-h-[min(28rem,calc(100vh-10rem))] gap-3',
+        className
+      )}
+    >
       {PLAYGROUND_PARAMETER_CONTROLS.map((control) => {
         const enabled = parameterEnabled[control.key]
         const value = config[control.key]
@@ -95,7 +112,10 @@ function PlaygroundParameterContent({
         return (
           <div
             className={cn(
-              'grid gap-2 py-4 transition-opacity',
+              'grid gap-2 transition-opacity',
+              compact
+                ? 'py-4'
+                : 'border-border/70 bg-background/60 rounded-lg border p-3',
               (!enabled || disabled) && 'opacity-55'
             )}
             key={control.key}
@@ -215,8 +235,9 @@ export function PlaygroundParameterPanel(
 }
 
 /**
- * Shows and hides the parameter panel. Without room for one (no `panel`), the
- * parameters open in a sheet instead.
+ * Shows and hides the parameter panel. Without one (no `panel`), the
+ * parameters open in a sheet instead, or in a popover on the classic layout's
+ * larger screens.
  */
 export function PlaygroundParameterButton(
   props: PlaygroundParameterPanelProps & {
@@ -224,6 +245,8 @@ export function PlaygroundParameterButton(
   }
 ) {
   const { t } = useTranslation()
+  const compact = usePageLayout() === 'compact'
+  const isMobile = useIsMobile()
   const { panel } = props
   const activeCount = PLAYGROUND_PARAMETER_CONTROLS.filter(
     (control) => props.parameterEnabled[control.key]
@@ -263,6 +286,34 @@ export function PlaygroundParameterButton(
     )
   }
 
+  if (!compact && !isMobile) {
+    return (
+      <Popover>
+        <Tooltip>
+          <TooltipTrigger render={<PopoverTrigger render={trigger} />} />
+          {tooltip}
+        </Tooltip>
+        <PopoverContent
+          align='start'
+          className='w-[22rem] max-w-[calc(100vw-2rem)] gap-3 p-3'
+          collisionPadding={8}
+          side='top'
+          sideOffset={8}
+        >
+          <div className='space-y-1 px-1'>
+            <div className='text-sm font-semibold'>
+              {t('Parameter settings')}
+            </div>
+            <div className='text-muted-foreground text-xs leading-4'>
+              {t('Only enabled parameters are sent with the request.')}
+            </div>
+          </div>
+          <PlaygroundParameterContent {...props} className='p-1' />
+        </PopoverContent>
+      </Popover>
+    )
+  }
+
   return (
     <Sheet>
       <Tooltip>
@@ -279,7 +330,10 @@ export function PlaygroundParameterButton(
             {t('Only enabled parameters are sent with the request.')}
           </SheetDescription>
         </SheetHeader>
-        <PlaygroundParameterContent {...props} />
+        <PlaygroundParameterContent
+          {...props}
+          className={compact ? undefined : 'px-4 pb-4'}
+        />
       </SheetContent>
     </Sheet>
   )

@@ -18,8 +18,19 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { createFileRoute } from '@tanstack/react-router'
 
+import { CompactOnlyPage } from '@/components/layout'
 import { BillingHistoryCard } from '@/features/wallet/components/billing-history-card'
 
 export const Route = createFileRoute('/_authenticated/wallet/billing')({
-  component: BillingHistoryCard,
+  component: RouteComponent,
 })
+
+function RouteComponent() {
+  return (
+    <CompactOnlyPage
+      classic={{ to: '/wallet', search: { show_history: true } }}
+    >
+      <BillingHistoryCard />
+    </CompactOnlyPage>
+  )
+}

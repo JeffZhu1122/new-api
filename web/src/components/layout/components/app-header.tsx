@@ -16,72 +16,139 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Link } from '@tanstack/react-router'
-import { Wallet } from 'lucide-react'
-import { useState } from 'react'
-import { useTranslation } from 'react-i18next'
-
 import { ConfigDrawer } from '@/components/config-drawer'
+import { LanguageSwitcher } from '@/components/language-switcher'
 import { NotificationPopover } from '@/components/notification-popover'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { Search } from '@/components/search'
-import { Button } from '@/components/ui/button'
+import { SystemUpdateAction } from '@/features/system-update/system-update-action'
 import { useNotifications } from '@/hooks/use-notifications'
-import { useSelfBalance } from '@/hooks/use-self-balance'
-import { useIsSidebarModuleVisible } from '@/hooks/use-sidebar-config'
-import { formatQuota } from '@/lib/format'
+import { useTopNavLinks } from '@/hooks/use-top-nav-links'
 
+import { defaultTopNavLinks } from '../config/top-nav.config'
+import type { TopNavLink } from '../types'
 import { Header } from './header'
-
-/** Balance shortcut to the wallet, absent when the wallet page is hidden. */
-function BalanceLink() {
-  const { t } = useTranslation()
-  const balance = useSelfBalance()
-  const visible = useIsSidebarModuleVisible('/wallet')
-  if (!visible) return null
-
-  const amount = formatQuota(balance)
-  return (
-    <Button
-      variant='ghost'
-      size='sm'
-      className='gap-1.5 px-2 tabular-nums'
-      aria-label={`${t('Balance')} ${amount}`}
-      render={<Link to='/wallet' />}
-    >
-      <Wallet className='text-muted-foreground size-4' aria-hidden='true' />
-      {amount}
-    </Button>
-  )
-}
+import { SystemBrand } from './system-brand'
+import { TopNav } from './top-nav'
 
 /**
- * Bar above the console content: search on the left; balance, notifications
- * and the account menu on the right. Language and appearance live in the
- * account menu.
+ * General application Header component
+ * Integrates navigation bar, search, configuration and profile functions
+ *
+ * @example
+ * // Basic usage
+ * <AppHeader />
+ *
+ * @example
+ * // Custom navigation links
+ * <AppHeader navLinks={customLinks} />
+ *
+ * @example
+ * // Hide navigation bar and search box
+ * <AppHeader showTopNav={false} showSearch={false} />
+ *
+ * @example
+ * // Fully customize left and right content
+ * <AppHeader
+ *   leftContent={<CustomLeft />}
+ *   rightContent={<CustomRight />}
+ * />
  */
-export function AppHeader() {
+type AppHeaderProps = {
+  /**
+   * Custom navigation links, uses default global navigation or dynamically generated from backend if not provided
+   */
+  navLinks?: TopNavLink[]
+  /**
+   * Whether to show top navigation bar
+   * @default true
+   */
+  showTopNav?: boolean
+  /**
+   * Left content, overrides TopNav if provided
+   */
+  leftContent?: React.ReactNode
+  /**
+   * Whether to show search box
+   * @default true
+   */
+  showSearch?: boolean
+  /**
+   * Custom right content, overrides default right content if provided
+   */
+  rightContent?: React.ReactNode
+  /**
+   * Whether to show notification button
+   * @default true
+   */
+  showNotifications?: boolean
+  /**
+   * Whether to show config drawer
+   * @default true
+   */
+  showConfigDrawer?: boolean
+  /**
+   * Whether to show profile dropdown
+   * @default true
+   */
+  showProfileDropdown?: boolean
+}
+
+export function AppHeader({
+  navLinks = defaultTopNavLinks,
+  showTopNav = true,
+  leftContent,
+  showSearch = true,
+  rightContent,
+  showNotifications = true,
+  showConfigDrawer = true,
+  showProfileDropdown = true,
+}: AppHeaderProps) {
+  // Prioritize dynamically generated links from backend
+  const dynamicLinks = useTopNavLinks()
+  const links = dynamicLinks.length > 0 ? dynamicLinks : navLinks
+
+  // Notifications hook
   const notifications = useNotifications()
-  const [appearanceOpen, setAppearanceOpen] = useState(false)
 
   return (
     <Header>
-      <Search className='w-8 flex-none [&>span]:hidden sm:[&>span]:inline' />
-      <div className='ms-auto flex shrink-0 items-center gap-1 sm:gap-1.5'>
-        <BalanceLink />
-        <NotificationPopover
-          open={notifications.popoverOpen}
-          onOpenChange={notifications.setPopoverOpen}
-          unreadCount={notifications.unreadCount}
-          activeTab={notifications.activeTab}
-          onTabChange={notifications.setActiveTab}
-          notice={notifications.notice}
-          announcements={notifications.announcements}
-          loading={notifications.loading}
-        />
-        <ProfileDropdown onOpenAppearance={() => setAppearanceOpen(true)} />
+      <div className='@container/system-brand flex min-w-0 flex-1 items-center gap-1'>
+        <SystemBrand variant='inline' />
+        <SystemUpdateAction presentation='version' />
       </div>
-      <ConfigDrawer open={appearanceOpen} onOpenChange={setAppearanceOpen} />
+
+      {leftContent ? (
+        <div className='ms-2 flex items-center'>{leftContent}</div>
+      ) : null}
+
+      {rightContent ?? (
+        <div className='ms-auto flex shrink-0 items-center gap-1 sm:gap-2'>
+          {showTopNav && (
+            <div className='me-1 hidden lg:block'>
+              <TopNav links={links} />
+            </div>
+          )}
+          {showSearch && (
+            <Search className='w-8 flex-none [&>span]:hidden sm:[&>span]:inline' />
+          )}
+          {showNotifications && (
+            <NotificationPopover
+              open={notifications.popoverOpen}
+              onOpenChange={notifications.setPopoverOpen}
+              unreadCount={notifications.unreadCount}
+              activeTab={notifications.activeTab}
+              onTabChange={notifications.setActiveTab}
+              notice={notifications.notice}
+              announcements={notifications.announcements}
+              loading={notifications.loading}
+            />
+          )}
+          <LanguageSwitcher />
+          {showConfigDrawer && <ConfigDrawer />}
+          {showProfileDropdown && <ProfileDropdown />}
+        </div>
+      )}
     </Header>
   )
 }

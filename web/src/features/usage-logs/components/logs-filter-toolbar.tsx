@@ -37,6 +37,7 @@ import {
   DrawerTrigger,
 } from '@/components/ui/drawer'
 import { Input } from '@/components/ui/input'
+import { usePageLayout } from '@/context/page-layout-provider'
 import { useMediaQuery } from '@/hooks'
 import { cn } from '@/lib/utils'
 
@@ -92,6 +93,7 @@ export function LogsFilterInput(props: ComponentProps<typeof Input>) {
 
 export function LogsFilterToolbar<TData>(props: LogsFilterToolbarProps<TData>) {
   const { t } = useTranslation()
+  const compact = usePageLayout() === 'compact'
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
   const isMobile = useMediaQuery('(max-width: 640px)')
@@ -111,6 +113,10 @@ export function LogsFilterToolbar<TData>(props: LogsFilterToolbarProps<TData>) {
     setMobileFiltersOpen(false)
   }
 
+  let advancedToggleLabel = t('More filters')
+  if (!compact) {
+    advancedToggleLabel = advancedOpen ? t('Collapse') : t('Expand')
+  }
   const advancedToggle = hasAdvancedFilters ? (
     <Button
       type='button'
@@ -124,7 +130,7 @@ export function LogsFilterToolbar<TData>(props: LogsFilterToolbarProps<TData>) {
           'text-primary hover:text-primary'
       )}
     >
-      {t('More filters')}
+      {advancedToggleLabel}
       {activeAdvancedCount > 0 && (
         <Badge className='ml-0.5 size-5 justify-center p-0 text-[10px]'>
           {activeAdvancedCount}
@@ -250,6 +256,59 @@ export function LogsFilterToolbar<TData>(props: LogsFilterToolbarProps<TData>) {
           </div>
         </DrawerContent>
       </Drawer>
+    )
+  }
+
+  if (!compact) {
+    return (
+      <div
+        className={cn(
+          'bg-card/50 rounded-lg border p-2.5 sm:p-3',
+          props.className
+        )}
+      >
+        <div className='flex flex-wrap items-start gap-2'>
+          <div className='grid min-w-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]'>
+            {props.primaryFilters}
+          </div>
+          {advancedToggle && (
+            <div className='flex shrink-0 items-center justify-end'>
+              {advancedToggle}
+            </div>
+          )}
+        </div>
+
+        {advancedOpen && props.advancedFilters && (
+          <div className='mt-2 grid grid-cols-1 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]'>
+            {props.advancedFilters}
+          </div>
+        )}
+
+        <div className='mt-2 flex flex-wrap items-center gap-2'>
+          {props.stats}
+          <div className='ms-auto flex flex-wrap items-center justify-end gap-1.5 sm:gap-2'>
+            {props.actionStart}
+            <Button
+              type='button'
+              variant='outline'
+              onClick={props.onReset}
+              disabled={!props.hasActiveFilters}
+            >
+              {t('Reset')}
+            </Button>
+            <Button
+              type='button'
+              onClick={props.onSearch}
+              disabled={props.searchLoading}
+            >
+              {props.searchLoading && <Loader2 className='animate-spin' />}
+              {t('Search')}
+            </Button>
+            {props.actionEnd}
+            <DataTableViewOptions table={props.table} />
+          </div>
+        </div>
+      </div>
     )
   }
 

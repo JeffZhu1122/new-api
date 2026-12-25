@@ -36,8 +36,10 @@ import {
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { PageLayoutProvider } from '@/context/page-layout-provider'
 import { ThemeProvider } from '@/context/theme-provider'
 import { api } from '@/lib/api'
+import type { PageLayout } from '@/lib/page-layout'
 import { STATUS_QUERY_KEY } from '@/lib/status-query'
 import { useAuthStore } from '@/stores/auth-store'
 import { useSystemConfigStore } from '@/stores/system-config-store'
@@ -80,7 +82,10 @@ afterEach(() => {
   Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 })
 })
 
-async function renderHeader(initialPath: string) {
+async function renderHeader(
+  initialPath: string,
+  layout: PageLayout = 'compact'
+) {
   // An empty status keeps the default module set, which includes Docs and About.
   client.setQueryData(STATUS_QUERY_KEY, {})
   const rootRoute = createRootRoute({
@@ -101,11 +106,13 @@ async function renderHeader(initialPath: string) {
   })
   await router.load()
   render(
-    <QueryClientProvider client={client}>
-      <ThemeProvider>
-        <RouterProvider router={router} />
-      </ThemeProvider>
-    </QueryClientProvider>
+    <PageLayoutProvider value={layout}>
+      <QueryClientProvider client={client}>
+        <ThemeProvider>
+          <RouterProvider router={router} />
+        </ThemeProvider>
+      </QueryClientProvider>
+    </PageLayoutProvider>
   )
   return router
 }
@@ -131,6 +138,17 @@ describe('PublicHeader', () => {
     for (const name of ['Home', 'Console']) {
       expect(within(banner).queryByRole('link', { name })).toBeNull()
     }
+  })
+
+  it('in the classic layout lists every page, Home and Console included', async () => {
+    await renderHeader('/', 'classic')
+
+    const banner = await screen.findByRole('banner')
+    const hrefs = ['Home', 'Console', 'Docs', 'About'].map((name) =>
+      within(banner).getByRole('link', { name }).getAttribute('href')
+    )
+    expect(hrefs).toEqual(['/', '/dashboard', '/docs', '/about'])
+    expect(within(banner).queryByRole('button', { name: 'Sign up' })).toBeNull()
   })
 
   it('when signed out offers registration only while the site accepts it', async () => {

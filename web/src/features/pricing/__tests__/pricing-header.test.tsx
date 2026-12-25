@@ -27,12 +27,9 @@ import {
 import { render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { DirectionProvider } from '@/context/direction-provider'
-import { ThemeCustomizationProvider } from '@/context/theme-customization-provider'
-import { ThemeProvider } from '@/context/theme-provider'
+import { PageLayoutProvider } from '@/context/page-layout-provider'
 import { api } from '@/lib/api'
 import { STATUS_QUERY_KEY } from '@/lib/status-query'
-import { useAuthStore } from '@/stores/auth-store'
 
 import { Pricing } from '../index'
 
@@ -53,7 +50,6 @@ beforeEach(() => {
 
 afterEach(() => {
   client.clear()
-  useAuthStore.setState(useAuthStore.getInitialState(), true)
   vi.restoreAllMocks()
   window.localStorage.clear()
 })
@@ -80,69 +76,71 @@ async function renderPricing() {
   })
   await router.load()
   return render(
-    <QueryClientProvider client={client}>
-      <ThemeProvider>
-        <ThemeCustomizationProvider>
-          <DirectionProvider>
-            <RouterProvider router={router} />
-          </DirectionProvider>
-        </ThemeCustomizationProvider>
-      </ThemeProvider>
-    </QueryClientProvider>
+    <PageLayoutProvider value='classic'>
+      <QueryClientProvider client={client}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </PageLayoutProvider>
   )
 }
 
-function mockEmptyCatalog() {
-  mockPricingResponse(async () => ({
-    data: {
-      success: true,
-      data: [],
-      vendors: [],
-      group_ratio: {},
-      usable_group: {},
-    },
-  }))
-}
+describe('pricing page header', () => {
+  it('opens on model cards beside the filter sidebar', async () => {
+    mockPricingResponse(async () => ({
+      data: {
+        success: true,
+        data: [
+          {
+            model_name: 'example-model',
+            quota_type: 0,
+            model_ratio: 1,
+            completion_ratio: 1,
+            enable_groups: ['default'],
+          },
+        ],
+        vendors: [],
+        group_ratio: { default: 1 },
+        usable_group: { default: 'default' },
+      },
+    }))
 
-describe('pricing page frame', () => {
-  it('keeps the heading and shows a busy placeholder while pricing loads', async () => {
+    await renderPricing()
+
+    expect(await screen.findByText('example-model')).toBeVisible()
+    expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Card view' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    )
+  })
+
+  it('shows the busy skeleton instead of the header while pricing loads', async () => {
     mockPricingResponse(() => new Promise(() => undefined))
 
     const { container } = await renderPricing()
 
+    expect(container.querySelector('[aria-busy="true"]')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Model Square' })).toBeNull()
+  })
+
+  it('shrinks the gradient title to its text and balances the description lines', async () => {
+    mockPricingResponse(async () => ({
+      data: {
+        success: true,
+        data: [],
+        vendors: [],
+        group_ratio: {},
+        usable_group: {},
+      },
+    }))
+
+    await renderPricing()
+
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Model Square' })
-    ).toBeVisible()
-    expect(container.querySelector('[aria-busy="true"]')).toBeInTheDocument()
-  })
-
-  it('shows visitors the site header and the page introduction', async () => {
-    mockEmptyCatalog()
-
-    await renderPricing()
-
-    expect(await screen.findByText(/^Discover curated AI models/)).toBeVisible()
-    expect(await screen.findByText('⌘K')).toBeInTheDocument()
-    expect(screen.queryByRole('tab', { name: 'Rankings' })).toBeNull()
-  })
-
-  it('opens inside the console for signed-in users, with Rankings one tab away', async () => {
-    useAuthStore.getState().auth.setUser({ id: 1, username: 'alice', role: 1 })
-    mockEmptyCatalog()
-
-    await renderPricing()
-
+    ).toHaveClass('brand-text-aurora', 'mx-auto', 'w-fit')
     expect(
-      await screen.findByRole('heading', { level: 2, name: 'Model Square' })
-    ).toBeVisible()
-    expect(screen.getByRole('tab', { name: 'Model Square' })).toHaveAttribute(
-      'aria-selected',
-      'true'
-    )
-    expect(screen.getByRole('tab', { name: 'Rankings' })).toHaveAttribute(
-      'href',
-      '/rankings'
-    )
-    expect(screen.queryByText(/^Discover curated AI models/)).toBeNull()
+      screen.getByText(/^Discover curated AI models/, { selector: 'p' })
+    ).toHaveClass('text-balance')
   })
 })

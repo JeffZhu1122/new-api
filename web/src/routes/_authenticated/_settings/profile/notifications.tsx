@@ -18,10 +18,19 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { createFileRoute } from '@tanstack/react-router'
 
+import { CompactOnlyPage } from '@/components/layout'
 import { NotificationSettings } from '@/features/profile/components/notification-settings'
 
 export const Route = createFileRoute(
   '/_authenticated/_settings/profile/notifications'
 )({
-  component: NotificationSettings,
+  component: RouteComponent,
 })
+
+function RouteComponent() {
+  return (
+    <CompactOnlyPage classic={{ to: '/profile' }}>
+      <NotificationSettings />
+    </CompactOnlyPage>
+  )
+}

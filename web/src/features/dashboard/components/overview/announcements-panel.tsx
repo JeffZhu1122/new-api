@@ -16,10 +16,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { Megaphone } from 'lucide-react'
 import { memo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { ScrollArea } from '@/components/ui/scroll-area'
 import { useAnnouncements } from '@/features/dashboard/hooks/use-status-data'
 import { getPreviewText } from '@/features/dashboard/lib'
 import type { AnnouncementItem } from '@/features/dashboard/types'
@@ -27,8 +27,8 @@ import { getAnnouncementColorClass } from '@/lib/colors'
 import { formatDateTimeObject } from '@/lib/time'
 import { cn } from '@/lib/utils'
 
-import { PanelWrapper } from '../ui/panel-wrapper'
 import { AnnouncementDetailModal } from './announcement-detail-dialog'
+import { StatusPanel } from './status-panel'
 
 const AnnouncementStatusDot = memo(function AnnouncementStatusDot(props: {
   type?: string
@@ -45,7 +45,7 @@ const AnnouncementStatusDot = memo(function AnnouncementStatusDot(props: {
 
 export function AnnouncementsPanel() {
   const { t } = useTranslation()
-  const { items: list } = useAnnouncements()
+  const { items: list, loading } = useAnnouncements()
   const [selectedAnnouncement, setSelectedAnnouncement] =
     useState<AnnouncementItem | null>(null)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
@@ -55,53 +55,58 @@ export function AnnouncementsPanel() {
     setIsDialogOpen(true)
   }
 
-  if (list.length === 0) return null
-
   return (
-    <PanelWrapper title={t('Announcements')} contentClassName='p-0 sm:p-0'>
-      <ScrollArea className='max-h-72'>
-        <div>
-          {list.map((item: AnnouncementItem, idx: number) => {
-            const key = item.id ?? `announcement-${idx}`
-            return (
-              <button
-                key={key}
-                type='button'
-                onClick={() => handleAnnouncementClick(item)}
-                className={cn(
-                  'group hover:bg-muted/40 w-full px-3 py-3 text-left transition-colors sm:px-5 sm:py-3.5',
-                  idx < list.length - 1 && 'border-border/60 border-b'
-                )}
-              >
-                <div className='flex items-start gap-2.5'>
-                  <AnnouncementStatusDot type={item.type} />
-                  <div className='flex min-w-0 flex-1 flex-col gap-1'>
-                    <p className='line-clamp-1 text-sm font-medium'>
-                      {getPreviewText(item.content)}
-                    </p>
-                    <div className='flex items-center justify-between'>
-                      {item.publishDate && (
-                        <time className='text-muted-foreground/60 text-xs'>
-                          {formatDateTimeObject(new Date(item.publishDate))}
-                        </time>
-                      )}
-                      <span className='text-muted-foreground/40 text-xs opacity-0 transition-opacity group-hover:opacity-100'>
-                        {t('Click for details')}
-                      </span>
-                    </div>
+    <StatusPanel
+      title={t('Announcements')}
+      description={t('Latest platform updates and notices')}
+      icon={<Megaphone />}
+      iconTone='warning'
+      loading={loading}
+      empty={list.length === 0}
+      emptyMessage={t('No announcements at this time')}
+      size='md'
+    >
+      <div>
+        {list.map((item: AnnouncementItem, idx: number) => {
+          const key = item.id ?? `announcement-${idx}`
+          return (
+            <button
+              key={key}
+              type='button'
+              onClick={() => handleAnnouncementClick(item)}
+              className={cn(
+                'group hover:bg-muted/40 w-full px-3 py-3 text-left transition-colors sm:px-5 sm:py-3.5',
+                idx < list.length - 1 && 'border-border/60 border-b'
+              )}
+            >
+              <div className='flex items-start gap-2.5'>
+                <AnnouncementStatusDot type={item.type} />
+                <div className='flex min-w-0 flex-1 flex-col gap-1'>
+                  <p className='line-clamp-1 text-sm font-medium'>
+                    {getPreviewText(item.content)}
+                  </p>
+                  <div className='flex items-center justify-between'>
+                    {item.publishDate && (
+                      <time className='text-muted-foreground/60 text-xs'>
+                        {formatDateTimeObject(new Date(item.publishDate))}
+                      </time>
+                    )}
+                    <span className='text-muted-foreground/40 text-xs opacity-0 transition-opacity group-hover:opacity-100'>
+                      {t('Click for details')}
+                    </span>
                   </div>
                 </div>
-              </button>
-            )
-          })}
-        </div>
-      </ScrollArea>
+              </div>
+            </button>
+          )
+        })}
+      </div>
 
       <AnnouncementDetailModal
         open={isDialogOpen}
         onOpenChange={setIsDialogOpen}
         announcement={selectedAnnouncement}
       />
-    </PanelWrapper>
+    </StatusPanel>
   )
 }

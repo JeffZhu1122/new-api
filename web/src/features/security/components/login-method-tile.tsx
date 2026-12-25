@@ -16,24 +16,17 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Check, Plus, type LucideIcon } from 'lucide-react'
-import type { ElementType, ReactNode } from 'react'
+import { Check, Link2, Plus } from 'lucide-react'
+import type { CSSProperties, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { AccountSection } from '@/components/account-section'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
-type LoginMethodTileProps = {
-  icon: ElementType
-  label: string
-  bound: boolean
-  /** The account linked, such as an email address. */
-  detail?: string
-  disabled: boolean
-  onBind: () => void
-  /** What can be done with a linked account. */
-  action?: { label: string; icon: LucideIcon; onClick: () => void }
-}
+import type { LoginMethod } from './login-method-list'
+
+type LoginMethodTileProps = Omit<LoginMethod, 'key'> & { disabled: boolean }
 
 const TILE_CLASS =
   'flex h-full w-full flex-col items-center justify-center gap-2.5 rounded-xl border px-3 py-5 text-center'
@@ -42,7 +35,7 @@ const TILE_CLASS =
  * One way to sign in. An unlinked one is a button that links it; a linked one
  * keeps its action in the corner, so a stray click changes nothing.
  */
-export function LoginMethodTile(props: LoginMethodTileProps) {
+function LoginMethodTile(props: LoginMethodTileProps) {
   const { t } = useTranslation()
 
   if (!props.bound) {
@@ -133,5 +126,58 @@ function TileBody(props: {
         </span>
       </span>
     </>
+  )
+}
+
+/** Login methods of the compact layout: a section with a tile for each. */
+export function LoginMethodTiles(props: {
+  methods: LoginMethod[]
+  disabled: boolean
+  notice?: ReactNode
+}) {
+  const { t } = useTranslation()
+  const total = props.methods.length
+  const linked = props.methods.filter((method) => method.bound).length
+  // Too many for one row go into two even rows where the page is wide enough.
+  const columns = total > 6 ? Math.ceil(total / 2) : total
+
+  return (
+    <AccountSection
+      id='account-login-methods'
+      title={t('Login methods')}
+      icon={Link2}
+      headerNote={
+        <span className='text-muted-foreground text-sm tabular-nums'>
+          <span aria-hidden='true'>
+            {linked}/{total}
+          </span>
+          <span className='sr-only'>
+            {t('{{linked}} of {{total}} linked', { linked, total })}
+          </span>
+        </span>
+      }
+    >
+      <div className='space-y-4 p-4 sm:p-5'>
+        {props.notice}
+        <ul
+          aria-label={t('Login methods')}
+          className='flex flex-wrap gap-3 [&>*]:min-w-0 [&>*]:flex-[1_1_max(9.5rem,calc(100%/var(--columns)-0.75rem))]'
+          style={{ '--columns': columns } as CSSProperties}
+        >
+          {props.methods.map((method) => (
+            <LoginMethodTile
+              key={method.key}
+              icon={method.icon}
+              label={method.label}
+              bound={method.bound}
+              detail={method.detail}
+              disabled={props.disabled}
+              onBind={method.onBind}
+              action={method.action}
+            />
+          ))}
+        </ul>
+      </div>
+    </AccountSection>
   )
 }

@@ -170,6 +170,7 @@ func GetStatus(c *gin.Context) {
 		"chinese_disabled":           system_setting.IsChineseDisabled(),
 		"chinese_disabled_by_env":    common.ChineseDisabledByEnv,
 		"home_page_style":            system_setting.EffectiveHomePageStyle(),
+		"page_layout":                system_setting.EffectivePageLayout(),
 		"home_page_disabled":         system_setting.GetInterfaceSettings().HomePageDisabled,
 		"home_page_link":             system_setting.GetInterfaceSettings().HomePageLink,
 	}

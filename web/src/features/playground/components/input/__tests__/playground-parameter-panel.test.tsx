@@ -21,7 +21,9 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
+import { PageLayoutProvider } from '@/context/page-layout-provider'
 import { api } from '@/lib/api'
+import type { PageLayout } from '@/lib/page-layout'
 import { useAuthStore } from '@/stores/auth-store'
 
 import { Playground } from '../../../index'
@@ -34,11 +36,13 @@ function mockScreen(wide: boolean) {
   }))
 }
 
-function renderPlayground() {
+function renderPlayground(layout: PageLayout = 'compact') {
   return render(
-    <QueryClientProvider client={new QueryClient()}>
-      <Playground />
-    </QueryClientProvider>
+    <PageLayoutProvider value={layout}>
+      <QueryClientProvider client={new QueryClient()}>
+        <Playground />
+      </QueryClientProvider>
+    </PageLayoutProvider>
   )
 }
 
@@ -83,4 +87,18 @@ it('opens the parameters in a sheet where there is no room beside the conversati
   expect(
     await screen.findByRole('dialog', { name: 'Parameter settings' })
   ).toBeVisible()
+})
+
+it('opens the parameters in a popover on wide screens in the classic layout', async () => {
+  mockScreen(true)
+  renderPlayground('classic')
+  expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
+  const button = screen.getByRole('button', { name: 'Parameters' })
+  await waitFor(() => expect(button).toBeEnabled())
+  await userEvent.click(button)
+  const popover = await screen.findByRole('dialog')
+  expect(popover).toHaveAttribute('data-slot', 'popover-content')
+  expect(popover).toHaveTextContent(
+    'Only enabled parameters are sent with the request.'
+  )
 })

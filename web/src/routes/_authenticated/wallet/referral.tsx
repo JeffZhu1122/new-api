@@ -18,8 +18,17 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { createFileRoute } from '@tanstack/react-router'
 
+import { CompactOnlyPage } from '@/components/layout'
 import { WalletReferral } from '@/features/wallet/components/wallet-referral'
 
 export const Route = createFileRoute('/_authenticated/wallet/referral')({
-  component: WalletReferral,
+  component: RouteComponent,
 })
+
+function RouteComponent() {
+  return (
+    <CompactOnlyPage classic={{ to: '/wallet' }}>
+      <WalletReferral />
+    </CompactOnlyPage>
+  )
+}

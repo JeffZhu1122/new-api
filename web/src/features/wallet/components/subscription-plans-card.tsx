@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { RefreshCw, Sparkles, Check } from 'lucide-react'
+import { Crown, RefreshCw, Sparkles, Check } from 'lucide-react'
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -46,6 +46,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
+import { usePageLayout } from '@/context/page-layout-provider'
 import {
   getPublicPlans,
   getSelfSubscriptionFull,
@@ -66,6 +67,8 @@ import type { PaymentMethod, TopupInfo } from '../types'
 
 interface SubscriptionPlansCardProps {
   topupInfo: TopupInfo | null
+  /** Told whether there is anything to show, for the page to close the gap. */
+  onAvailabilityChange?: (available: boolean) => void
   userQuota?: number
   onPurchaseSuccess?: () => void | Promise<void>
 }
@@ -96,10 +99,12 @@ function getBillingPreferenceLabel(
 
 export function SubscriptionPlansCard({
   topupInfo,
+  onAvailabilityChange,
   userQuota,
   onPurchaseSuccess,
 }: SubscriptionPlansCardProps) {
   const { t } = useTranslation()
+  const compact = usePageLayout() === 'compact'
 
   const [plans, setPlans] = useState<PlanRecord[]>([])
   const [activeSubscriptions, setActiveSubscriptions] = useState<
@@ -194,6 +199,7 @@ export function SubscriptionPlansCard({
 
   const hasActive = activeSubscriptions.length > 0
   const hasAny = allSubscriptions.length > 0
+  const isAvailable = loading || plans.length > 0 || hasAny
   const disablePref = !hasActive
   const isSubPref =
     billingPreference === 'subscription_first' ||
@@ -208,6 +214,10 @@ export function SubscriptionPlansCard({
     }
     return map
   }, [allSubscriptions])
+
+  useEffect(() => {
+    onAvailabilityChange?.(isAvailable)
+  }, [isAvailable, onAvailabilityChange])
 
   const planTitleMap = useMemo(() => {
     const map = new Map<number, string>()
@@ -234,13 +244,20 @@ export function SubscriptionPlansCard({
 
   if (loading) {
     return (
-      <TitledCard title={t('Subscription Plans')}>
+      <TitledCard
+        title={t('Subscription Plans')}
+        icon={<Crown className='h-4 w-4' />}
+        iconTone='warning'
+        disableHoverEffect
+      >
         <Skeleton className='h-48 w-full' />
       </TitledCard>
     )
   }
 
   if (plans.length === 0 && !hasAny) {
+    // The classic wallet has other cards; the compact one is on its own page.
+    if (!compact) return null
     return (
       <EmptyState
         className='brand-surface rounded-2xl'
@@ -255,10 +272,13 @@ export function SubscriptionPlansCard({
       <TitledCard
         title={t('Subscription Plans')}
         description={t('Subscribe to a plan for model access')}
-        contentClassName='space-y-5'
+        icon={<Crown className='h-4 w-4' />}
+        iconTone='warning'
+        disableHoverEffect
+        contentClassName={compact ? 'space-y-5' : 'space-y-4 sm:space-y-5'}
       >
         {/* My subscriptions & billing preference */}
-        <div>
+        <div className={cn(!compact && 'rounded-xl border p-3 sm:p-4')}>
           <div className='flex flex-wrap items-center justify-between gap-2.5 sm:gap-3'>
             <div className='flex min-w-0 flex-wrap items-center gap-2'>
               <span className='text-sm font-medium'>
@@ -384,7 +404,12 @@ export function SubscriptionPlansCard({
           )}
 
           {hasAny && (
-            <div className='mt-3 max-h-64 space-y-3 overflow-y-auto'>
+            <div
+              className={cn(
+                'mt-3 max-h-64 space-y-3 overflow-y-auto',
+                !compact && 'border-t pt-3 pr-1'
+              )}
+            >
               {allSubscriptions.map((sub) => {
                 const subscription = sub.subscription
                 const totalAmount = Number(subscription?.amount_total || 0)
@@ -433,7 +458,12 @@ export function SubscriptionPlansCard({
                 return (
                   <div
                     key={subscription?.id}
-                    className='bg-muted/50 rounded-lg p-3 text-xs'
+                    className={cn(
+                      'p-3 text-xs',
+                      compact
+                        ? 'bg-muted/50 rounded-lg'
+                        : 'bg-background rounded-md border'
+                    )}
                   >
                     <div className='flex items-center justify-between'>
                       <div className='flex items-center gap-2'>
@@ -506,7 +536,14 @@ export function SubscriptionPlansCard({
 
         {/* Available plans grid */}
         {plans.length > 0 ? (
-          <div className='grid grid-cols-1 gap-3 border-t pt-5 sm:grid-cols-2 xl:grid-cols-3'>
+          <div
+            className={cn(
+              'grid grid-cols-1 gap-3',
+              compact
+                ? 'border-t pt-5 sm:grid-cols-2 xl:grid-cols-3'
+                : '2xl:grid-cols-2 2xl:gap-4'
+            )}
+          >
             {plans.map((p, index) => {
               const plan = p?.plan
               if (!plan) return null
@@ -536,7 +573,7 @@ export function SubscriptionPlansCard({
                   key={plan.id}
                   data-card-hover='false'
                   className={cn(
-                    'py-0',
+                    compact && 'py-0',
                     isPopular && 'border-primary/70 shadow-sm'
                   )}
                 >

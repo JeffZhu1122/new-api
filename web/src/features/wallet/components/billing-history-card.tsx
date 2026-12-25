@@ -22,16 +22,6 @@ import { useTranslation } from 'react-i18next'
 
 import { CopyButton } from '@/components/copy-button'
 import { StatusBadge } from '@/components/status-badge'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -54,6 +44,7 @@ import {
   formatTimestamp,
 } from '../lib/billing'
 import type { TopupRecord } from '../types'
+import { CompleteOrderDialog } from './dialogs/complete-order-dialog'
 
 function BillingRow(props: {
   record: TopupRecord
@@ -136,12 +127,6 @@ export function BillingHistoryCard() {
   } = useBillingHistory()
   const [confirmTradeNo, setConfirmTradeNo] = useState<string | null>(null)
   const totalPages = Math.ceil(total / pageSize)
-
-  const handleConfirmComplete = async () => {
-    if (confirmTradeNo && (await handleCompleteOrder(confirmTradeNo))) {
-      setConfirmTradeNo(null)
-    }
-  }
 
   return (
     <>
@@ -255,33 +240,12 @@ export function BillingHistoryCard() {
         )}
       </TitledCard>
 
-      {/* Confirm Complete Order Dialog */}
-      <AlertDialog
-        open={!!confirmTradeNo}
-        onOpenChange={(open) => !open && setConfirmTradeNo(null)}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('Complete Order')}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {t(
-                'Are you sure you want to manually complete this order? The user will be credited with the corresponding quota.'
-              )}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={completing}>
-              {t('Cancel')}
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleConfirmComplete}
-              disabled={completing}
-            >
-              {completing ? t('Processing...') : t('Confirm')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <CompleteOrderDialog
+        tradeNo={confirmTradeNo}
+        completing={completing}
+        onClose={() => setConfirmTradeNo(null)}
+        onComplete={handleCompleteOrder}
+      />
     </>
   )
 }

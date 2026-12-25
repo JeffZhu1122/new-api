@@ -25,6 +25,7 @@ import { useTranslation } from 'react-i18next'
 import { SectionPageLayout } from '@/components/layout'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { usePageLayout } from '@/context/page-layout-provider'
 import { getUserProfile } from '@/features/profile/api'
 import { AUDIT_URL, useSettingsTabs } from '@/hooks/use-section-tabs'
 import { canReadAllAudit } from '@/lib/admin-permissions'
@@ -39,7 +40,9 @@ export function AuditLogs() {
   const [scope, setScope] = useState<'all' | 'self'>('all')
   const [accessRevoked, setAccessRevoked] = useState(false)
   const canReadAll = canReadAllAudit(user)
-  // Users come here from the settings; admins from their own menu entry.
+  // In the compact layout users come here from the settings; everyone else has
+  // a menu entry for this page.
+  const compact = usePageLayout() === 'compact'
   const settingsPage = useSettingsTabs().find((tab) => tab.url !== AUDIT_URL)
   const effectiveScope = canReadAll && !accessRevoked ? scope : 'self'
   const userId = user?.id
@@ -85,7 +88,7 @@ export function AuditLogs() {
     <SectionPageLayout fixedContent>
       <SectionPageLayout.Title>{t('Audit Logs')}</SectionPageLayout.Title>
       <SectionPageLayout.Actions>
-        {!canReadAll && settingsPage && (
+        {compact && !canReadAll && settingsPage && (
           <Button
             variant='outline'
             size='sm'

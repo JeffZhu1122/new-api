@@ -14,14 +14,22 @@ const (
 	InterfaceHomePageStyleOptionKey    = "interface.home_page_style"
 	InterfaceHomePageDisabledOptionKey = "interface.home_page_disabled"
 	InterfaceHomePageLinkOptionKey     = "interface.home_page_link"
+	InterfacePageLayoutOptionKey       = "interface.page_layout"
 
 	HomePageStyleClassic = "classic"
 	HomePageStyleModern  = "modern"
 	HomePageStyleKraft   = "kraft"
+
+	PageLayoutClassic = "classic"
+	PageLayoutCompact = "compact"
 )
 
 // HomePageStyles are the built-in styles, the default first.
 var HomePageStyles = []string{HomePageStyleClassic, HomePageStyleModern, HomePageStyleKraft}
+
+// PageLayouts are the arrangements of the user pages and the console around
+// them. Both are maintained; every feature has to work in each.
+var PageLayouts = []string{PageLayoutClassic, PageLayoutCompact}
 
 // InterfaceLanguages are the web interface languages, written the way the
 // frontend stores them (zhCN and zhTW rather than BCP 47 tags).
@@ -52,10 +60,14 @@ type InterfaceSettings struct {
 	// the request comes from the site's own pages, and leaves the version out
 	// of it. The pages need the endpoint to load, so it cannot be turned off.
 	StatusAPIHidden bool `json:"status_api_hidden"`
+	// PageLayout picks how the user pages and the console around them are
+	// arranged, for everyone on the site. Colors follow HomePageStyle.
+	PageLayout string `json:"page_layout"`
 }
 
 var interfaceSettings = InterfaceSettings{
 	HomePageStyle: HomePageStyleClassic,
+	PageLayout:    PageLayoutCompact,
 }
 
 func init() {
@@ -81,6 +93,15 @@ func EffectiveHomePageStyle() string {
 	return HomePageStyleClassic
 }
 
+// EffectivePageLayout returns the stored layout, or compact for a value this
+// version does not know.
+func EffectivePageLayout() string {
+	if slices.Contains(PageLayouts, interfaceSettings.PageLayout) {
+		return interfaceSettings.PageLayout
+	}
+	return PageLayoutCompact
+}
+
 func ValidateInterfaceOption(key string, value string) error {
 	switch key {
 	case InterfaceDefaultLanguageOptionKey:
@@ -93,6 +114,11 @@ func ValidateInterfaceOption(key string, value string) error {
 			return nil
 		}
 		return common.NewMessage("Unsupported home page style: {{style}}", map[string]any{"style": value})
+	case InterfacePageLayoutOptionKey:
+		if slices.Contains(PageLayouts, value) {
+			return nil
+		}
+		return common.NewMessage("Unsupported page layout: {{layout}}", map[string]any{"layout": value})
 	case InterfaceHomePageLinkOptionKey:
 		if value == "" {
 			return nil

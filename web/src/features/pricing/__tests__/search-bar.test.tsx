@@ -20,6 +20,8 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
+import { PageLayoutProvider } from '@/context/page-layout-provider'
+
 import { SearchBar } from '../components/search-bar'
 
 describe('pricing search bar', () => {
@@ -72,6 +74,21 @@ describe('pricing search bar', () => {
     expect(screen.getByText('⌘K')).toHaveClass('hidden', 'sm:inline-block')
     expect(input).toHaveClass('pr-10', 'sm:pr-14')
     expect(input).not.toHaveClass('pr-14')
+  })
+
+  it('keeps the tall field below the page title in the classic layout', () => {
+    render(
+      <PageLayoutProvider value='classic'>
+        <SearchBar value='' onChange={vi.fn()} onClear={vi.fn()} />
+      </PageLayoutProvider>
+    )
+
+    expect(screen.getByRole('textbox', { name: 'Search models' })).toHaveClass(
+      'h-12',
+      'rounded-2xl',
+      'pr-11',
+      'sm:pr-16'
+    )
   })
 
   it('leaves Ctrl+K to the console command menu when its shortcut is off', async () => {

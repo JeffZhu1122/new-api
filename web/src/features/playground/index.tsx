@@ -18,6 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useState } from 'react'
 
+import { usePageLayout } from '@/context/page-layout-provider'
 import { useMediaQuery } from '@/hooks/use-media-query'
 
 import { PlaygroundChat } from './components/chat/playground-chat'
@@ -72,8 +73,10 @@ export function Playground() {
     clearMessages()
   }
 
-  // Beside the conversation the parameters need a wide screen.
-  const hasRoomForPanel = useMediaQuery('(min-width: 1024px)')
+  // Beside the conversation the parameters need a wide screen. The classic
+  // layout opens them from the button under the message instead.
+  const isWide = useMediaQuery('(min-width: 1024px)')
+  const hasRoomForPanel = usePageLayout() === 'compact' && isWide
   const [parametersOpen, setParametersOpen] = useState(loadParametersOpen)
   const handleParametersOpenChange = (open: boolean) => {
     setParametersOpen(open)

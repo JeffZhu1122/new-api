@@ -43,6 +43,7 @@ import {
   getInterfaceLanguageOptions,
   isInterfaceLanguageAllowed,
 } from '@/i18n/languages'
+import { resolvePageLayout, type PageLayout } from '@/lib/page-layout'
 import { resolveSiteStyle, type SiteStyle } from '@/lib/site-style'
 
 import { FormDirtyIndicator } from '../components/form-dirty-indicator'
@@ -73,6 +74,7 @@ const interfaceSchema = z.object({
       home_page_mode: z.enum(['show', 'sign_in', 'link']),
       home_page_link: z.string().trim(),
       home_page_style: z.string(),
+      page_layout: z.string(),
       default_language: z.string(),
       chinese_disabled: z.boolean(),
       status_api_hidden: z.boolean(),
@@ -104,6 +106,7 @@ type InterfaceSectionProps = {
     home_page_disabled: boolean
     home_page_link: string
     home_page_style: string
+    page_layout: string
     default_language: string
     chinese_disabled: boolean
     status_api_hidden: boolean
@@ -132,6 +135,7 @@ export function InterfaceSection(props: InterfaceSectionProps) {
           home_page_style: resolveSiteStyle(
             props.defaultValues.home_page_style
           ),
+          page_layout: resolvePageLayout(props.defaultValues.page_layout),
           default_language:
             props.defaultValues.default_language || FOLLOW_BROWSER,
           chinese_disabled: props.defaultValues.chinese_disabled,
@@ -195,6 +199,11 @@ export function InterfaceSection(props: InterfaceSectionProps) {
     { value: 'classic', label: t('Classic') },
     { value: 'modern', label: t('Modern') },
     { value: 'kraft', label: t('Kraft') },
+  ]
+
+  const pageLayoutItems: { value: PageLayout; label: string }[] = [
+    { value: 'classic', label: t('Classic layout') },
+    { value: 'compact', label: t('Kraft layout') },
   ]
 
   const handleChineseDisabledChange = (checked: boolean) => {
@@ -317,6 +326,41 @@ export function InterfaceSection(props: InterfaceSectionProps) {
                     <FormDescription>
                       {t(
                         'The built-in home page; the modern and kraft styles also restyle the sign-in pages, the console and the other pages, except for users who picked a color preset. Home Page Content under System Information replaces the home page when set.'
+                      )}
+                    </FormDescription>
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name='interface.page_layout'
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('Page layout')}</FormLabel>
+                    <Select
+                      items={pageLayoutItems}
+                      value={field.value}
+                      onValueChange={field.onChange}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent alignItemWithTrigger={false}>
+                        <SelectGroup>
+                          {pageLayoutItems.map((item) => (
+                            <SelectItem key={item.value} value={item.value}>
+                              {item.label}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                    <FormDescription>
+                      {t(
+                        'How the console, Model Square, Rankings and the site header are arranged for everyone. Classic keeps the header across the window and gives every page its own menu entry. Kraft groups pages into tabs with the menu beside the header. Colors follow the home page style.'
                       )}
                     </FormDescription>
                   </FormItem>

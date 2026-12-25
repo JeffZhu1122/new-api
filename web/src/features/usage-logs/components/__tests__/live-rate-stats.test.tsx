@@ -28,7 +28,9 @@ import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
 
+import { PageLayoutProvider } from '@/context/page-layout-provider'
 import { api } from '@/lib/api'
+import type { PageLayout } from '@/lib/page-layout'
 
 import type { LogStatistics } from '../../types'
 import { CommonLogsStats } from '../common-logs-stats'
@@ -42,7 +44,10 @@ afterEach(() => {
   for (const client of clients.splice(0)) client.clear()
 })
 
-function renderStats(rate: Partial<LogStatistics>) {
+function renderStats(
+  rate: Partial<LogStatistics>,
+  layout: PageLayout = 'compact'
+) {
   const get = vi.spyOn(api, 'get').mockImplementation(async (url) => {
     const rateOnly = String(url).includes('rate_only=true')
     return {
@@ -77,9 +82,11 @@ function renderStats(rate: Partial<LogStatistics>) {
   })
   clients.push(client)
   render(
-    <QueryClientProvider client={client}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
+    <PageLayoutProvider value={layout}>
+      <QueryClientProvider client={client}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </PageLayoutProvider>
   )
   return get
 }
@@ -151,4 +158,30 @@ it('explains the dashes when a metric filter narrows the logs', async () => {
   expect(badgeValue('RPM')).toHaveTextContent('-')
   const part = await openTokenSplit()
   expect(part('Output TPM')).toHaveTextContent('-')
+})
+
+it('shows the token split beside the other figures in the classic layout', async () => {
+  renderStats(
+    {
+      rpm: 12,
+      tpm: 1500,
+      tpm_input: 1000,
+      tpm_cache_read: 300,
+      tpm_cache_write: 100,
+      tpm_output: 100,
+      rate_source: 'memory',
+    },
+    'classic'
+  )
+
+  await screen.findByText('Input TPM')
+  await vi.waitFor(() => expect(badgeValue('RPM')).toHaveTextContent('12'))
+  expect(badgeValue('TPM')).toHaveTextContent('1,500')
+  expect(badgeValue('Input TPM')).toHaveTextContent('1,000')
+  expect(badgeValue('Cache read TPM')).toHaveTextContent('300')
+  expect(badgeValue('Cache write TPM')).toHaveTextContent('100')
+  expect(badgeValue('Output TPM')).toHaveTextContent('100')
+  expect(
+    screen.getByText('Counted on this server instance only.')
+  ).toBeInTheDocument()
 })

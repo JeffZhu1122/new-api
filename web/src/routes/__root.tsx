@@ -29,6 +29,7 @@ import { useEffect } from 'react'
 
 import { NavigationProgress } from '@/components/navigation-progress'
 import { Toaster } from '@/components/ui/sonner'
+import { PageLayoutProvider } from '@/context/page-layout-provider'
 import { ThemeCustomizationProvider } from '@/context/theme-customization-provider'
 import { saveAffiliateCode } from '@/features/auth/lib/storage'
 import { GeneralError } from '@/features/errors/general-error'
@@ -44,7 +45,9 @@ import {
 } from '@/lib/auth-session'
 import { subscribeAuthSessionEvents } from '@/lib/auth-session-sync'
 import { resolveLegacyRoute } from '@/lib/legacy-route'
+import { resolvePageLayout } from '@/lib/page-layout'
 import { resolveSiteStyle } from '@/lib/site-style'
+import { ensureStatus, readCachedStatus } from '@/lib/status-query'
 import { useAuthStore } from '@/stores/auth-store'
 
 function RootComponent() {
@@ -102,7 +105,9 @@ function RootComponent() {
       siteStyle={resolveSiteStyle(status?.home_page_style)}
     >
       <NavigationProgress />
-      <Outlet />
+      <PageLayoutProvider value={resolvePageLayout(status?.page_layout)}>
+        <Outlet />
+      </PageLayoutProvider>
       <Toaster closeButton duration={5000} position='top-center' richColors />
       {import.meta.env.MODE === 'development' && (
         <>
@@ -117,11 +122,26 @@ function RootComponent() {
 // 同一页面会话内避免重复检查；刷新后重新校验当前服务实例。
 let setupStatusChecked = false
 
+// A first visit has no cached status to read the page layout from. Wait for it
+// rather than show one layout and swap to the other, but not for long: a page
+// in the default layout beats an empty screen.
+const STATUS_WAIT_MS = 3000
+
+async function waitForPageLayout(queryClient: QueryClient): Promise<void> {
+  if (readCachedStatus()) return
+  await Promise.race([
+    ensureStatus(queryClient).catch(() => null),
+    new Promise((resolve) => {
+      setTimeout(resolve, STATUS_WAIT_MS)
+    }),
+  ])
+}
+
 export const Route = createRootRouteWithContext<{
   queryClient: QueryClient
 }>()({
   // 应用初始化与路由解析前统一校验会话
-  beforeLoad: async ({ location }) => {
+  beforeLoad: async ({ context, location }) => {
     const legacyTarget = resolveLegacyRoute(location.href)
     if (legacyTarget) {
       throw redirect({ href: legacyTarget, replace: true })
@@ -130,7 +150,10 @@ export const Route = createRootRouteWithContext<{
     const pathname = location?.pathname || ''
     const needsSetupCheck =
       !setupStatusChecked && !pathname.startsWith('/setup')
-    const authBootstrap = bootstrapAuthentication()
+    const authBootstrap = Promise.all([
+      bootstrapAuthentication(),
+      waitForPageLayout(context.queryClient),
+    ])
 
     // 只检查 setup 状态（如果需要）
     if (needsSetupCheck) {

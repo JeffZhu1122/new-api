@@ -18,8 +18,18 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { createFileRoute } from '@tanstack/react-router'
 
-import { AccountSettings } from '@/features/profile/components/account-settings'
+import { pageByLayout } from '@/components/layout/components/page-by-layout'
 
 export const Route = createFileRoute('/_authenticated/_settings/profile/')({
-  component: AccountSettings,
+  codeSplitGroupings: [],
+  component: pageByLayout({
+    classic: () =>
+      import('@/features/profile').then((module) => ({
+        default: module.Profile,
+      })),
+    compact: () =>
+      import('@/features/profile/components/account-settings').then(
+        (module) => ({ default: module.AccountSettings })
+      ),
+  }),
 })

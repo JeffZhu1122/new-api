@@ -26,6 +26,10 @@ func TestValidateInterfaceOption(t *testing.T) {
 		{InterfaceHomePageStyleOptionKey, HomePageStyleKraft, true},
 		{InterfaceHomePageStyleOptionKey, "", false},
 		{InterfaceHomePageStyleOptionKey, "retro", false},
+		{InterfacePageLayoutOptionKey, PageLayoutClassic, true},
+		{InterfacePageLayoutOptionKey, PageLayoutCompact, true},
+		{InterfacePageLayoutOptionKey, "", false},
+		{InterfacePageLayoutOptionKey, "wide", false},
 		{InterfaceChineseDisabledOptionKey, "true", true},
 		{InterfaceHomePageDisabledOptionKey, "true", true},
 		{InterfaceHomePageLinkOptionKey, "", true},
@@ -57,7 +61,10 @@ func TestInterfaceOptionsApplyThroughConfigManager(t *testing.T) {
 		interfaceSettings = previous
 		common.ChineseDisabledByEnv = previousEnv
 	})
-	interfaceSettings = InterfaceSettings{HomePageStyle: HomePageStyleClassic}
+	interfaceSettings = InterfaceSettings{
+		HomePageStyle: HomePageStyleClassic,
+		PageLayout:    PageLayoutCompact,
+	}
 	common.ChineseDisabledByEnv = false
 
 	cfg := config.GlobalConfig.Get("interface")
@@ -69,6 +76,7 @@ func TestInterfaceOptionsApplyThroughConfigManager(t *testing.T) {
 		"home_page_disabled": "true",
 		"home_page_link":     "https://example.com",
 		"status_api_hidden":  "true",
+		"page_layout":        PageLayoutClassic,
 	}))
 
 	assert.Equal(t, "ja", GetInterfaceSettings().DefaultLanguage)
@@ -77,6 +85,7 @@ func TestInterfaceOptionsApplyThroughConfigManager(t *testing.T) {
 	assert.True(t, GetInterfaceSettings().HomePageDisabled)
 	assert.Equal(t, "https://example.com", GetInterfaceSettings().HomePageLink)
 	assert.True(t, GetInterfaceSettings().StatusAPIHidden)
+	assert.Equal(t, PageLayoutClassic, EffectivePageLayout())
 }
 
 func TestChineseDisabledByEnvOverridesOption(t *testing.T) {
@@ -109,5 +118,22 @@ func TestEffectiveHomePageStyleFallsBackToClassic(t *testing.T) {
 	for stored, want := range cases {
 		interfaceSettings.HomePageStyle = stored
 		assert.Equal(t, want, EffectiveHomePageStyle(), stored)
+	}
+}
+
+func TestEffectivePageLayoutFallsBackToCompact(t *testing.T) {
+	previous := interfaceSettings
+	t.Cleanup(func() { interfaceSettings = previous })
+
+	assert.Equal(t, PageLayoutCompact, interfaceSettings.PageLayout, "initial value")
+	cases := map[string]string{
+		"":                PageLayoutCompact,
+		"wide":            PageLayoutCompact,
+		PageLayoutClassic: PageLayoutClassic,
+		PageLayoutCompact: PageLayoutCompact,
+	}
+	for stored, want := range cases {
+		interfaceSettings.PageLayout = stored
+		assert.Equal(t, want, EffectivePageLayout(), stored)
 	}
 }

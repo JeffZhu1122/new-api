@@ -16,10 +16,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { createFileRoute, redirect } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
 
-import { WalletRecharge } from '@/features/wallet'
+import { pageByLayout } from '@/components/layout/components/page-by-layout'
 
 // Payment providers send the user back to this address with one of these.
 const walletSearchSchema = z.object({
@@ -29,14 +29,15 @@ const walletSearchSchema = z.object({
 
 export const Route = createFileRoute('/_authenticated/wallet/')({
   validateSearch: walletSearchSchema,
-  beforeLoad: ({ search }) => {
-    if (search.show_history) {
-      throw redirect({ to: '/wallet/billing', replace: true })
-    }
-    // Only subscription payments report how they went.
-    if (search.pay) {
-      throw redirect({ to: '/wallet/subscriptions', replace: true })
-    }
-  },
-  component: WalletRecharge,
+  codeSplitGroupings: [],
+  component: pageByLayout({
+    classic: () =>
+      import('@/features/wallet').then((module) => ({
+        default: module.Wallet,
+      })),
+    compact: () =>
+      import('@/features/wallet/components/compact/recharge-page').then(
+        (module) => ({ default: module.RechargePage })
+      ),
+  }),
 })

@@ -28,15 +28,16 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
 
+import { PageLayoutProvider } from '@/context/page-layout-provider'
 import { api } from '@/lib/api'
+import type { PageLayout } from '@/lib/page-layout'
 import { STATUS_QUERY_KEY } from '@/lib/status-query'
 import { Route as BillingRoute } from '@/routes/_authenticated/wallet/billing'
 import { Route as CheckinRoute } from '@/routes/_authenticated/wallet/check-in'
 import { Route as RechargeRoute } from '@/routes/_authenticated/wallet/index'
 import { Route as ReferralRoute } from '@/routes/_authenticated/wallet/referral'
+import { Route as WalletRoute } from '@/routes/_authenticated/wallet/route'
 import { Route as SubscriptionsRoute } from '@/routes/_authenticated/wallet/subscriptions'
-
-import { WalletLayout } from '../components/wallet-layout'
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -60,7 +61,11 @@ const replies: Record<string, unknown> = {
 }
 
 /** Opens the wallet at an address; any list the test left out is empty. */
-async function openWallet(address: string, status: object = {}) {
+async function openWallet(
+  address: string,
+  status: object = {},
+  layout: PageLayout = 'compact'
+) {
   const get = vi.spyOn(api, 'get').mockImplementation(async (url) => ({
     data: {
       success: true,
@@ -75,7 +80,7 @@ async function openWallet(address: string, status: object = {}) {
   const wallet = createRoute({
     getParentRoute: () => root,
     path: '/wallet',
-    component: WalletLayout,
+    component: WalletRoute.options.component,
   })
   const pages = Object.entries({
     '/': RechargeRoute,
@@ -98,11 +103,15 @@ async function openWallet(address: string, status: object = {}) {
     history: createMemoryHistory({ initialEntries: [address] }),
   })
   render(
-    <QueryClientProvider client={client}>
-      <RouterProvider router={router as never} />
-    </QueryClientProvider>
+    <PageLayoutProvider value={layout}>
+      <QueryClientProvider client={client}>
+        <RouterProvider router={router as never} />
+      </QueryClientProvider>
+    </PageLayoutProvider>
   )
-  await screen.findAllByRole('tab')
+  await (layout === 'compact'
+    ? screen.findAllByRole('tab')
+    : screen.findByText('Add Funds'))
   return { get, router }
 }
 
@@ -161,3 +170,31 @@ it('says so when there is no plan to subscribe to', async () => {
 
   expect(await screen.findByText('No plans available')).toBeVisible()
 })
+
+it('the classic layout keeps balance, recharge and referral on one page', async () => {
+  await openWallet('/wallet', {}, 'classic')
+
+  expect(screen.queryByRole('tab', { name: 'Recharge' })).toBeNull()
+  expect(await screen.findByText('Referral Program')).toBeVisible()
+  expect(await screen.findByText('1,604')).toBeVisible()
+  expect(screen.queryByText('No billing records found')).toBeNull()
+})
+
+it.each(['/wallet?show_history=true', '/wallet/billing'])(
+  'the classic layout shows the billing history over the wallet for %s',
+  async (address) => {
+    const { router } = await openWallet(address, {}, 'classic')
+
+    expect(await screen.findByText('No billing records found')).toBeVisible()
+    expect(router.state.location.pathname).toBe('/wallet')
+  }
+)
+
+it.each(['/wallet/subscriptions', '/wallet/referral'])(
+  'the classic layout leads %s to the wallet page',
+  async (address) => {
+    const { router } = await openWallet(address, {}, 'classic')
+
+    expect(router.state.location.pathname).toBe('/wallet')
+  }
+)

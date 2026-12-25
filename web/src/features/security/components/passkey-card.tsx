@@ -16,12 +16,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Loader2 } from 'lucide-react'
+import { AlertTriangle, KeyRound, Loader2 } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
-import { AccountRow } from '@/components/account-section'
 import { StatusBadge } from '@/components/status-badge'
 import {
   AlertDialog,
@@ -35,7 +34,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
+import { usePageLayout } from '@/context/page-layout-provider'
 import { usePasskeyManagement } from '@/features/auth/passkey'
 import {
   SecureVerificationDialog,
@@ -45,6 +44,11 @@ import { toIntlLocale } from '@/i18n/languages'
 import { formatTimestampRelative } from '@/lib/format'
 import { handleServerError } from '@/lib/handle-server-error'
 import { AuthOperationError } from '@/lib/secure-verification'
+
+import {
+  VerificationMethod,
+  VerificationMethodPlaceholder,
+} from './verification-method'
 
 interface PasskeyCardProps {
   loading: boolean
@@ -56,6 +60,7 @@ export function PasskeyCard({
   onUpdate,
 }: PasskeyCardProps) {
   const { t, i18n } = useTranslation()
+  const compact = usePageLayout() === 'compact'
   const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const {
@@ -107,25 +112,15 @@ export function PasskeyCard({
     }
   }, [onUpdate, registering, remove, removing, t, verification])
 
-  if (pageLoading || loading) {
+  if (pageLoading || loading || statusError) {
     return (
-      <AccountRow
+      <VerificationMethodPlaceholder
         title={t('Passkey Login')}
-        description={<Skeleton className='mt-1 h-4 w-48' />}
+        error={
+          !pageLoading && !loading && statusError ? t(statusError) : undefined
+        }
+        onRetry={() => void fetchStatus()}
       />
-    )
-  }
-
-  if (statusError) {
-    return (
-      <AccountRow
-        title={t('Passkey Login')}
-        description={<span role='alert'>{t(statusError)}</span>}
-      >
-        <Button size='sm' variant='outline' onClick={() => void fetchStatus()}>
-          {t('Retry')}
-        </Button>
-      </AccountRow>
     )
   }
 
@@ -154,62 +149,55 @@ export function PasskeyCard({
     }
   }
 
+  const size = compact ? 'sm' : 'default'
   return (
     <>
-      <AccountRow
+      <VerificationMethod
         title={t('Passkey Login')}
+        description={t(
+          'Use Passkey to sign in without entering your password.'
+        )}
+        methodTitle={t('Passkey Authentication')}
+        icon={KeyRound}
+        iconTone='info'
+        enabled={enabled}
         badges={
-          <>
+          backupStatus && (
             <StatusBadge
-              label={enabled ? t('Enabled') : t('Disabled')}
-              variant={enabled ? 'success' : 'neutral'}
+              label={backupStatus.label}
+              variant={backupStatus.variant}
               showDot
               copyable={false}
             />
-            {backupStatus && (
-              <StatusBadge
-                label={backupStatus.label}
-                variant={backupStatus.variant}
-                showDot
-                copyable={false}
-              />
-            )}
+          )
+        }
+        status={
+          <>
+            {t('Last used:')} {formattedLastUsed}
           </>
         }
-        description={
-          <>
-            {enabled ? (
-              <p>
-                {t('Last used:')} {formattedLastUsed}
-              </p>
-            ) : (
-              <p>
-                {t('Use Passkey to sign in without entering your password.')}
-              </p>
-            )}
-            {showUnsupportedNotice && (
-              <>
-                <p className='text-warning mt-1'>
-                  {t('Passkey not supported on this device')}
-                </p>
-                <p>
-                  {t(
-                    'Use a compatible browser or device with biometric authentication or a security key to register a Passkey.'
-                  )}
-                </p>
-              </>
-            )}
-          </>
+        notice={
+          showUnsupportedNotice
+            ? {
+                title: t('Passkey not supported on this device'),
+                text: t(
+                  'Use a compatible browser or device with biometric authentication or a security key to register a Passkey.'
+                ),
+              }
+            : undefined
         }
       >
         {enabled ? (
           <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
             <AlertDialogTrigger
               render={
-                <Button size='sm' variant='destructive' disabled={removing} />
+                <Button size={size} variant='destructive' disabled={removing} />
               }
             >
               {removing && <Loader2 className='animate-spin' />}
+              {!removing && !compact && (
+                <AlertTriangle data-icon='inline-start' />
+              )}
               {t('Remove Passkey')}
             </AlertDialogTrigger>
             <AlertDialogContent>
@@ -240,7 +228,7 @@ export function PasskeyCard({
           </AlertDialog>
         ) : (
           <Button
-            size='sm'
+            size={size}
             onClick={handleRegister}
             disabled={!supported || registering || verification.isActive}
           >
@@ -248,7 +236,7 @@ export function PasskeyCard({
             {t('Enable Passkey')}
           </Button>
         )}
-      </AccountRow>
+      </VerificationMethod>
 
       <SecureVerificationDialog {...verification.dialogProps} />
     </>

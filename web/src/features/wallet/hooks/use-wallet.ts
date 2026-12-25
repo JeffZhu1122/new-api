@@ -33,11 +33,11 @@ type WalletContextValue = {
 
 export const WalletContext = createContext<WalletContextValue | null>(null)
 
-/** The account and payment settings the wallet layout loaded for its pages. */
+/** The account and payment settings loaded by WalletProvider. */
 export function useWallet(): WalletContextValue {
   const value = useContext(WalletContext)
   if (!value) {
-    throw new Error('useWallet must be used inside WalletLayout')
+    throw new Error('useWallet must be used inside WalletProvider')
   }
   return value
 }

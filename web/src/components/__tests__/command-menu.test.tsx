@@ -27,7 +27,9 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterAll, afterEach, beforeAll, expect, test } from 'vitest'
 
+import { PageLayoutProvider } from '@/context/page-layout-provider'
 import { SearchProvider } from '@/context/search-provider'
+import type { PageLayout } from '@/lib/page-layout'
 import { ROLE } from '@/lib/roles'
 import { STATUS_QUERY_KEY } from '@/lib/status-query'
 import { useAuthStore } from '@/stores/auth-store'
@@ -73,7 +75,11 @@ afterEach(() => {
   window.localStorage.clear()
 })
 
-async function searchEntriesFor(role: number, sidebarModulesAdmin = '') {
+async function searchEntriesFor(
+  role: number,
+  sidebarModulesAdmin = '',
+  layout: PageLayout = 'compact'
+) {
   useAuthStore.getState().auth.setUser({ id: 1, username: 'alice', role })
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -94,9 +100,11 @@ async function searchEntriesFor(role: number, sidebarModulesAdmin = '') {
   })
   await router.load()
   render(
-    <QueryClientProvider client={client}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
+    <PageLayoutProvider value={layout}>
+      <QueryClientProvider client={client}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </PageLayoutProvider>
   )
 
   await userEvent.click(await screen.findByRole('button', { name: 'Search' }))
@@ -164,4 +172,24 @@ test('pages that share a sidebar entry are found by their own name', async () =>
     ])
   )
   expect(entries).not.toContain('Drawing Logs')
+})
+
+test('the classic layout lists each page once, under its own menu entry', async () => {
+  const entries = await searchEntriesFor(ROLE.USER, '', 'classic')
+
+  expect(entries).toEqual(
+    expect.arrayContaining([
+      'API Keys',
+      'Usage Logs',
+      'Task Logs',
+      'Wallet',
+      'Profile',
+      'Security & Access',
+      'Audit Logs',
+    ])
+  )
+  // Pages and entries only the compact layout has.
+  for (const entry of ['Request Logs', 'Settings', 'Billing History']) {
+    expect(entries).not.toContain(entry)
+  }
 })

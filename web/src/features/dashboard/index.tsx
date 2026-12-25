@@ -30,14 +30,18 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
+import { usePageLayout } from '@/context/page-layout-provider'
 import { useUsageTabs } from '@/hooks/use-section-tabs'
 import { ROLE } from '@/lib/roles'
+import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 
-import { KeyUsagePanel } from './components/models/key-usage-panel'
+import { KeyUsagePanel } from './components/models/compact/key-usage-panel'
 import { ModelsChartPreferences } from './components/models/models-chart-preferences'
 import { ModelsFilter } from './components/models/models-filter-dialog'
+import { OverviewDashboard as CompactOverviewDashboard } from './components/overview/compact/overview-dashboard'
 import { OverviewDashboard } from './components/overview/overview-dashboard'
+import { DashboardSectionSwitcher } from './components/section-switcher'
 import { DEFAULT_TIME_GRANULARITY } from './constants'
 import {
   buildDefaultDashboardFilters,
@@ -49,6 +53,7 @@ import {
 import {
   type DashboardSectionId,
   DASHBOARD_DEFAULT_SECTION,
+  getDashboardSectionMeta,
 } from './section-registry'
 import type {
   DashboardChartPreferences,
@@ -59,6 +64,15 @@ import type {
 
 const route = getRouteApi('/_authenticated/dashboard/$section')
 
+const LOG_STAT_CARD_FALLBACK_KEYS = [
+  'count',
+  'quota',
+  'tokens',
+  'cache-read',
+  'cache-creation',
+  'average-rpm',
+  'average-tpm',
+] as const
 const PERFORMANCE_METRIC_FALLBACK_KEYS = [
   'success-rate',
   'average-latency',
@@ -71,6 +85,12 @@ const PERFORMANCE_MODEL_FALLBACK_KEYS = [
 
 const LazyLogStatCards = lazy(() =>
   import('./components/models/log-stat-cards').then((m) => ({
+    default: m.LogStatCards,
+  }))
+)
+
+const LazyCompactLogStatCards = lazy(() =>
+  import('./components/models/compact/log-stat-cards').then((m) => ({
     default: m.LogStatCards,
   }))
 )
@@ -106,7 +126,35 @@ const LazyFlowCharts = lazy(() =>
 )
 
 function LogStatCardsFallback() {
-  return <Skeleton className='h-28 rounded-2xl' />
+  const compact = usePageLayout() === 'compact'
+  if (compact) return <Skeleton className='h-28 rounded-2xl' />
+
+  return (
+    <div className='overflow-hidden rounded-lg border'>
+      <div className='divide-border/60 grid min-w-0 grid-cols-2 divide-x sm:grid-cols-3 lg:grid-cols-7'>
+        {LOG_STAT_CARD_FALLBACK_KEYS.map((key, index) => (
+          <div
+            key={key}
+            className={cn(
+              'min-w-0 px-2.5 py-1.5 sm:px-3 sm:py-4 xl:px-4',
+              index === LOG_STAT_CARD_FALLBACK_KEYS.length - 1 &&
+                'col-span-2 sm:col-span-1'
+            )}
+          >
+            <div className='flex items-center gap-1.5 sm:gap-2'>
+              <Skeleton className='size-4 rounded-sm sm:size-7 sm:rounded-md' />
+              <Skeleton className='h-4 w-16' />
+            </div>
+            <Skeleton className='mt-1 h-5 w-16 sm:mt-2 sm:h-7 sm:w-20' />
+            <Skeleton className='mt-1 hidden h-3.5 w-28 md:block' />
+          </div>
+        ))}
+      </div>
+      <div className='border-t px-3 py-2'>
+        <Skeleton className='h-4 w-full max-w-md' />
+      </div>
+    </div>
+  )
 }
 
 function ModelChartsFallback() {
@@ -148,6 +196,7 @@ function PerformanceOverviewFallback() {
 
 export function Dashboard() {
   const { t } = useTranslation()
+  const compact = usePageLayout() === 'compact'
   const usageTabs = useUsageTabs()
   const params = route.useParams()
   const userRole = useAuthStore((state) => state.auth.user?.role)
@@ -254,23 +303,54 @@ export function Dashboard() {
   const sectionActions = modelActions ?? flowActions
 
   if (activeSection === 'overview') {
-    return <OverviewDashboard />
+    return compact ? <CompactOverviewDashboard /> : <OverviewDashboard />
   }
+
+  const LogStatCards = compact ? LazyCompactLogStatCards : LazyLogStatCards
 
   return (
     <SectionPageLayout>
-      <SectionPageLayout.Title>{t('Usage Analytics')}</SectionPageLayout.Title>
-      <SectionPageLayout.Actions>{sectionActions}</SectionPageLayout.Actions>
-      <SectionPageLayout.Tabs>
-        <SectionTabs tabs={usageTabs} label={t('Usage Analytics')} />
-      </SectionPageLayout.Tabs>
+      <SectionPageLayout.Title>
+        {t(
+          compact
+            ? 'Usage Analytics'
+            : getDashboardSectionMeta(activeSection).titleKey
+        )}
+      </SectionPageLayout.Title>
+      {compact && (
+        <SectionPageLayout.Actions>{sectionActions}</SectionPageLayout.Actions>
+      )}
+      {compact && (
+        <SectionPageLayout.Tabs>
+          <SectionTabs tabs={usageTabs} label={t('Usage Analytics')} />
+        </SectionPageLayout.Tabs>
+      )}
       <SectionPageLayout.Content>
-        <div className='mx-auto w-full max-w-7xl space-y-4'>
+        <div
+          className={
+            compact
+              ? 'mx-auto w-full max-w-7xl space-y-4'
+              : 'space-y-3 sm:space-y-4'
+          }
+        >
+          {!compact && (
+            <div className='flex flex-wrap items-center justify-between gap-1.5 sm:gap-2'>
+              <DashboardSectionSwitcher
+                section={activeSection}
+                isAdmin={isAdmin}
+              />
+              {sectionActions != null && (
+                <div className='flex shrink-0 flex-wrap items-center gap-1.5 sm:gap-2'>
+                  {sectionActions}
+                </div>
+              )}
+            </div>
+          )}
           {activeSection === 'models' && (
             <>
               <FadeIn>
                 <Suspense fallback={<LogStatCardsFallback />}>
-                  <LazyLogStatCards
+                  <LogStatCards
                     filters={modelFilters}
                     onDataUpdate={handleDataUpdate}
                   />
@@ -312,7 +392,7 @@ export function Dashboard() {
                 </Suspense>
               </FadeIn>
               {/* Administrators see the whole site here, not their keys. */}
-              {!isAdmin && (
+              {compact && !isAdmin && (
                 <FadeIn delay={0.2}>
                   <KeyUsagePanel filters={modelFilters} />
                 </FadeIn>

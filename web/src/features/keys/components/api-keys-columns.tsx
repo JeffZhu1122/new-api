@@ -23,6 +23,7 @@ import { useTranslation } from 'react-i18next'
 
 import { StatusBadge } from '@/components/status-badge'
 import { Checkbox } from '@/components/ui/checkbox'
+import { usePageLayout } from '@/context/page-layout-provider'
 import { useMediaQuery } from '@/hooks'
 import { toIntlLocale } from '@/i18n/languages'
 import { getCurrencyDisplay } from '@/lib/currency'
@@ -37,7 +38,10 @@ import { isStaleApiKey } from '../lib/stale-key'
 import type { ApiKey } from '../types'
 import { ApiKeyGroupCell } from './api-key-group-cell'
 import { ApiKeyQuotaCell } from './api-key-quota-cell'
-import { ApiKeyTimestampCell } from './api-key-timestamp-cell'
+import {
+  ApiKeyActivityCell,
+  ApiKeyTimestampCell,
+} from './api-key-timestamp-cell'
 import {
   ApiKeyCell,
   IpRestrictionsCell,
@@ -69,6 +73,7 @@ function useGroupRatios(): Record<string, number | string> {
 
 export function useApiKeysColumns(now: number): ColumnDef<ApiKey>[] {
   const { t, i18n } = useTranslation()
+  const compact = usePageLayout() === 'compact'
   useSystemConfigStore((state) => state.config.currency)
   const { meta: currency } = getCurrencyDisplay()
   const quotaUnit = currency.kind === 'tokens' ? t('Tokens') : currency.symbol
@@ -78,94 +83,63 @@ export function useApiKeysColumns(now: number): ColumnDef<ApiKey>[] {
   const shouldReduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
   const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
   const justNowLabel = t('Just now')
-  const columns = useMemo<ColumnDef<ApiKey>[]>(
-    () => [
+  const columns = useMemo<ColumnDef<ApiKey>[]>(() => {
+    const keyColumn: ColumnDef<ApiKey> = {
+      id: 'key',
+      accessorKey: 'key',
+      header: t('API Key'),
+      cell: ({ row }) => <ApiKeyCell apiKey={row.original} />,
+      enableSorting: false,
+      size: 260,
+    }
+    const createdColumn: ColumnDef<ApiKey> = {
+      id: 'created',
+      accessorKey: 'created_time',
+      header: t('Created'),
+      cell: ({ row }) => (
+        <ApiKeyTimestampCell
+          timestamp={row.original.created_time}
+          now={now}
+          locale={locale}
+          justNowLabel={justNowLabel}
+          className='text-muted-foreground'
+        />
+      ),
+      size: 120,
+      meta: { mobileHidden: true },
+    }
+    // One column per question, or fewer that answer several at once.
+    const classicUseColumns: ColumnDef<ApiKey>[] = [
       {
-        id: 'select',
-        header: ({ table }) => (
-          <Checkbox
-            checked={table.getIsAllPageRowsSelected()}
-            indeterminate={table.getIsSomePageRowsSelected()}
-            onCheckedChange={(value) =>
-              table.toggleAllPageRowsSelected(!!value)
-            }
-            aria-label={t('Select all')}
-            className='translate-y-[2px]'
-          />
-        ),
-        cell: ({ row }) => (
-          <Checkbox
-            checked={row.getIsSelected()}
-            onCheckedChange={(value) => row.toggleSelected(!!value)}
-            aria-label={t('Select row')}
-            className='translate-y-[2px]'
-          />
-        ),
+        id: 'model_limits',
+        accessorKey: 'model_limits',
+        header: t('Models'),
+        cell: ({ row }) => <ModelLimitsCell apiKey={row.original} />,
         enableSorting: false,
-        enableHiding: false,
-        size: 40,
-      },
-      {
-        accessorKey: 'name',
-        header: t('Name'),
-        cell: ({ row }) => (
-          <div className='min-w-0'>
-            <div className='truncate font-medium' title={row.original.name}>
-              {row.original.name}
-            </div>
-            <ApiKeyCell apiKey={row.original} />
-          </div>
-        ),
-        size: 250,
-        meta: { mobileTitle: true },
-      },
-      {
-        accessorKey: 'status',
-        header: t('Status'),
-        cell: ({ row }) => {
-          const statusConfig =
-            API_KEY_STATUSES[row.getValue('status') as number]
-          if (!statusConfig) return null
-          return (
-            <StatusBadge
-              label={t(statusConfig.label)}
-              variant={statusConfig.variant}
-              copyable={false}
-              className='-ml-1.5'
-            />
-          )
-        },
-        filterFn: (row, id, value) => value.includes(String(row.getValue(id))),
-        size: 90,
-        meta: { mobileBadge: true },
-      },
-      {
-        id: 'quota',
-        accessorKey: 'remain_quota',
-        header: `${t('Quota')} (${quotaUnit})`,
-        cell: ({ row }) => <ApiKeyQuotaCell apiKey={row.original} now={now} />,
-        size: 200,
-        minSize: 200,
-      },
-      {
-        accessorKey: 'group',
-        header: t('Group'),
-        cell: ({ row }) => {
-          const apiKey = row.original
-          const group = row.getValue('group') as string
-          return (
-            <ApiKeyGroupCell
-              group={group}
-              fallbackGroups={apiKey.auto_groups}
-              ratio={groupRatios[group]}
-              crossGroupRetry={apiKey.cross_group_retry}
-              shouldReduceMotion={shouldReduceMotion}
-            />
-          )
-        },
-        size: 170,
+        size: 160,
         meta: { mobileHidden: true },
       },
+      {
+        id: 'allow_ips',
+        accessorKey: 'allow_ips',
+        header: t('IP Restriction'),
+        cell: ({ row }) => <IpRestrictionsCell apiKey={row.original} />,
+        enableSorting: false,
+        size: 160,
+        meta: { mobileHidden: true },
+      },
+      {
+        id: 'activity_time',
+        accessorKey: 'created_time',
+        header: t('Time'),
+        cell: ({ row }) => (
+          <ApiKeyActivityCell apiKey={row.original} now={now} />
+        ),
+        size: 220,
+        meta: { mobileHidden: true },
+      },
+    ]
+    const compactUseColumns: ColumnDef<ApiKey>[] = [
       {
         id: 'model_limits',
         accessorKey: 'model_limits',
@@ -202,6 +176,100 @@ export function useApiKeysColumns(now: number): ColumnDef<ApiKey>[] {
         size: 120,
         meta: { mobileHidden: true },
       },
+    ]
+
+    return [
+      {
+        id: 'select',
+        header: ({ table }) => (
+          <Checkbox
+            checked={table.getIsAllPageRowsSelected()}
+            indeterminate={table.getIsSomePageRowsSelected()}
+            onCheckedChange={(value) =>
+              table.toggleAllPageRowsSelected(!!value)
+            }
+            aria-label={t('Select all')}
+            className='translate-y-[2px]'
+          />
+        ),
+        cell: ({ row }) => (
+          <Checkbox
+            checked={row.getIsSelected()}
+            onCheckedChange={(value) => row.toggleSelected(!!value)}
+            aria-label={t('Select row')}
+            className='translate-y-[2px]'
+          />
+        ),
+        enableSorting: false,
+        enableHiding: false,
+        size: 40,
+      },
+      {
+        accessorKey: 'name',
+        header: t('Name'),
+        cell: ({ row }) =>
+          compact ? (
+            <div className='min-w-0'>
+              <div className='truncate font-medium' title={row.original.name}>
+                {row.original.name}
+              </div>
+              <ApiKeyCell apiKey={row.original} />
+            </div>
+          ) : (
+            <span className='font-medium'>{row.original.name}</span>
+          ),
+        size: compact ? 250 : 180,
+        meta: { mobileTitle: true },
+      },
+      {
+        accessorKey: 'status',
+        header: t('Status'),
+        cell: ({ row }) => {
+          const statusConfig =
+            API_KEY_STATUSES[row.getValue('status') as number]
+          if (!statusConfig) return null
+          return (
+            <StatusBadge
+              label={t(statusConfig.label)}
+              variant={statusConfig.variant}
+              copyable={false}
+              className='-ml-1.5'
+            />
+          )
+        },
+        filterFn: (row, id, value) => value.includes(String(row.getValue(id))),
+        size: compact ? 90 : 120,
+        meta: { mobileBadge: true },
+      },
+      ...(compact ? [] : [keyColumn]),
+      {
+        id: 'quota',
+        accessorKey: 'remain_quota',
+        header: `${t('Quota')} (${quotaUnit})`,
+        cell: ({ row }) => <ApiKeyQuotaCell apiKey={row.original} now={now} />,
+        size: compact ? 200 : 260,
+        minSize: compact ? 200 : 260,
+      },
+      {
+        accessorKey: 'group',
+        header: t('Group'),
+        cell: ({ row }) => {
+          const apiKey = row.original
+          const group = row.getValue('group') as string
+          return (
+            <ApiKeyGroupCell
+              group={group}
+              fallbackGroups={apiKey.auto_groups}
+              ratio={groupRatios[group]}
+              crossGroupRetry={apiKey.cross_group_retry}
+              shouldReduceMotion={shouldReduceMotion}
+            />
+          )
+        },
+        size: compact ? 170 : 220,
+        meta: { mobileHidden: true },
+      },
+      ...(compact ? compactUseColumns : classicUseColumns),
       {
         accessorKey: 'expired_time',
         header: t('Expires'),
@@ -231,35 +299,28 @@ export function useApiKeysColumns(now: number): ColumnDef<ApiKey>[] {
             />
           )
         },
-        size: 120,
+        size: compact ? 120 : 180,
         meta: { mobileHidden: true },
       },
-      {
-        id: 'created',
-        accessorKey: 'created_time',
-        header: t('Created'),
-        cell: ({ row }) => (
-          <ApiKeyTimestampCell
-            timestamp={row.original.created_time}
-            now={now}
-            locale={locale}
-            justNowLabel={justNowLabel}
-            className='text-muted-foreground'
-          />
-        ),
-        size: 120,
-        meta: { mobileHidden: true },
-      },
+      ...(compact ? [createdColumn] : []),
       {
         id: 'actions',
         header: () => t('Actions'),
         cell: ({ row }) => <DataTableRowActions row={row} />,
-        size: 120,
+        ...(compact && { size: 120 }),
         meta: { pinned: 'right' as const },
       },
-    ],
-    [t, quotaUnit, now, groupRatios, shouldReduceMotion, locale, justNowLabel]
-  )
+    ]
+  }, [
+    compact,
+    t,
+    quotaUnit,
+    now,
+    groupRatios,
+    shouldReduceMotion,
+    locale,
+    justNowLabel,
+  ])
   return useMemo(
     () =>
       selectable ? columns : columns.filter((column) => column.id !== 'select'),

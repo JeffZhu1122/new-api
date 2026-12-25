@@ -1,0 +1,78 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
+import { useTranslation } from 'react-i18next'
+
+import { Figure } from '@/components/ui/figure'
+import {
+  useLogStats,
+  type LogStatCardsProps,
+} from '@/features/dashboard/hooks/use-log-stats'
+import { safeDivide } from '@/features/dashboard/lib'
+import { toIntlLocale } from '@/i18n/languages'
+import { formatCompactNumber, formatNumber, formatQuota } from '@/lib/format'
+
+export function LogStatCards(props: LogStatCardsProps) {
+  const { t, i18n } = useTranslation()
+  const { stats, loading, error, timeRangeMinutes } = useLogStats(props)
+
+  const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
+  const count = (value: number | undefined) =>
+    formatCompactNumber(value ?? 0, locale)
+  const exact = (value: number | undefined) => formatNumber(value ?? 0, locale)
+  const show = (value: string) => {
+    if (loading) return undefined
+    return error ? '--' : value
+  }
+
+  return (
+    <div className='brand-surface divide-hairline grid grid-cols-2 gap-x-4 gap-y-5 rounded-2xl p-4 sm:p-5 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:px-0'>
+      <Figure
+        label={t('Cost')}
+        value={show(formatQuota(stats?.totalQuota ?? 0))}
+      />
+      <Figure
+        label={t('Requests')}
+        value={show(count(stats?.totalCount))}
+        title={exact(stats?.totalCount)}
+        note={
+          stats &&
+          `${t('Average RPM')} ${formatNumber(safeDivide(stats.totalCount, timeRangeMinutes), locale)}`
+        }
+      />
+      <Figure
+        label={t('Tokens')}
+        value={show(count(stats?.totalTokens))}
+        title={exact(stats?.totalTokens)}
+        note={
+          stats &&
+          `${t('Average TPM')} ${count(safeDivide(stats.totalTokens, timeRangeMinutes))}`
+        }
+      />
+      <Figure
+        label={t('Cache Read')}
+        value={show(count(stats?.totalCacheReadTokens))}
+        title={exact(stats?.totalCacheReadTokens)}
+        note={
+          stats &&
+          `${t('Cache Write')} ${count(stats.totalCacheCreationTokens)}`
+        }
+      />
+    </div>
+  )
+}

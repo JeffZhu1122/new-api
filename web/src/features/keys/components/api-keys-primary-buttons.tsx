@@ -16,13 +16,17 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Boxes, Plus } from 'lucide-react'
+import { Boxes, ChevronDown, Globe, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
+import { Popover, PopoverTrigger } from '@/components/ui/popover'
+import { usePageLayout } from '@/context/page-layout-provider'
 
+import { useApiAddresses } from '../hooks/use-api-addresses'
 import { useApiKeyOwner } from '../hooks/use-api-key-owner'
+import { ApiAddressPanel } from './api-address-panel'
 import { useApiKeys } from './api-keys-provider'
 import { GroupModelsSheet } from './group-models-sheet'
 
@@ -32,7 +36,10 @@ export function ApiKeysPrimaryButtons() {
   const owner = useApiKeyOwner()
   const [groupModelsOpen, setGroupModelsOpen] = useState(false)
 
-  // Group models describe the signed-in user's own access.
+  const compact = usePageLayout() === 'compact'
+  const { addresses, loading } = useApiAddresses()
+
+  // Addresses and group models describe the signed-in user's own access.
   if (owner) {
     return (
       <Button size='sm' onClick={() => setOpen('create')}>
@@ -44,6 +51,17 @@ export function ApiKeysPrimaryButtons() {
 
   return (
     <div className='flex flex-wrap gap-2'>
+      {/* The compact layout has an address bar above the table instead. */}
+      {!compact && (
+        <Popover>
+          <PopoverTrigger render={<Button variant='outline' size='sm' />}>
+            <Globe aria-hidden='true' />
+            {t('API Addresses')}
+            <ChevronDown aria-hidden='true' />
+          </PopoverTrigger>
+          <ApiAddressPanel addresses={addresses} loading={loading} />
+        </Popover>
+      )}
       <Button
         variant='outline'
         size='sm'

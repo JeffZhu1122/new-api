@@ -25,6 +25,7 @@ import { CopyButton } from '@/components/copy-button'
 import { EmptyState } from '@/components/empty-state'
 import { SectionPageLayout } from '@/components/layout'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { usePageLayout } from '@/context/page-layout-provider'
 import { NotFoundError } from '@/features/errors/not-found-error'
 import { useStatus } from '@/hooks/use-status'
 import {
@@ -32,9 +33,10 @@ import {
   ADMIN_PERMISSION_RESOURCES,
   hasPermission,
 } from '@/lib/admin-permissions'
+import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 
-import { getAssetLibraryConfig } from './api'
+import { getAssetLibraryConfig, type AssetLibraryConfig } from './api'
 import { AdminGroupsPanel } from './components/admin-groups-panel'
 import { GroupsPanel } from './components/groups-panel'
 
@@ -42,8 +44,92 @@ import { GroupsPanel } from './components/groups-panel'
 const TAB_CLASS =
   'h-full flex-none px-0.5 group-data-horizontal/tabs:after:bottom-0'
 
+/** What the library is, the address to call it at and how much of it is used. */
+function AssetLibraryIntro(props: {
+  endpoint: string
+  config: AssetLibraryConfig | undefined
+}) {
+  const { t } = useTranslation()
+  const compact = usePageLayout() === 'compact'
+  const title = t('Same API as Volcengine Ark assets')
+  const usageNote = t(
+    'Call the Ark asset actions with the same Action, Version and JSON body at this address, using your API key as Bearer token. Use an Active asset in Seedance requests as asset://<asset ID>.'
+  )
+  const address = (
+    <div className='flex min-w-0 items-center gap-1'>
+      <code
+        className={cn(
+          'bg-muted min-w-0 font-mono text-xs break-all',
+          compact ? 'rounded-md px-2 py-1' : 'rounded px-1.5 py-0.5'
+        )}
+      >
+        {props.endpoint}
+      </code>
+      <CopyButton
+        value={props.endpoint}
+        className='size-7'
+        iconClassName='size-3.5'
+        aria-label={t('Copy API address')}
+      />
+    </div>
+  )
+  const quota = props.config && (
+    <>
+      <p>
+        {t('Asset groups: {{used}} / {{limit}}', {
+          used: props.config.group_count,
+          limit: props.config.max_groups_per_user || '∞',
+        })}
+      </p>
+      <p>
+        {t('Assets: {{used}} / {{limit}}', {
+          used: props.config.asset_count,
+          limit: props.config.max_assets_per_user || '∞',
+        })}
+      </p>
+    </>
+  )
+
+  if (!compact) {
+    return (
+      <div className='grid gap-3 rounded-lg border p-4 text-sm md:grid-cols-[1fr_auto]'>
+        <div className='min-w-0 space-y-1.5'>
+          <p className='font-medium'>{title}</p>
+          <p className='text-muted-foreground'>{usageNote}</p>
+          {address}
+        </div>
+        {quota && (
+          <div className='text-muted-foreground space-y-1 text-xs md:text-right'>
+            {quota}
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  return (
+    <div className='space-y-1.5'>
+      <div className='flex flex-wrap items-center gap-x-6 gap-y-2'>
+        {address}
+        {quota && (
+          <div className='text-muted-foreground flex flex-wrap gap-x-4 text-xs tabular-nums'>
+            {quota}
+          </div>
+        )}
+      </div>
+      <p className='text-muted-foreground max-w-4xl text-xs text-pretty'>
+        {title}
+        {' · '}
+        {usageNote}
+      </p>
+    </div>
+  )
+}
+
 export function AssetLibrary() {
   const { t } = useTranslation()
+  const compact = usePageLayout() === 'compact'
+  const tabClass = compact ? TAB_CLASS : undefined
   const { status } = useStatus()
   const user = useAuthStore((state) => state.auth.user)
   const [tab, setTab] = useState('AIGC')
@@ -75,44 +161,7 @@ export function AssetLibrary() {
       <SectionPageLayout.Title>{t('Asset Library')}</SectionPageLayout.Title>
       <SectionPageLayout.Content>
         <div className='flex h-full min-h-0 flex-col gap-4'>
-          <div className='space-y-1.5'>
-            <div className='flex flex-wrap items-center gap-x-6 gap-y-2'>
-              <div className='flex min-w-0 items-center gap-1 text-sm'>
-                <code className='bg-muted min-w-0 rounded-md px-2 py-1 font-mono text-xs break-all'>
-                  {endpoint}
-                </code>
-                <CopyButton
-                  value={endpoint}
-                  className='size-7'
-                  iconClassName='size-3.5'
-                  aria-label={t('Copy API address')}
-                />
-              </div>
-              {config && (
-                <div className='text-muted-foreground flex flex-wrap gap-x-4 text-xs tabular-nums'>
-                  <span>
-                    {t('Asset groups: {{used}} / {{limit}}', {
-                      used: config.group_count,
-                      limit: config.max_groups_per_user || '∞',
-                    })}
-                  </span>
-                  <span>
-                    {t('Assets: {{used}} / {{limit}}', {
-                      used: config.asset_count,
-                      limit: config.max_assets_per_user || '∞',
-                    })}
-                  </span>
-                </div>
-              )}
-            </div>
-            <p className='text-muted-foreground max-w-4xl text-xs text-pretty'>
-              {t('Same API as Volcengine Ark assets')}
-              {' · '}
-              {t(
-                'Call the Ark asset actions with the same Action, Version and JSON body at this address, using your API key as Bearer token. Use an Active asset in Seedance requests as asset://<asset ID>.'
-              )}
-            </p>
-          </div>
+          <AssetLibraryIntro endpoint={endpoint} config={config} />
           {config && !config.allowed && !canViewAll && (
             <EmptyState
               icon={Lock}
@@ -127,21 +176,25 @@ export function AssetLibrary() {
               className='flex min-h-0 flex-1 flex-col gap-3'
             >
               <TabsList
-                variant='line'
-                className='no-scrollbar w-full justify-start gap-4 overflow-x-auto border-b p-0 group-data-horizontal/tabs:h-9'
+                variant={compact ? 'line' : 'default'}
+                className={
+                  compact
+                    ? 'no-scrollbar w-full justify-start gap-4 overflow-x-auto border-b p-0 group-data-horizontal/tabs:h-9'
+                    : 'max-w-full flex-wrap justify-start group-data-horizontal/tabs:h-auto'
+                }
               >
                 {config.allowed && (
                   <>
-                    <TabsTrigger value='AIGC' className={TAB_CLASS}>
+                    <TabsTrigger value='AIGC' className={tabClass}>
                       {t('Virtual avatars')}
                     </TabsTrigger>
-                    <TabsTrigger value='LivenessFace' className={TAB_CLASS}>
+                    <TabsTrigger value='LivenessFace' className={tabClass}>
                       {t('Real people')}
                     </TabsTrigger>
                   </>
                 )}
                 {canViewAll && (
-                  <TabsTrigger value='all' className={TAB_CLASS}>
+                  <TabsTrigger value='all' className={tabClass}>
                     {t('All users')}
                   </TabsTrigger>
                 )}

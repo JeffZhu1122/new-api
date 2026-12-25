@@ -33,11 +33,11 @@ import { SystemBrand } from '../system-brand'
 
 let client: QueryClient
 
-async function renderBrand(status: Record<string, unknown>) {
+async function renderInlineBrand(status: Record<string, unknown>) {
   client.setQueryData(STATUS_QUERY_KEY, status)
   const router = createRouter({
     routeTree: createRootRoute({
-      component: () => <SystemBrand />,
+      component: () => <SystemBrand variant='inline' />,
     }),
     history: createMemoryHistory({ initialEntries: ['/'] }),
   })
@@ -61,9 +61,9 @@ afterEach(() => {
   window.localStorage.clear()
 })
 
-describe('SystemBrand', () => {
+describe('SystemBrand inline', () => {
   it('links to the home page while the home page is on', async () => {
-    await renderBrand({ system_name: 'Aurora Gateway' })
+    await renderInlineBrand({ system_name: 'Aurora Gateway' })
 
     expect(
       await screen.findByRole('link', { name: 'Go to home' })
@@ -71,7 +71,7 @@ describe('SystemBrand', () => {
   })
 
   it('links to the sign-in page when the home page is off with no link', async () => {
-    await renderBrand({
+    await renderInlineBrand({
       system_name: 'Aurora Gateway',
       home_page_disabled: true,
     })
@@ -82,7 +82,7 @@ describe('SystemBrand', () => {
   })
 
   it('links to the home page link when one is set', async () => {
-    await renderBrand({
+    await renderInlineBrand({
       system_name: 'Aurora Gateway',
       home_page_disabled: true,
       home_page_link: 'https://example.com/',
@@ -94,7 +94,7 @@ describe('SystemBrand', () => {
   })
 
   it('ignores a saved link while the home page is on', async () => {
-    await renderBrand({
+    await renderInlineBrand({
       system_name: 'Aurora Gateway',
       home_page_link: 'https://example.com/',
     })

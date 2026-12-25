@@ -22,9 +22,11 @@ import { useTranslation } from 'react-i18next'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { usePageLayout } from '@/context/page-layout-provider'
 import { toIntlLocale } from '@/i18n/languages'
 import dayjs from '@/lib/dayjs'
 import { formatTimestampRelative } from '@/lib/format'
+import { cn } from '@/lib/utils'
 import type { LoginSession } from '@/stores/auth-store'
 
 import { loginMethodLabel, sessionDevice } from './login-session-utils'
@@ -37,19 +39,27 @@ interface LoginSessionItemProps {
 export function LoginSessionItem({ session, onRevoke }: LoginSessionItemProps) {
   const { t, i18n } = useTranslation()
   const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
+  const compact = usePageLayout() === 'compact'
   const maxTouchPoints =
     session.current && typeof navigator !== 'undefined'
       ? navigator.maxTouchPoints
       : 0
 
   return (
-    <div className='flex items-center gap-3 px-4 py-3.5 sm:px-5'>
+    <div
+      className={cn(
+        'flex gap-3',
+        compact
+          ? 'items-center px-4 py-3.5 sm:px-5'
+          : 'flex-col py-4 sm:flex-row sm:items-center'
+      )}
+    >
       <div className='bg-muted flex size-10 shrink-0 items-center justify-center rounded-lg'>
         <HugeiconsIcon icon={LaptopIcon} className='size-5' strokeWidth={2} />
       </div>
       <div className='min-w-0 flex-1'>
         <div className='flex flex-wrap items-center gap-2'>
-          <p className='text-sm font-medium'>
+          <p className={cn('font-medium', compact && 'text-sm')}>
             {sessionDevice(
               session.user_agent,
               t('Unknown device'),

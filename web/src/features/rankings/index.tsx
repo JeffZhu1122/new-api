@@ -20,8 +20,11 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { ConsolePageLayout } from '@/components/layout'
+import { BrandBackdrop } from '@/components/brand'
+import { ConsolePageLayout, PublicLayout } from '@/components/layout'
+import { PageTransition } from '@/components/page-transition'
 import { Skeleton } from '@/components/ui/skeleton'
+import { usePageLayout } from '@/context/page-layout-provider'
 import { useModelTabs } from '@/hooks/use-section-tabs'
 
 import {
@@ -29,6 +32,7 @@ import {
   ModelsSection,
   PulseSection,
   RankingPeriodToggle,
+  RankingsHero,
 } from './components'
 import { useRankings } from './hooks/use-rankings'
 import type { RankingPeriod } from './types'
@@ -39,6 +43,7 @@ export function Rankings() {
   const { t } = useTranslation()
   const search = useSearch({ from: '/rankings/' })
   const navigate = useNavigate()
+  const compact = usePageLayout() === 'compact'
   const tabs = useModelTabs()
 
   const period: RankingPeriod = VALID_PERIODS.has(
@@ -90,6 +95,21 @@ export function Rankings() {
           droppers={snapshot.top_droppers}
         />
       </>
+    )
+  }
+
+  if (!compact) {
+    return (
+      <PublicLayout showMainContainer={false}>
+        <div className='relative isolate'>
+          <BrandBackdrop variant='pricing' className='bottom-auto h-[600px]' />
+          <PageTransition className='relative mx-auto w-full max-w-[1280px] space-y-8 px-3 pt-16 pb-10 sm:px-6 sm:pt-20 sm:pb-12 xl:px-8'>
+            <RankingsHero period={period} onPeriodChange={handlePeriodChange} />
+
+            {rankingsContent}
+          </PageTransition>
+        </div>
+      </PublicLayout>
     )
   }
 

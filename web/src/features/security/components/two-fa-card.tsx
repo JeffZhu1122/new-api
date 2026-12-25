@@ -16,13 +16,13 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { AlertTriangle, RefreshCw, Shield } from 'lucide-react'
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { AccountRow } from '@/components/account-section'
 import { StatusBadge } from '@/components/status-badge'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
+import { usePageLayout } from '@/context/page-layout-provider'
 import { SecureVerificationDialog } from '@/features/auth/secure-verification'
 import { useDialogs } from '@/hooks/use-dialog'
 
@@ -31,6 +31,10 @@ import { useTwoFASetup } from '../hooks/use-two-fa-setup'
 import { TwoFABackupDialog } from './dialogs/two-fa-backup-dialog'
 import { TwoFADisableDialog } from './dialogs/two-fa-disable-dialog'
 import { TwoFASetupDialog } from './dialogs/two-fa-setup-dialog'
+import {
+  VerificationMethod,
+  VerificationMethodPlaceholder,
+} from './verification-method'
 
 // ============================================================================
 // Two-Factor Authentication Card Component
@@ -45,6 +49,7 @@ type DialogKey = 'disable' | 'backup'
 
 export function TwoFACard({ loading: pageLoading, onUpdate }: TwoFACardProps) {
   const { t } = useTranslation()
+  const compact = usePageLayout() === 'compact'
   const { status, loading, error, refetch } = useTwoFA(!pageLoading)
   const dialogs = useDialogs<DialogKey>()
   const handleChanged = useCallback(async () => {
@@ -53,81 +58,70 @@ export function TwoFACard({ loading: pageLoading, onUpdate }: TwoFACardProps) {
   }, [onUpdate, refetch])
   const setup = useTwoFASetup(handleChanged)
 
-  if (pageLoading || loading) {
+  if (pageLoading || loading || error) {
     return (
-      <AccountRow
+      <VerificationMethodPlaceholder
         title={t('Two-Factor Authentication')}
-        description={<Skeleton className='mt-1 h-4 w-48' />}
+        error={!pageLoading && !loading && error ? t(error) : undefined}
+        onRetry={() => void refetch()}
       />
     )
   }
 
-  if (error) {
-    return (
-      <AccountRow
-        title={t('Two-Factor Authentication')}
-        description={<span role='alert'>{t(error)}</span>}
-      >
-        <Button size='sm' variant='outline' onClick={() => void refetch()}>
-          {t('Retry')}
-        </Button>
-      </AccountRow>
-    )
-  }
-
+  const size = compact ? 'sm' : 'default'
+  const description = t('Add an extra layer of security to your account')
   return (
     <>
-      <AccountRow
+      <VerificationMethod
         title={t('Two-Factor Authentication')}
+        description={description}
+        methodTitle={t('Two-Step Verification')}
+        icon={Shield}
+        iconTone='success'
+        enabled={status.enabled}
         badges={
-          <>
+          status.locked && (
             <StatusBadge
-              label={status.enabled ? t('Enabled') : t('Disabled')}
-              variant={status.enabled ? 'success' : 'neutral'}
+              label={t('Locked')}
+              variant='danger'
               showDot
               copyable={false}
             />
-            {status.locked && (
-              <StatusBadge
-                label={t('Locked')}
-                variant='danger'
-                showDot
-                copyable={false}
-              />
-            )}
-          </>
+          )
         }
-        description={
+        status={
           status.enabled
             ? t('Backup codes remaining: {{count}}', {
                 count: status.backup_codes_remaining,
               })
-            : t('Add an extra layer of security to your account')
+            : description
         }
       >
         {status.enabled ? (
           <>
             <Button
-              size='sm'
+              size={size}
               variant='outline'
               onClick={() => dialogs.open('backup')}
             >
+              {!compact && <RefreshCw data-icon='inline-start' />}
               {t('Regenerate Backup Codes')}
             </Button>
             <Button
-              size='sm'
+              size={size}
               variant='destructive'
               onClick={() => dialogs.open('disable')}
             >
+              {!compact && <AlertTriangle data-icon='inline-start' />}
               {t('Disable 2FA')}
             </Button>
           </>
         ) : (
-          <Button size='sm' onClick={setup.start} disabled={setup.active}>
+          <Button size={size} onClick={setup.start} disabled={setup.active}>
             {t('Enable')}
           </Button>
         )}
-      </AccountRow>
+      </VerificationMethod>
 
       {/* Dialogs */}
       <SecureVerificationDialog {...setup.verificationDialogProps} />

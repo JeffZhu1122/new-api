@@ -26,6 +26,7 @@ import zh from '@/i18n/locales/zh.json'
 import { api } from '@/lib/api'
 
 import { BillingHistoryCard } from '../components/billing-history-card'
+import { BillingHistoryDialog } from '../components/dialogs/billing-history-dialog'
 import { RechargeFormCard } from '../components/recharge-form-card'
 
 const i18n = createInstance()
@@ -40,38 +41,43 @@ beforeEach(async () => {
   })
 })
 
-it('translates billing history statuses and updates them when the language changes', async () => {
-  vi.spyOn(api, 'get').mockResolvedValue({
-    data: {
-      success: true,
+it.each([
+  ['page', <BillingHistoryCard key='page' />],
+  [
+    'dialog of the classic layout',
+    <BillingHistoryDialog key='dialog' open onOpenChange={vi.fn()} />,
+  ],
+])(
+  'translates billing history statuses in the %s and updates them when the language changes',
+  async (_name, history) => {
+    vi.spyOn(api, 'get').mockResolvedValue({
       data: {
-        total: 3,
-        items: ['success', 'pending', 'expired'].map((status, id) => ({
-          id,
-          status,
-          amount: 10,
-          money: 10,
-          trade_no: `order-${id}`,
-          payment_method: 'stripe',
-          create_time: 1,
-        })),
+        success: true,
+        data: {
+          total: 3,
+          items: ['success', 'pending', 'expired'].map((status, id) => ({
+            id,
+            status,
+            amount: 10,
+            money: 10,
+            trade_no: `order-${id}`,
+            payment_method: 'stripe',
+            create_time: 1,
+          })),
+        },
       },
-    },
-  })
-  render(
-    <I18nextProvider i18n={i18n}>
-      <BillingHistoryCard />
-    </I18nextProvider>
-  )
-  await screen.findByText('order-0')
-  for (const label of ['成功', '待确认', '已过期']) {
-    expect(screen.getByText(label)).toBeVisible()
+    })
+    render(<I18nextProvider i18n={i18n}>{history}</I18nextProvider>)
+    await screen.findByText('order-0')
+    for (const label of ['成功', '待确认', '已过期']) {
+      expect(screen.getByText(label)).toBeVisible()
+    }
+    await act(() => i18n.changeLanguage('en'))
+    for (const label of ['Success', 'Pending', 'Expired']) {
+      expect(screen.getByText(label)).toBeVisible()
+    }
   }
-  await act(() => i18n.changeLanguage('en'))
-  for (const label of ['Success', 'Pending', 'Expired']) {
-    expect(screen.getByText(label)).toBeVisible()
-  }
-})
+)
 
 it.each([
   { priceRatio: 7.3, paid: '584', saved: '146', full: '146' },

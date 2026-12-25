@@ -23,7 +23,9 @@ import {
   Palette,
   Settings,
   SlidersHorizontal,
+  ShieldCheck,
   SunMoon,
+  User,
   Wallet,
 } from 'lucide-react'
 import { useMemo } from 'react'
@@ -44,6 +46,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { usePageLayout } from '@/context/page-layout-provider'
 import { useTheme } from '@/context/theme-provider'
 import { useChangeLanguage } from '@/hooks/use-change-language'
 import useDialogState from '@/hooks/use-dialog'
@@ -54,6 +57,7 @@ import { useInterfaceLanguageOptions } from '@/i18n/interface-language'
 import { normalizeInterfaceLanguage } from '@/i18n/languages'
 import { getUserAvatarFallback, getUserAvatarStyle } from '@/lib/avatar'
 import { ROLE } from '@/lib/roles'
+import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 
 const avatarFallbackClassName = 'font-semibold text-white'
@@ -63,18 +67,84 @@ type ProfileDropdownProps = {
   onOpenAppearance?: () => void
 }
 
-export function ProfileDropdown(props: ProfileDropdownProps) {
+/** Language and theme, which the classic header has buttons of its own for. */
+function AppearanceItems(props: ProfileDropdownProps) {
   const { t, i18n } = useTranslation()
+  const { theme, setTheme } = useTheme()
+  const languageOptions = useInterfaceLanguageOptions()
+  const changeLanguage = useChangeLanguage()
+
+  return (
+    <>
+      <DropdownMenuSeparator />
+
+      <DropdownMenuSub>
+        <DropdownMenuSubTrigger>
+          <Languages className='size-4' />
+          {t('Language')}
+        </DropdownMenuSubTrigger>
+        <DropdownMenuSubContent>
+          <DropdownMenuRadioGroup
+            value={normalizeInterfaceLanguage(i18n.language)}
+            onValueChange={changeLanguage}
+          >
+            {languageOptions.map((language) => (
+              <DropdownMenuRadioItem
+                key={language.code}
+                value={language.code}
+                closeOnClick
+              >
+                {language.label}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuSubContent>
+      </DropdownMenuSub>
+
+      <DropdownMenuSub>
+        <DropdownMenuSubTrigger>
+          <SunMoon className='size-4' />
+          {t('Theme')}
+        </DropdownMenuSubTrigger>
+        <DropdownMenuSubContent>
+          <DropdownMenuRadioGroup value={theme} onValueChange={setTheme}>
+            <DropdownMenuRadioItem value='light' closeOnClick>
+              {t('Light')}
+            </DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value='dark' closeOnClick>
+              {t('Dark')}
+            </DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value='system' closeOnClick>
+              {t('System')}
+            </DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </DropdownMenuSubContent>
+      </DropdownMenuSub>
+
+      {props.onOpenAppearance && (
+        <DropdownMenuItem
+          className='max-md:hidden'
+          onClick={props.onOpenAppearance}
+        >
+          <Palette className='size-4' />
+          {t('Theme Settings')}
+        </DropdownMenuItem>
+      )}
+    </>
+  )
+}
+
+export function ProfileDropdown(props: ProfileDropdownProps) {
+  const { t } = useTranslation()
   const navigate = useNavigate()
+  const compact = usePageLayout() === 'compact'
   const [open, setOpen] = useDialogState()
   const user = useAuthStore((state) => state.auth.user)
   const { displayName, roleLabel } = useUserDisplay(user)
   const isSuperAdmin = user?.role === ROLE.SUPER_ADMIN
   const isWalletVisible = useIsSidebarModuleVisible('/wallet')
+  const isSecurityVisible = useIsSidebarModuleVisible('/security')
   const settingsPage = useSettingsTabs()[0]?.url ?? '/profile'
-  const { theme, setTheme } = useTheme()
-  const languageOptions = useInterfaceLanguageOptions()
-  const changeLanguage = useChangeLanguage()
   const avatarName = user?.username || displayName
   const avatarFallback = getUserAvatarFallback(avatarName)
   const avatarFallbackStyle = useMemo(
@@ -89,7 +159,10 @@ export function ProfileDropdown(props: ProfileDropdownProps) {
           render={
             <Button
               variant='ghost'
-              className='relative size-8 rounded-full p-0'
+              className={cn(
+                'relative p-0',
+                compact ? 'size-8 rounded-full' : 'size-6'
+              )}
               aria-label={t('Account')}
             />
           }
@@ -135,10 +208,24 @@ export function ProfileDropdown(props: ProfileDropdownProps) {
 
           <DropdownMenuSeparator />
 
-          <DropdownMenuItem onClick={() => navigate({ to: settingsPage })}>
-            <SlidersHorizontal className='size-4' />
-            {t('Settings')}
-          </DropdownMenuItem>
+          {compact ? (
+            <DropdownMenuItem onClick={() => navigate({ to: settingsPage })}>
+              <SlidersHorizontal className='size-4' />
+              {t('Settings')}
+            </DropdownMenuItem>
+          ) : (
+            <DropdownMenuItem onClick={() => navigate({ to: '/profile' })}>
+              <User className='size-4' />
+              {t('Profile')}
+            </DropdownMenuItem>
+          )}
+
+          {!compact && isSecurityVisible && (
+            <DropdownMenuItem onClick={() => navigate({ to: '/security' })}>
+              <ShieldCheck className='size-4' />
+              {t('Security & Access')}
+            </DropdownMenuItem>
+          )}
 
           {isWalletVisible && (
             <DropdownMenuItem onClick={() => navigate({ to: '/wallet' })}>
@@ -161,59 +248,8 @@ export function ProfileDropdown(props: ProfileDropdownProps) {
             </DropdownMenuItem>
           )}
 
-          <DropdownMenuSeparator />
-
-          <DropdownMenuSub>
-            <DropdownMenuSubTrigger>
-              <Languages className='size-4' />
-              {t('Language')}
-            </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent>
-              <DropdownMenuRadioGroup
-                value={normalizeInterfaceLanguage(i18n.language)}
-                onValueChange={changeLanguage}
-              >
-                {languageOptions.map((language) => (
-                  <DropdownMenuRadioItem
-                    key={language.code}
-                    value={language.code}
-                    closeOnClick
-                  >
-                    {language.label}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuSubContent>
-          </DropdownMenuSub>
-
-          <DropdownMenuSub>
-            <DropdownMenuSubTrigger>
-              <SunMoon className='size-4' />
-              {t('Theme')}
-            </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent>
-              <DropdownMenuRadioGroup value={theme} onValueChange={setTheme}>
-                <DropdownMenuRadioItem value='light' closeOnClick>
-                  {t('Light')}
-                </DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value='dark' closeOnClick>
-                  {t('Dark')}
-                </DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value='system' closeOnClick>
-                  {t('System')}
-                </DropdownMenuRadioItem>
-              </DropdownMenuRadioGroup>
-            </DropdownMenuSubContent>
-          </DropdownMenuSub>
-
-          {props.onOpenAppearance && (
-            <DropdownMenuItem
-              className='max-md:hidden'
-              onClick={props.onOpenAppearance}
-            >
-              <Palette className='size-4' />
-              {t('Theme Settings')}
-            </DropdownMenuItem>
+          {compact && (
+            <AppearanceItems onOpenAppearance={props.onOpenAppearance} />
           )}
 
           <DropdownMenuSeparator />

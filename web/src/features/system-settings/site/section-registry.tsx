@@ -72,6 +72,7 @@ const SITE_SECTIONS = [
       <InterfaceSection
         defaultValues={{
           home_page_style: settings['interface.home_page_style'],
+          page_layout: settings['interface.page_layout'],
           default_language: settings['interface.default_language'],
           chinese_disabled: settings['interface.chinese_disabled'],
           home_page_disabled: settings['interface.home_page_disabled'],

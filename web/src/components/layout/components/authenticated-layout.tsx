@@ -21,39 +21,61 @@ import { AnimatedOutlet } from '@/components/page-transition'
 import { SkipToMain } from '@/components/skip-to-main'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { LayoutProvider } from '@/context/layout-provider'
+import { usePageLayout } from '@/context/page-layout-provider'
 import { SearchProvider } from '@/context/search-provider'
 import { getCookie } from '@/lib/cookies'
+import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 
 import { AppHeader } from './app-header'
 import { AppSidebar } from './app-sidebar'
+import { ConsoleFrame } from './compact/console-frame'
 
 type AuthenticatedLayoutProps = {
   children?: React.ReactNode
 }
 
 export function AuthenticatedLayout(props: AuthenticatedLayoutProps) {
+  const layout = usePageLayout()
   const defaultOpen = getCookie('sidebar_state') !== 'false'
   const signedIn = useAuthStore((s) => !!s.auth.user)
   // Unmount pages on sign-out, otherwise their queries refetch and toast "Session expired!" / "invalid access token"
   if (!signedIn) return null
 
+  const page = props.children ?? <AnimatedOutlet />
+  // Classic: the header spans the window, above the sidebar and the page.
+  let frame = (
+    <SidebarProvider
+      defaultOpen={defaultOpen}
+      className='flex-col'
+      data-page-layout='classic'
+    >
+      <SkipToMain />
+      <AppHeader />
+      <div className='flex min-h-0 w-full flex-1'>
+        <AppSidebar />
+        <SidebarInset
+          id='content'
+          className={cn(
+            '@container/content',
+            'h-[calc(100svh-var(--app-header-height,0px))]',
+            'min-h-0 overflow-hidden',
+            'peer-data-[variant=inset]:h-[calc(100svh-var(--app-header-height,0px)-(var(--spacing)*4))]'
+          )}
+        >
+          {page}
+        </SidebarInset>
+      </div>
+    </SidebarProvider>
+  )
+  if (layout === 'compact') {
+    frame = <ConsoleFrame defaultOpen={defaultOpen}>{page}</ConsoleFrame>
+  }
+
   return (
     <LayoutProvider>
       <SearchProvider>
-        <SidebarProvider defaultOpen={defaultOpen}>
-          <SkipToMain />
-          <AppSidebar />
-          <SidebarInset className='h-svh min-h-0 min-w-0 overflow-hidden peer-data-[variant=inset]:h-[calc(100svh-(var(--spacing)*4))]'>
-            <AppHeader />
-            <div
-              id='content'
-              className='@container/content flex min-h-0 flex-1 flex-col overflow-hidden'
-            >
-              {props.children ?? <AnimatedOutlet />}
-            </div>
-          </SidebarInset>
-        </SidebarProvider>
+        {frame}
         <CommandMenu />
       </SearchProvider>
     </LayoutProvider>

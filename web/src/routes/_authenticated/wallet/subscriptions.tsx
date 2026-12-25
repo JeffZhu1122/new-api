@@ -18,6 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { createFileRoute } from '@tanstack/react-router'
 
+import { CompactOnlyPage } from '@/components/layout'
 import { SubscriptionPlansCard } from '@/features/wallet/components/subscription-plans-card'
 import { useWallet } from '@/features/wallet/hooks/use-wallet'
 
@@ -26,6 +27,14 @@ export const Route = createFileRoute('/_authenticated/wallet/subscriptions')({
 })
 
 function RouteComponent() {
+  return (
+    <CompactOnlyPage classic={{ to: '/wallet' }}>
+      <SubscriptionsPage />
+    </CompactOnlyPage>
+  )
+}
+
+function SubscriptionsPage() {
   const { user, refreshUser, topupInfo } = useWallet()
 
   return (

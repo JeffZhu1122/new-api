@@ -28,6 +28,7 @@ import { ProfileDropdown } from '@/components/profile-dropdown'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { usePageLayout } from '@/context/page-layout-provider'
 import { SystemUpdateAction } from '@/features/system-update/system-update-action'
 import { useNotifications } from '@/hooks/use-notifications'
 import { useStatus } from '@/hooks/use-status'
@@ -94,6 +95,7 @@ export function PublicHeader(props: PublicHeaderProps) {
   const dynamicLinks = useTopNavLinks()
   const notifications = useNotifications()
   const { status } = useStatus()
+  const compact = usePageLayout() === 'compact'
   const routerState = useRouterState()
   const pathname = routerState.location.pathname
 
@@ -101,19 +103,26 @@ export function PublicHeader(props: PublicHeaderProps) {
   const isAuthenticated = !!user
   const displaySiteName = customSiteName || systemName
   const allLinks = dynamicLinks.length > 0 ? dynamicLinks : navLinks
-  // The logo already leads home, and the console has its own button.
-  const links = allLinks.filter(
-    (link) => link.id !== 'home' && link.id !== 'console'
-  )
+  // Compact: the logo already leads home, and the console has its own button.
+  const links = compact
+    ? allLinks.filter((link) => link.id !== 'home' && link.id !== 'console')
+    : allLinks
   const showConsole = allLinks.some((link) => link.id === 'console')
   const showSignUp =
-    status?.register_enabled !== false && status?.self_use_mode_enabled !== true
-  // Visitors only see the bell while there is something unread behind it.
+    compact &&
+    status?.register_enabled !== false &&
+    status?.self_use_mode_enabled !== true
+  // Compact: the account menu has the language and theme once signed in, and
+  // visitors only see the bell while there is something unread behind it.
   const showBell =
     showNotifications &&
-    (isAuthenticated ||
+    (!compact ||
+      isAuthenticated ||
       notifications.unreadCount > 0 ||
       notifications.popoverOpen)
+
+  const showLanguage = showLanguageSwitcher && !(compact && isAuthenticated)
+  const showTheme = showThemeSwitch && !(compact && isAuthenticated)
 
   let logoContent: ReactNode = (
     <HeaderLogo
@@ -127,30 +136,41 @@ export function PublicHeader(props: PublicHeaderProps) {
   if (loading) logoContent = <Skeleton className='size-full rounded-lg' />
 
   let authContent = (
-    <>
-      <Button
-        variant='ghost'
-        size='sm'
-        className='h-8 rounded-full px-3 text-sm font-medium'
-        render={<Link to='/sign-in' />}
-      >
-        {t('Sign in')}
-      </Button>
-      {showSignUp && (
-        <Button
-          size='sm'
-          className='brand-cta h-8 rounded-full px-4 text-sm font-medium'
-          render={<Link to='/sign-up' />}
-        >
-          {t('Sign up')}
-        </Button>
-      )}
-    </>
+    <Button
+      size='sm'
+      className='brand-cta h-8 rounded-full px-4 text-xs font-medium'
+      render={<Link to='/sign-in' />}
+    >
+      {t('Sign in')}
+    </Button>
   )
+  if (compact) {
+    authContent = (
+      <>
+        <Button
+          variant='ghost'
+          size='sm'
+          className='h-8 rounded-full px-3 text-sm font-medium'
+          render={<Link to='/sign-in' />}
+        >
+          {t('Sign in')}
+        </Button>
+        {showSignUp && (
+          <Button
+            size='sm'
+            className='brand-cta h-8 rounded-full px-4 text-sm font-medium'
+            render={<Link to='/sign-up' />}
+          >
+            {t('Sign up')}
+          </Button>
+        )}
+      </>
+    )
+  }
   if (isAuthenticated) {
     authContent = (
       <>
-        {showConsole && (
+        {compact && showConsole && (
           <Button
             size='sm'
             className='brand-cta h-8 rounded-full px-4 text-sm font-medium'
@@ -256,12 +276,15 @@ export function PublicHeader(props: PublicHeaderProps) {
         <div className='pointer-events-auto mx-auto max-w-7xl px-4 md:px-6'>
           <nav
             className={cn(
-              'flex items-center justify-between gap-4 px-2 transition-[height] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]',
+              'flex items-center justify-between px-2 transition-[height] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]',
+              compact ? 'gap-4' : 'gap-2',
               scrolled ? 'h-14' : 'h-16'
             )}
           >
-            {/* Site name, links and account share the bar in three parts; the
-                outer two take equal room so the links stay centered. */}
+            {/* Compact: site name, links and account share the bar in three
+                parts; the outer two take equal room so the links stay
+                centered. Classic: the links and tools sit together at the
+                end. */}
             <div className='@container/system-brand flex min-w-0 flex-1 items-center gap-1 lg:min-w-36'>
               <Link
                 to={homeUrl}
@@ -285,7 +308,12 @@ export function PublicHeader(props: PublicHeaderProps) {
             </div>
 
             {/* Desktop nav */}
-            <div className='hidden min-w-0 items-center justify-center gap-0.5 lg:flex'>
+            <div
+              className={cn(
+                'hidden min-w-0 items-center gap-0.5 lg:flex',
+                compact && 'justify-center'
+              )}
+            >
               {links.map((link) => {
                 const isActive = pathname === link.href
                 if (link.external) {
@@ -329,10 +357,17 @@ export function PublicHeader(props: PublicHeaderProps) {
               })}
             </div>
 
-            <div className='hidden flex-1 items-center justify-end gap-1 lg:flex'>
-              {/* The account menu has the language and theme once signed in. */}
-              {showLanguageSwitcher && !isAuthenticated && <LanguageSwitcher />}
-              {showThemeSwitch && !isAuthenticated && <ThemeSwitch />}
+            <div
+              className={cn(
+                'hidden items-center lg:flex',
+                compact ? 'flex-1 justify-end gap-1' : 'gap-0.5'
+              )}
+            >
+              {!compact && (showLanguage || showTheme || showBell) && (
+                <div className='bg-hairline-strong ms-0.5 me-2 h-4 w-px' />
+              )}
+              {showLanguage && <LanguageSwitcher />}
+              {showTheme && <ThemeSwitch />}
               {showBell && (
                 <NotificationPopover
                   open={notifications.popoverOpen}
@@ -345,8 +380,13 @@ export function PublicHeader(props: PublicHeaderProps) {
                   loading={notifications.loading}
                 />
               )}
+              {showAuthButtons && !compact && (
+                <div className='bg-hairline-strong mx-1 h-4 w-px' />
+              )}
               {showAuthButtons && (
-                <div className='ms-2 flex items-center gap-1.5'>
+                <div
+                  className={cn('flex items-center gap-1.5', compact && 'ms-2')}
+                >
                   {authContent}
                 </div>
               )}
@@ -354,8 +394,8 @@ export function PublicHeader(props: PublicHeaderProps) {
 
             {/* Mobile: compact actions + hamburger */}
             <div className='flex shrink-0 items-center gap-2 lg:hidden'>
-              {showLanguageSwitcher && !isAuthenticated && <LanguageSwitcher />}
-              {showThemeSwitch && !isAuthenticated && <ThemeSwitch />}
+              {compact && showLanguage && <LanguageSwitcher />}
+              {showTheme && <ThemeSwitch />}
               {showAuthButtons && !loading && isAuthenticated && (
                 <ProfileDropdown />
               )}
@@ -480,15 +520,17 @@ export function PublicHeader(props: PublicHeaderProps) {
                 {t('Sign in')}
               </Link>
             )}
-            {showAuthButtons && isAuthenticated && showConsole && (
-              <Link
-                to='/dashboard'
-                onClick={() => setMobileOpen(false)}
-                className='brand-cta inline-flex h-12 items-center justify-center rounded-full text-sm font-medium'
-              >
-                {t('Console')}
-              </Link>
-            )}
+            {showAuthButtons &&
+              isAuthenticated &&
+              (showConsole || !compact) && (
+                <Link
+                  to='/dashboard'
+                  onClick={() => setMobileOpen(false)}
+                  className='brand-cta inline-flex h-12 items-center justify-center rounded-full text-sm font-medium'
+                >
+                  {compact ? t('Console') : t('Go to Dashboard')}
+                </Link>
+              )}
           </div>
         </div>
       </div>

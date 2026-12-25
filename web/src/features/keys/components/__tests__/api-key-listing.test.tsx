@@ -44,8 +44,10 @@ import { I18nextProvider } from 'react-i18next'
 import { Toaster, toast } from 'sonner'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
+import { PageLayoutProvider } from '@/context/page-layout-provider'
 import zh from '@/i18n/locales/zh.json'
 import { api } from '@/lib/api'
+import type { PageLayout } from '@/lib/page-layout'
 import {
   DEFAULT_CURRENCY_CONFIG,
   useSystemConfigStore,
@@ -312,7 +314,8 @@ function KeysPage() {
 async function renderKeysPage(
   status = 1,
   overrides: Partial<ApiKey> = {},
-  systemStatus: Record<string, unknown> = {}
+  systemStatus: Record<string, unknown> = {},
+  layout: PageLayout = 'compact'
 ) {
   let currentKey = { ...key, status, ...overrides }
   vi.mocked(api.get).mockImplementation(async (url) => {
@@ -354,9 +357,11 @@ async function renderKeysPage(
   await router.load()
   render(
     <I18nextProvider i18n={i18n}>
-      <QueryClientProvider client={client}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
+      <PageLayoutProvider value={layout}>
+        <QueryClientProvider client={client}>
+          <RouterProvider router={router} />
+        </QueryClientProvider>
+      </PageLayoutProvider>
     </I18nextProvider>
   )
   await screen.findByText(currentKey.name)
@@ -381,6 +386,26 @@ it('puts the key under its name and leaves the creation date to the column menu'
   }
   const nameCell = screen.getByText('production').closest('td') as HTMLElement
   expect(within(nameCell).getByText('sk-demo********1234')).toBeInTheDocument()
+})
+
+it('gives the key, IP restriction and times columns of their own in the classic layout', async () => {
+  await renderKeysPage(1, {}, {}, 'classic')
+  for (const name of [
+    'Name',
+    'API Key',
+    'Group',
+    'Models',
+    'IP Restriction',
+    'Time',
+    'Expires',
+  ]) {
+    expect(screen.getByRole('columnheader', { name })).toBeInTheDocument()
+  }
+  for (const name of ['Restrictions', 'Last Used', 'Created']) {
+    expect(screen.queryByRole('columnheader', { name })).not.toBeInTheDocument()
+  }
+  const timeCell = screen.getByRole('cell', { name: /Created.*Last Used/ })
+  expect(within(timeCell).getByText('Last Used')).toBeInTheDocument()
 })
 
 it('names an IP restriction only on keys that have one', async () => {

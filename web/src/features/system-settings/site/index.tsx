@@ -41,6 +41,7 @@ const defaultSiteSettings: SiteSettings = {
   HeaderNavModules: '',
   SidebarModulesAdmin: '',
   'interface.home_page_style': 'classic',
+  'interface.page_layout': 'compact',
   'interface.default_language': '',
   'interface.chinese_disabled': false,
   'interface.home_page_disabled': false,

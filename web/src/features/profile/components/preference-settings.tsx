@@ -23,9 +23,9 @@ import { AccountPanel, AccountSection } from '@/components/account-section'
 import { useAuthStore } from '@/stores/auth-store'
 
 import { useSettingsProfile } from '../hooks/use-settings-profile'
+import { SidebarModulesCard } from './compact/sidebar-modules-card'
 import { LanguagePreferencesCard } from './language-preferences-card'
 import { SettingSwitchRow } from './setting-switch-row'
-import { SidebarModulesCard } from './sidebar-modules-card'
 
 export function PreferenceSettings() {
   const { t } = useTranslation()

@@ -26,7 +26,6 @@ import {
   FILTER_ALL,
   FILTER_KEYS,
   SORT_OPTIONS,
-  VIEW_MODES,
   type FilterKey,
   type PricingFilterValues,
   type ViewMode,
@@ -39,7 +38,11 @@ const NO_FILTERS = Object.fromEntries(
 ) as PricingFilterValues
 
 /** State of the model square's list, started from the address it was opened at. */
-export function useFilters(models: PricingModel[], modelOrder?: ModelOrder) {
+export function useFilters(
+  models: PricingModel[],
+  modelOrder: ModelOrder | undefined,
+  defaultView: ViewMode
+) {
   const search = useSearch({ from: '/pricing/' })
   const [searchInput, setSearchInput] = useState(search.search ?? '')
   const debouncedSearchInput = useDebounce(searchInput, 200)
@@ -55,9 +58,7 @@ export function useFilters(models: PricingModel[], modelOrder?: ModelOrder) {
   const [tokenUnit, setTokenUnit] = useState<TokenUnit>(
     search.tokenUnit ?? DEFAULT_TOKEN_UNIT
   )
-  const [viewMode, setViewMode] = useState<ViewMode>(
-    search.view ?? VIEW_MODES.TABLE
-  )
+  const [viewMode, setViewMode] = useState<ViewMode>(search.view ?? defaultView)
   const [showRechargePrice, setShowRechargePrice] = useState(
     search.rechargePrice === true
   )

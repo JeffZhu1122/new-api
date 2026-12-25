@@ -16,10 +16,16 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, Outlet } from '@tanstack/react-router'
 
+import { usePageLayout } from '@/context/page-layout-provider'
 import { SettingsLayout } from '@/features/profile/components/settings-layout'
 
 export const Route = createFileRoute('/_authenticated/_settings')({
-  component: SettingsLayout,
+  component: RouteComponent,
 })
+
+function RouteComponent() {
+  // The classic profile and security pages each bring their own frame.
+  return usePageLayout() === 'compact' ? <SettingsLayout /> : <Outlet />
+}

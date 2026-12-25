@@ -21,6 +21,7 @@ import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
+import { usePageLayout } from '@/context/page-layout-provider'
 import { cn } from '@/lib/utils'
 
 export interface SearchBarProps {
@@ -39,6 +40,7 @@ export interface SearchBarProps {
 export function SearchBar(props: SearchBarProps) {
   const { t } = useTranslation()
   const inputRef = useRef<HTMLInputElement>(null)
+  const compact = usePageLayout() === 'compact'
   const shortcut = props.shortcut !== false
 
   useEffect(() => {
@@ -57,7 +59,12 @@ export function SearchBar(props: SearchBarProps) {
 
   return (
     <div className={cn('relative', props.className)}>
-      <Search className='text-muted-foreground/60 pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2' />
+      <Search
+        className={cn(
+          'text-muted-foreground/60 pointer-events-none absolute top-1/2 size-4 -translate-y-1/2',
+          compact ? 'left-3.5' : 'left-4'
+        )}
+      />
       <input
         ref={inputRef}
         type='text'
@@ -65,11 +72,13 @@ export function SearchBar(props: SearchBarProps) {
         value={props.value}
         onChange={(e) => props.onChange(e.target.value)}
         className={cn(
-          'border-input bg-background placeholder:text-muted-foreground',
-          'hover:border-primary/30',
-          'focus:border-primary/50 focus:ring-primary/15 focus:ring-3',
-          'h-10 w-full rounded-lg border pr-10 pl-10 text-sm transition-colors outline-none',
-          shortcut && 'sm:pr-14'
+          'placeholder:text-muted-foreground hover:border-primary/30',
+          'focus:border-primary/50 focus:ring-primary/15',
+          'w-full border outline-none',
+          compact
+            ? 'border-input bg-background h-10 rounded-lg pr-10 pl-10 text-sm transition-colors focus:ring-3'
+            : 'border-hairline-strong bg-glass-strong h-12 rounded-2xl pr-11 pl-11 text-[15px] shadow-[inset_0_1px_0_var(--glass-highlight),0_14px_40px_-18px_var(--glow-color)] transition-all focus:ring-4',
+          shortcut && (compact ? 'sm:pr-14' : 'sm:pr-16')
         )}
         aria-label={t('Search models')}
       />

@@ -51,6 +51,7 @@ const STATUS_RELATED_KEYS = new Set([
   'QuotaRemindEnabled',
   'QuotaRemindThreshold',
   'interface.home_page_style',
+  'interface.page_layout',
   'interface.default_language',
   'interface.chinese_disabled',
   'interface.home_page_disabled',

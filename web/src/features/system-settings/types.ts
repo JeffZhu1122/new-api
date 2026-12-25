@@ -202,6 +202,7 @@ export type SiteSettings = {
   HeaderNavModules: string
   SidebarModulesAdmin: string
   'interface.home_page_style': string
+  'interface.page_layout': string
   'interface.default_language': string
   'interface.chinese_disabled': boolean
   'interface.home_page_disabled': boolean

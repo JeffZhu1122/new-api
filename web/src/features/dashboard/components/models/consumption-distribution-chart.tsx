@@ -17,10 +17,12 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { VChart } from '@visactor/react-vchart'
-import { AreaChart, BarChart3 } from 'lucide-react'
+import { AreaChart, BarChart3, WalletCards } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { IconBadge } from '@/components/ui/icon-badge'
+import { usePageLayout } from '@/context/page-layout-provider'
 import { useThemeCustomization } from '@/context/theme-customization-provider'
 import {
   CONSUMPTION_DISTRIBUTION_CHART_OPTIONS,
@@ -55,6 +57,7 @@ export function ConsumptionDistributionChart(
   props: ConsumptionDistributionChartProps
 ) {
   const { t } = useTranslation()
+  const compact = usePageLayout() === 'compact'
   const { resolvedTheme, themeReady } = useChartTheme()
   const { customization } = useThemeCustomization()
   const chartRadius = useThemeRadiusPx(
@@ -91,6 +94,11 @@ export function ConsumptionDistributionChart(
     <div className='brand-surface overflow-hidden rounded-2xl'>
       <div className='flex w-full flex-col gap-1.5 border-b px-3 py-2 sm:gap-3 sm:px-5 sm:py-3 lg:flex-row lg:items-center lg:justify-between'>
         <div className='flex items-center gap-2'>
+          {!compact && (
+            <IconBadge tone='success' size='sm'>
+              <WalletCards />
+            </IconBadge>
+          )}
           <div className='text-sm font-semibold'>{t('Quota Distribution')}</div>
           <span className='text-muted-foreground text-xs'>
             {t('Total:')} {chartData.totalQuotaDisplay}

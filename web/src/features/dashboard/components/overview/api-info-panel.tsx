@@ -16,10 +16,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { Route } from 'lucide-react'
 import { useState, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { ScrollArea } from '@/components/ui/scroll-area'
 import { useApiInfo } from '@/features/dashboard/hooks/use-status-data'
 import {
   testUrlLatency,
@@ -27,12 +27,12 @@ import {
 } from '@/features/dashboard/lib/api-info'
 import type { PingStatusMap, ApiInfoItem } from '@/features/dashboard/types'
 
-import { PanelWrapper } from '../ui/panel-wrapper'
 import { ApiInfoItemComponent } from './api-info-item'
+import { StatusPanel } from './status-panel'
 
 export function ApiInfoPanel() {
   const { t } = useTranslation()
-  const { items: list } = useApiInfo()
+  const { items: list, loading } = useApiInfo()
   const [pingStatus, setPingStatus] = useState<PingStatusMap>({})
 
   const handleTest = useCallback(async (url: string) => {
@@ -45,28 +45,31 @@ export function ApiInfoPanel() {
     setPingStatus((prev) => ({ ...prev, [url]: result }))
   }, [])
 
-  if (list.length === 0) return null
-
   return (
-    <PanelWrapper title={t('API Info')} contentClassName='p-0 sm:p-0'>
-      <ScrollArea className='max-h-72'>
-        <div>
-          {list.map((item: ApiInfoItem, idx: number) => (
-            <div
-              key={item.url}
-              className={
-                idx < list.length - 1 ? 'border-border/60 border-b' : ''
-              }
-            >
-              <ApiInfoItemComponent
-                item={item}
-                status={pingStatus[item.url] || getDefaultPingStatus()}
-                onTest={handleTest}
-              />
-            </div>
-          ))}
-        </div>
-      </ScrollArea>
-    </PanelWrapper>
+    <StatusPanel
+      title={t('API Info')}
+      description={t('Configured routes and latency checks')}
+      icon={<Route />}
+      iconTone='info'
+      loading={loading}
+      empty={list.length === 0}
+      emptyMessage={t('No API routes configured')}
+      size='md'
+    >
+      <div>
+        {list.map((item: ApiInfoItem, idx: number) => (
+          <div
+            key={item.url}
+            className={idx < list.length - 1 ? 'border-border/60 border-b' : ''}
+          >
+            <ApiInfoItemComponent
+              item={item}
+              status={pingStatus[item.url] || getDefaultPingStatus()}
+              onTest={handleTest}
+            />
+          </div>
+        ))}
+      </div>
+    </StatusPanel>
   )
 }

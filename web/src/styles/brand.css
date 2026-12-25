@@ -1504,8 +1504,9 @@ For commercial licensing, please contact support@quantumnous.com
   /* Console canvas aurora (static) + content panel dawn wash. Painted as
    * background-image: no pseudo-elements, no new stacking contexts. The
    * dawn fades out by ~160px so it never sits under table rows.
-   * The canvas belongs to the inset layout only: the floating panel sits on
-   * it, while other layouts have no canvas around the content. */
+   * The canvas belongs to the inset sidebar only: the floating panel sits on
+   * it (and, in the classic page layout, the transparent header). Others would
+   * cut it off. On phones the nav is a sheet, so the canvas is off there too. */
   :where(
     [data-slot='sidebar-wrapper']:has(
       [data-slot='sidebar'][data-variant='inset']
@@ -1533,11 +1534,20 @@ For commercial licensing, please contact support@quantumnous.com
     }
   }
   /* Phones: no panel, so one dawn runs from the transparent header into the
-   * content; both sit inside the inset. */
+   * content. Both sit inside the inset, except in the classic page layout: the
+   * header is above it there, so the wrapper paints the header's part and the
+   * inset starts one header height further down the same picture. */
   @media (max-width: 767px) {
     :where([data-slot='sidebar-inset']) {
       background-image: var(--panel-dawn-image);
       background-repeat: no-repeat;
+    }
+    :where([data-page-layout='classic']) {
+      background-image: var(--panel-dawn-image);
+      background-repeat: no-repeat;
+    }
+    :where([data-page-layout='classic'] [data-slot='sidebar-inset']) {
+      background-position: 0 calc(-1 * var(--app-header-height, 3rem));
     }
   }
   /* Mobile nav sheet: the canvas aurora the desktop nav sits on. Opaque

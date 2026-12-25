@@ -41,7 +41,7 @@ import type { UserProfile } from '@/features/profile/types'
 import { api } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth-store'
 
-import { Security } from '../index'
+import { Security } from '../compact/security'
 
 const profile: UserProfile = {
   id: 1,

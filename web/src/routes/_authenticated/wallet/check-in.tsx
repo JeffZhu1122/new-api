@@ -18,7 +18,8 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { createFileRoute, Navigate } from '@tanstack/react-router'
 
-import { CheckinCalendarCard } from '@/features/profile/components/checkin-calendar-card'
+import { CompactOnlyPage } from '@/components/layout'
+import { CheckinCalendarCard } from '@/features/profile/components/compact/checkin-calendar-card'
 import { useWallet } from '@/features/wallet/hooks/use-wallet'
 import { useStatus } from '@/hooks/use-status'
 
@@ -27,6 +28,15 @@ export const Route = createFileRoute('/_authenticated/wallet/check-in')({
 })
 
 function RouteComponent() {
+  return (
+    // The classic profile page holds the check-in calendar.
+    <CompactOnlyPage classic={{ to: '/profile' }}>
+      <CheckinPage />
+    </CompactOnlyPage>
+  )
+}
+
+function CheckinPage() {
   const { refreshUser } = useWallet()
   const { status } = useStatus()
 

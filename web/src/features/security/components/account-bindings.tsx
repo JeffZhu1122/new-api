@@ -17,13 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { Mail, Shield, Send, Link2, Pencil, Unlink } from 'lucide-react'
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  type CSSProperties,
-} from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -33,8 +27,8 @@ import {
   IconLinuxDo,
   IconDiscord,
 } from '@/assets/brand-icons'
-import { AccountSection } from '@/components/account-section'
 import { ConfirmDialog } from '@/components/confirm-dialog'
+import { usePageLayout } from '@/context/page-layout-provider'
 import { createOAuthAuthorization } from '@/features/auth/api'
 import {
   openOAuthPopup,
@@ -65,7 +59,8 @@ import {
 import { useAccountSecurity } from '../hooks/use-account-security'
 import { EmailBindDialog } from './dialogs/email-bind-dialog'
 import { WeChatBindDialog } from './dialogs/wechat-bind-dialog'
-import { LoginMethodTile } from './login-method-tile'
+import { LoginMethodList, type LoginMethod } from './login-method-list'
+import { LoginMethodTiles } from './login-method-tile'
 import { MissingPasswordNotice } from './missing-password-notice'
 
 // ============================================================================
@@ -87,6 +82,7 @@ type PreparedOAuthBinding = AccountSecurityResult & {
 
 export function AccountBindings({ profile, onUpdate }: AccountBindingsProps) {
   const { t } = useTranslation()
+  const compact = usePageLayout() === 'compact'
   const dialogs = useDialogs<DialogKey>()
   const { status, loading } = useStatus()
   const [customBindings, setCustomBindings] = useState<CustomOAuthBinding[]>([])
@@ -322,92 +318,58 @@ export function AccountBindings({ profile, onUpdate }: AccountBindingsProps) {
     },
   ].filter((binding) => binding.isEnabled)
 
-  const boundCount =
-    bindings.filter((binding) => binding.isBound).length +
-    (customProviders?.filter((provider) =>
-      customBindingsByProviderId.has(provider.id)
-    ).length ?? 0)
-  const methodCount = bindings.length + (customProviders?.length ?? 0)
-  // Too many for one row go into two even rows where the page is wide enough.
-  const columns = methodCount > 6 ? Math.ceil(methodCount / 2) : methodCount
+  // Every way to sign in, as either layout draws it.
+  const methods: LoginMethod[] = [
+    ...bindings.map((binding) => ({
+      key: binding.id,
+      icon: binding.icon,
+      label: binding.label,
+      bound: binding.isBound,
+      detail: binding.value,
+      onBind: binding.onBind,
+      action:
+        // Of the built-in methods only the email can be replaced.
+        binding.id === 'email'
+          ? { label: t('Change'), icon: Pencil, onClick: binding.onBind }
+          : undefined,
+    })),
+    ...(customProviders ?? []).map((provider) => {
+      const binding = customBindingsByProviderId.get(provider.id)
+      return {
+        key: `custom-${provider.id}`,
+        icon: Link2,
+        label: provider.name,
+        bound: !!binding,
+        detail: binding?.provider_user_id,
+        onBind: () => void handleBindCustomOAuth(provider),
+        action: binding && {
+          label: t('Unbind'),
+          icon: Unlink,
+          destructive: true,
+          onClick: () => setUnbindTarget(binding),
+        },
+      }
+    }),
+  ]
 
   return (
     <>
-      <AccountSection
-        id='account-login-methods'
-        title={t('Login methods')}
-        icon={Link2}
-        action={
-          <span className='text-muted-foreground text-sm tabular-nums'>
-            <span aria-hidden='true'>
-              {boundCount}/{methodCount}
-            </span>
-            <span className='sr-only'>
-              {t('{{linked}} of {{total}} linked', {
-                linked: boundCount,
-                total: methodCount,
-              })}
-            </span>
-          </span>
-        }
-      >
-        <div className='space-y-4 p-4 sm:p-5'>
-          {profile.has_password === false && (
-            <MissingPasswordNotice
-              username={profile.username}
-              onUpdate={onUpdate}
-            />
-          )}
-          <ul
-            aria-label={t('Login methods')}
-            className='flex flex-wrap gap-3 [&>*]:min-w-0 [&>*]:flex-[1_1_max(9.5rem,calc(100%/var(--columns)-0.75rem))]'
-            style={{ '--columns': columns } as CSSProperties}
-          >
-            {bindings.map((binding) => (
-              <LoginMethodTile
-                key={binding.id}
-                icon={binding.icon}
-                label={binding.label}
-                bound={binding.isBound}
-                detail={binding.value}
-                disabled={bindingsLocked}
-                onBind={binding.onBind}
-                action={
-                  // Of the built-in methods only the email can be replaced.
-                  binding.id === 'email'
-                    ? {
-                        label: t('Change'),
-                        icon: Pencil,
-                        onClick: binding.onBind,
-                      }
-                    : undefined
-                }
+      {compact ? (
+        <LoginMethodTiles
+          methods={methods}
+          disabled={bindingsLocked}
+          notice={
+            profile.has_password === false && (
+              <MissingPasswordNotice
+                username={profile.username}
+                onUpdate={onUpdate}
               />
-            ))}
-            {customProviders?.map((provider) => {
-              const binding = customBindingsByProviderId.get(provider.id)
-              return (
-                <LoginMethodTile
-                  key={provider.id}
-                  icon={Link2}
-                  label={provider.name}
-                  bound={!!binding}
-                  detail={binding?.provider_user_id}
-                  disabled={bindingsLocked}
-                  onBind={() => void handleBindCustomOAuth(provider)}
-                  action={
-                    binding && {
-                      label: t('Unbind'),
-                      icon: Unlink,
-                      onClick: () => setUnbindTarget(binding),
-                    }
-                  }
-                />
-              )
-            })}
-          </ul>
-        </div>
-      </AccountSection>
+            )
+          }
+        />
+      ) : (
+        <LoginMethodList methods={methods} disabled={bindingsLocked} />
+      )}
 
       {security.showVerification && (
         <SecureVerificationDialog {...security.verificationDialogProps} />

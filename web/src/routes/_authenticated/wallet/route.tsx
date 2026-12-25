@@ -16,10 +16,16 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, Outlet } from '@tanstack/react-router'
 
+import { usePageLayout } from '@/context/page-layout-provider'
 import { WalletLayout } from '@/features/wallet/components/wallet-layout'
 
 export const Route = createFileRoute('/_authenticated/wallet')({
-  component: WalletLayout,
+  component: RouteComponent,
 })
+
+function RouteComponent() {
+  // The classic wallet is a single page and brings its own frame.
+  return usePageLayout() === 'compact' ? <WalletLayout /> : <Outlet />
+}

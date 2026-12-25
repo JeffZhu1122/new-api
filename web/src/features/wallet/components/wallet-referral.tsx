@@ -18,13 +18,20 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useState } from 'react'
 
+import { usePageLayout } from '@/context/page-layout-provider'
+
 import { useAffiliate } from '../hooks'
 import { useWallet } from '../hooks/use-wallet'
 import { AffiliateRewardsCard } from './affiliate-rewards-card'
+import { AffiliateRewardsCard as CompactAffiliateRewardsCard } from './compact/affiliate-rewards-card'
 import { TransferDialog } from './dialogs/transfer-dialog'
 
-/** Wallet page of the referral link and the rewards it brought. */
+/** The referral link and the rewards it brought. */
 export function WalletReferral() {
+  const Card =
+    usePageLayout() === 'compact'
+      ? CompactAffiliateRewardsCard
+      : AffiliateRewardsCard
   const { user, refreshUser, topupInfo } = useWallet()
   const { affiliateLink, loading, transferQuota, transferring } = useAffiliate()
   const [transferDialogOpen, setTransferDialogOpen] = useState(false)
@@ -39,7 +46,7 @@ export function WalletReferral() {
 
   return (
     <>
-      <AffiliateRewardsCard
+      <Card
         user={user}
         affiliateLink={affiliateLink}
         onTransfer={() => setTransferDialogOpen(true)}

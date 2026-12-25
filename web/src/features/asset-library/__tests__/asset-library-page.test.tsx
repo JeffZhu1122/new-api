@@ -33,7 +33,9 @@ import {
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
+import { PageLayoutProvider } from '@/context/page-layout-provider'
 import { api } from '@/lib/api'
+import type { PageLayout } from '@/lib/page-layout'
 import { ROLE } from '@/lib/roles'
 import { useAuthStore } from '@/stores/auth-store'
 
@@ -84,7 +86,7 @@ function ark(result: unknown) {
   return { status: 200, data: { ResponseMetadata: {}, Result: result } }
 }
 
-function renderPage(statusEnabled: boolean) {
+function renderPage(statusEnabled: boolean, layout: PageLayout = 'compact') {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   })
@@ -94,11 +96,13 @@ function renderPage(statusEnabled: boolean) {
     history: createMemoryHistory({ initialEntries: ['/asset-library'] }),
   })
   render(
-    <QueryClientProvider client={client}>
-      <RouterContextProvider router={router}>
-        <AssetLibrary />
-      </RouterContextProvider>
-    </QueryClientProvider>
+    <PageLayoutProvider value={layout}>
+      <QueryClientProvider client={client}>
+        <RouterContextProvider router={router}>
+          <AssetLibrary />
+        </RouterContextProvider>
+      </QueryClientProvider>
+    </PageLayoutProvider>
   )
 }
 
@@ -392,3 +396,17 @@ test('a passed face verification closes the dialog and a failed one offers a new
   )
   expect(within(dialog).getByLabelText('Asset group name')).toBeVisible()
 })
+
+test.each<PageLayout>(['classic', 'compact'])(
+  'the %s layout shows the address to call and how much is used',
+  async (layout) => {
+    renderPage(true, layout)
+
+    expect(await screen.findByText('Asset groups: 1 / 20')).toBeVisible()
+    expect(screen.getByText('Assets: 2 / 200')).toBeVisible()
+    expect(
+      screen.getByRole('button', { name: 'Copy API address' })
+    ).toBeVisible()
+    expect(screen.getByRole('tab', { name: 'Virtual avatars' })).toBeVisible()
+  }
+)

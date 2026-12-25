@@ -30,7 +30,9 @@ import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { afterEach, expect, it, vi } from 'vitest'
 
+import { PageLayoutProvider } from '@/context/page-layout-provider'
 import { api } from '@/lib/api'
+import type { PageLayout } from '@/lib/page-layout'
 import { useAuthStore } from '@/stores/auth-store'
 
 import { CommonLogsFilterBar } from '../common-logs-filter-bar'
@@ -49,7 +51,10 @@ function FilterFixture() {
   )
 }
 
-async function renderFilter(initialEntry = '/usage-logs/common') {
+async function renderFilter(
+  initialEntry = '/usage-logs/common',
+  layout: PageLayout = 'compact'
+) {
   vi.spyOn(api, 'get').mockImplementation(async (url) => {
     let data: unknown = { quota: 0, rpm: 0, tpm: 0 }
     if (url === '/api/user/self/groups') data = {}
@@ -72,9 +77,11 @@ async function renderFilter(initialEntry = '/usage-logs/common') {
     defaultOptions: { queries: { retry: false } },
   })
   render(
-    <QueryClientProvider client={client}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
+    <PageLayoutProvider value={layout}>
+      <QueryClientProvider client={client}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </PageLayoutProvider>
   )
   await screen.findByRole('combobox', { name: 'Type' })
   return router
@@ -363,4 +370,23 @@ it('searches every log again after choosing all stream modes', async () => {
   expect(
     screen.getByRole('combobox', { name: 'Stream mode' })
   ).toHaveTextContent('Stream: All')
+})
+
+it('expands and collapses the same filters in the classic layout', async () => {
+  const router = await renderFilter('/usage-logs/common', 'classic')
+  const user = userEvent.setup()
+  await user.click(screen.getByRole('button', { name: 'Expand' }))
+
+  await user.type(screen.getByLabelText('Min input tokens'), '1000')
+  await user.click(screen.getByRole('button', { name: 'Search' }))
+
+  await waitFor(() =>
+    expect(router.state.location.search).toMatchObject({
+      inputTokensMin: 1000,
+    })
+  )
+  const collapse = screen.getByRole('button', { name: /Collapse/ })
+  expect(collapse).toHaveTextContent('1')
+  await user.click(collapse)
+  expect(screen.queryByLabelText('Min input tokens')).not.toBeInTheDocument()
 })

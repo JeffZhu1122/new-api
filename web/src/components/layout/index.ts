@@ -34,10 +34,12 @@ export { Header } from './components/header'
 export { Main } from './components/main'
 export { PageFooterPortal } from './components/page-footer'
 export { NavGroup } from './components/nav-group'
+export { CompactOnlyPage } from './components/compact-only-page'
 export { SectionPageLayout } from './components/section-page-layout'
 export { SectionTabs, type SectionTab } from './components/section-tabs'
 export { SidebarViewHeader } from './components/sidebar-view-header'
 export { SystemBrand } from './components/system-brand'
+export { TopNav } from './components/top-nav'
 export { MobileDrawer } from './components/mobile-drawer'
 
 // Configuration

@@ -18,8 +18,18 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { createFileRoute } from '@tanstack/react-router'
 
-import { Security } from '@/features/security'
+import { pageByLayout } from '@/components/layout/components/page-by-layout'
 
 export const Route = createFileRoute('/_authenticated/_settings/security/')({
-  component: Security,
+  codeSplitGroupings: [],
+  component: pageByLayout({
+    classic: () =>
+      import('@/features/security').then((module) => ({
+        default: module.Security,
+      })),
+    compact: () =>
+      import('@/features/security/compact/security').then((module) => ({
+        default: module.Security,
+      })),
+  }),
 })

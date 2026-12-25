@@ -47,6 +47,7 @@
   - [3.14 测试](#314-测试)
   - [3.15 依赖管理](#315-依赖管理)
   - [3.16 构建与部署](#316-构建与部署)
+  - [3.17 两套页面布局（强制）](#317-两套页面布局强制)
 - [四、协作与提交](#四协作与提交)
 
 ---
@@ -205,6 +206,17 @@
 - 使用 Rsbuild，配置见 `rsbuild.config.ts`；脚本以 `package.json` 为准（如 `bun run dev`、`bun run build`、`bun check -b`、`bun run lint`、`bun run format`），包管理见 [3.15 依赖管理](#315-依赖管理)。
 - 代码分割与懒加载策略见 [3.4 性能](#34-性能)；资源使用合适格式与压缩，环境变量用 `.env` 且以 `VITE_` 前缀，不在代码中硬编码。
 - **发布前**：执行 typecheck、lint、format 检查，完成生产构建并检查产物体积与环境变量配置。
+
+### 3.17 两套页面布局（强制）
+
+站点有「经典布局」（`classic`）和「牛皮布局」（存储值和代码里叫 `compact`）两套页面排布，由管理员用 `interface.page_layout` 统一选择，**两套都长期维护**。功能说明见 `FORK_FEATURES.md` §61。
+
+- **两套都要做**：新增或修改用户能看到的功能时，两套布局都必须能用；只在一套里提供时，必须在变更说明和 `FORK_FEATURES.md` §61 里写明。
+- **逻辑只写一份**：请求、支付、权限、校验、表单和格式化放在共用的 hooks、`lib/` 或组件里，布局文件只负责排布。禁止把逻辑复制到另一套布局。
+- **文件位置**：经典布局用原路径，牛皮布局的对应文件放在旁边的 `compact/` 目录并使用相同文件名。差别只有几处时不要拆文件，用 `usePageLayout()`（`@/context/page-layout-provider`）区分。
+- **路由**：整页不同的路由用 `pageByLayout`，并从 `@/components/layout/components/page-by-layout` 直接引入，不要加入 `@/components/layout` 的导出，否则整个控制台外壳会进入首屏代码。只有牛皮布局才有的网址用 `CompactOnlyPage` 指定经典布局下转到哪里。
+- **测试**：受布局影响的行为在两套下都要有测试。默认是牛皮布局；测经典布局时用 `<PageLayoutProvider value='classic'>` 包住。
+- 布局与站点样式（`home_page_style`）互相独立，禁止用一个去判断另一个。
 
 ---
 

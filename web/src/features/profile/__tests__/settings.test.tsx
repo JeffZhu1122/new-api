@@ -24,7 +24,7 @@ import { api } from '@/lib/api'
 import { ROLE } from '@/lib/roles'
 
 import { updateUserSettings } from '../api'
-import { SidebarModulesCard } from '../components/sidebar-modules-card'
+import { SidebarModulesCard } from '../components/compact/sidebar-modules-card'
 import { NotificationTab } from '../components/tabs/notification-tab'
 import type { UserProfile } from '../types'
 
