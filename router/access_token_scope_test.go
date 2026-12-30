@@ -83,6 +83,20 @@ var accessTokenExemptRoutes = []string{
 var accessTokenHelperRoutes = map[string]authz.Permission{
 	"GET /api/task_plugin_options": authz.TaskPluginBind,
 	"GET /api/audit":               authz.AuditRead,
+
+	"GET /api/redemption/":           authz.RedemptionRead,
+	"GET /api/redemption/search":     authz.RedemptionRead,
+	"GET /api/redemption/:id":        authz.RedemptionRead,
+	"POST /api/redemption/":          authz.RedemptionWrite,
+	"POST /api/redemption/batch":     authz.RedemptionWrite,
+	"PUT /api/redemption/":           authz.RedemptionWrite,
+	"DELETE /api/redemption/invalid": authz.RedemptionWrite,
+	"DELETE /api/redemption/:id":     authz.RedemptionWrite,
+
+	"POST /api/subscription/admin/plans":                         authz.SubscriptionPlanWrite,
+	"PUT /api/subscription/admin/plans/:id":                      authz.SubscriptionPlanWrite,
+	"PATCH /api/subscription/admin/plans/:id":                    authz.SubscriptionPlanWrite,
+	"POST /api/subscription/admin/plans/:id/subscriptions/reset": authz.SubscriptionPlanWrite,
 }
 
 func newAccessTokenScopeTestEngine(t *testing.T) *gin.Engine {
@@ -149,6 +163,21 @@ func TestAccessTokenRouteRulesCoverEveryDashboardRoute(t *testing.T) {
 	}
 }
 
+// createAccessTokenUser stores a user with a personal access token of the given
+// scopes and returns the user's ID and the token.
+func createAccessTokenUser(t *testing.T, name string, role int, scopes ...string) (int, string) {
+	t.Helper()
+	user := model.User{Username: name, AffCode: name, Role: role, Group: "default", Status: common.UserStatusEnabled}
+	require.NoError(t, model.DB.Create(&user).Error)
+	suffix, err := common.GenerateRandomCharsKey(43)
+	require.NoError(t, err)
+	raw := model.AccessTokenPrefix + suffix
+	token := model.UserAccessToken{Name: name, TokenHash: model.AccessTokenFingerprint(raw), TokenHint: model.AccessTokenHint(raw)}
+	require.NoError(t, token.SetScopes(scopes))
+	require.NoError(t, model.CreateUserAccessToken(user.Id, &token, service.AccessTokenMaxPerUser))
+	return user.Id, raw
+}
+
 func TestDashboardPerfMetricsRequiresAdminReadAccess(t *testing.T) {
 	setupRelayRouterTestDB(t)
 	require.NoError(t, model.DB.AutoMigrate(&model.UserAccessToken{}, &model.AuditLog{}, &model.PerfMetric{}))
@@ -166,20 +195,77 @@ func TestDashboardPerfMetricsRequiresAdminReadAccess(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			req := httptest.NewRequest(http.MethodGet, "/api/data/perf-metrics/summary", nil)
 			if tc.role != 0 {
-				user := model.User{Username: tc.name, AffCode: tc.name, Role: tc.role, Group: "default", Status: common.UserStatusEnabled}
-				require.NoError(t, model.DB.Create(&user).Error)
-				suffix, err := common.GenerateRandomCharsKey(43)
-				require.NoError(t, err)
-				raw := model.AccessTokenPrefix + suffix
-				token := model.UserAccessToken{Name: tc.name, TokenHash: model.AccessTokenFingerprint(raw), TokenHint: model.AccessTokenHint(raw)}
-				require.NoError(t, token.SetScopes([]string{tc.scope}))
-				require.NoError(t, model.CreateUserAccessToken(user.Id, &token, service.AccessTokenMaxPerUser))
+				_, raw := createAccessTokenUser(t, tc.name, tc.role, tc.scope)
 				req.Header.Set("Authorization", "Bearer "+raw)
 			}
 			recorder := httptest.NewRecorder()
 			engine.ServeHTTP(recorder, req)
 			assert.Equal(t, tc.want, recorder.Code)
 			assert.Contains(t, recorder.Header().Get("Cache-Control"), "no-store")
+		})
+	}
+}
+
+// Codes and plans can credit any account, the administrator's own included, so
+// managing them takes a permission the root user grants. Listing the plans and
+// assigning one to a manageable user stay part of the administrator role.
+func TestCodesAndPlansNeedAGrantFromRoot(t *testing.T) {
+	setupRelayRouterTestDB(t)
+	require.NoError(t, model.DB.AutoMigrate(&model.UserAccessToken{}, &model.AuditLog{}, &model.Redemption{},
+		&model.SubscriptionPlan{}, &model.UserSubscription{}, &model.CasbinRule{}, &model.AuthzRole{}))
+	require.NoError(t, authz.Init(model.DB))
+	engine := gin.New()
+	SetApiRouter(engine)
+
+	const (
+		codesRead  = "redemption:read"
+		codesWrite = "redemption:write"
+		plansWrite = "subscription_plan:write"
+	)
+	scopes := []string{codesRead, codesWrite, plansWrite, "billing:read", "billing:write"}
+	_, adminToken := createAccessTokenUser(t, "admin", common.RoleAdminUser, scopes...)
+	_, rootToken := createAccessTokenUser(t, "root", common.RoleRootUser, scopes...)
+	grantedID, grantedToken := createAccessTokenUser(t, "granted", common.RoleAdminUser, scopes...)
+	require.NoError(t, authz.SetUserPermissions(grantedID, authz.PermissionsMap{
+		authz.ResourceRedemption:       {authz.ActionRead: true, authz.ActionWrite: true},
+		authz.ResourceSubscriptionPlan: {authz.ActionWrite: true},
+	}))
+
+	for _, tc := range []struct {
+		method, path string
+		open         bool
+	}{
+		{method: http.MethodGet, path: "/api/redemption/"},
+		{method: http.MethodGet, path: "/api/redemption/search?keyword=a"},
+		{method: http.MethodGet, path: "/api/redemption/1"},
+		{method: http.MethodPost, path: "/api/redemption/"},
+		{method: http.MethodPost, path: "/api/redemption/batch"},
+		{method: http.MethodPut, path: "/api/redemption/"},
+		{method: http.MethodDelete, path: "/api/redemption/invalid"},
+		{method: http.MethodDelete, path: "/api/redemption/1"},
+		{method: http.MethodPost, path: "/api/subscription/admin/plans"},
+		{method: http.MethodPut, path: "/api/subscription/admin/plans/1"},
+		{method: http.MethodPatch, path: "/api/subscription/admin/plans/1"},
+		{method: http.MethodPost, path: "/api/subscription/admin/plans/1/subscriptions/reset"},
+		{method: http.MethodGet, path: "/api/subscription/admin/plans", open: true},
+		{method: http.MethodPost, path: "/api/subscription/admin/bind", open: true},
+	} {
+		t.Run(tc.method+" "+tc.path, func(t *testing.T) {
+			for _, caller := range []struct {
+				name, token string
+				allowed     bool
+			}{{"admin", adminToken, tc.open}, {"granted", grantedToken, true}, {"root", rootToken, true}} {
+				req := httptest.NewRequest(tc.method, tc.path, strings.NewReader("{}"))
+				req.Header.Set("Content-Type", "application/json")
+				req.Header.Set("Authorization", "Bearer "+caller.token)
+				recorder := httptest.NewRecorder()
+				engine.ServeHTTP(recorder, req)
+				if caller.allowed {
+					assert.Equal(t, http.StatusOK, recorder.Code, "%s: %s", caller.name, recorder.Body.String())
+				} else {
+					assert.Equal(t, http.StatusForbidden, recorder.Code, "%s: %s", caller.name, recorder.Body.String())
+				}
+			}
 		})
 	}
 }

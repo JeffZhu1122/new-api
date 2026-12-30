@@ -32,7 +32,7 @@ import { SubscriptionsTable } from './components/subscriptions-table'
 
 function SubscriptionsContent() {
   const { t } = useTranslation()
-  const { complianceConfirmed } = useSubscriptions()
+  const { complianceConfirmed, canManage } = useSubscriptions()
 
   return (
     <>
@@ -40,19 +40,21 @@ function SubscriptionsContent() {
         <SectionPageLayout.Title>
           {t('Subscription Management')}
         </SectionPageLayout.Title>
-        <SectionPageLayout.Actions>
-          <div className='flex items-center gap-2'>
-            <Alert variant='default' className='hidden px-3 py-2 sm:flex'>
-              <Info className='h-4 w-4' />
-              <AlertDescription className='text-xs'>
-                {t(
-                  'Stripe/Creem requires creating products on the third-party platform and entering the ID'
-                )}
-              </AlertDescription>
-            </Alert>
-            <SubscriptionsPrimaryButtons />
-          </div>
-        </SectionPageLayout.Actions>
+        {canManage ? (
+          <SectionPageLayout.Actions>
+            <div className='flex items-center gap-2'>
+              <Alert variant='default' className='hidden px-3 py-2 sm:flex'>
+                <Info className='h-4 w-4' />
+                <AlertDescription className='text-xs'>
+                  {t(
+                    'Stripe/Creem requires creating products on the third-party platform and entering the ID'
+                  )}
+                </AlertDescription>
+              </Alert>
+              <SubscriptionsPrimaryButtons />
+            </div>
+          </SectionPageLayout.Actions>
+        ) : null}
         <SectionPageLayout.Content>
           <div className='flex h-full min-h-0 flex-col gap-4'>
             {!complianceConfirmed ? (

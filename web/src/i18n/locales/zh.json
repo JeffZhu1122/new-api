@@ -1552,7 +1552,6 @@
     "Complete sign-in": "完成登录",
     "Complete the invalid fields before saving or switching modes. The last valid expression is preserved.": "请先修正无效字段，再保存或切换模式。上次有效的表达式已保留。",
     "Complete these steps to finish the initial installation.": "完成这些步骤以完成初始安装。",
-    "Complete top-up orders and manage subscription plans and user subscriptions.": "完成充值订单，并管理订阅套餐和用户订阅。",
     "Completed": "已完成",
     "Completed security verification": "完成了安全验证",
     "Completed top-up order for the user": "为用户完成补单",
@@ -8127,7 +8126,6 @@
     "View performance, system tasks, and system information.": "查看性能、系统任务和系统信息。",
     "View Pricing": "查看定价",
     "View pricing for {{model}}": "查看 {{model}} 的定价",
-    "View redemption codes.": "查看兑换码。",
     "View scope": "查看范围",
     "View source file": "查看源文件",
     "View system settings, custom OAuth providers, and price sync sources.": "查看系统设置、自定义 OAuth 提供商和价格同步来源。",
@@ -8475,6 +8473,12 @@
     "Classic layout": "经典布局",
     "Kraft layout": "牛皮布局",
     "How the console, Model Square, Rankings and the site header are arranged for everyone. Classic keeps the header across the window and gives every page its own menu entry. Kraft groups pages into tabs with the menu beside the header. Colors follow the home page style.": "控制台、模型广场、排行榜和网站顶栏对所有人的排布方式。经典布局的顶栏横跨整个窗口，每个页面各占一个菜单项；牛皮布局把相关页面合并为标签页，菜单位于顶栏旁边。配色跟随首页风格。",
-    "Unsupported page layout: {{layout}}": "不支持的页面布局：{{layout}}"
+    "Unsupported page layout: {{layout}}": "不支持的页面布局：{{layout}}",
+    "View redemption codes": "查看兑换码",
+    "List all redemption codes, including unused ones that can still be redeemed.": "查看所有兑换码，包括还没用、可以直接兑换的。",
+    "Manage redemption codes": "管理兑换码",
+    "Manage subscription plans": "管理订阅套餐",
+    "Create, edit, enable, and disable plans, and reset the usage of everyone on a plan.": "创建、编辑、启用和停用套餐，以及重置某个套餐所有用户的用量。",
+    "Complete top-up orders and manage user subscriptions.": "完成充值订单，并管理用户订阅。"
   }
 }

@@ -76,6 +76,7 @@
 60. [请求 ID 响应头的名字](#60-请求-id-响应头的名字)
 61. [两套页面布局：经典与牛皮](#61-两套页面布局经典与牛皮)
 62. [按令牌 ID 查看日志](#62-按令牌-id-查看日志)
+63. [越权修复：指定渠道的限制与兑换码、套餐权限](#63-越权修复指定渠道的限制与兑换码套餐权限)
 
 ---
 
@@ -139,6 +140,7 @@
 | 60 | 请求 ID 响应头的名字 | 与本文档同一提交 | 不设置即保持 `X-Oneapi-Request-Id` | 选项 `RequestIdHeader` | 系统设置 →「站点与品牌」→「API 报错」；所有响应里带请求 ID 的响应头换成设置的名字，上游的同名响应头不再转给客户 |
 | 61 | 两套页面布局：经典与牛皮 | 与本文档同一提交 | **牛皮布局**（与上游的排布不同） | 选项 `interface.page_layout` | 系统设置 →「站点与品牌」→「界面」→「页面布局」，对全站生效；`/api/status` 新增 `page_layout`；控制台外壳、模型广场、排行榜和所有普通用户页面 |
 | 62 | 按令牌 ID 查看日志 | 与本文档同一提交 | 始终生效；不填令牌 ID 即不过滤 | 无（用已有的 `logs.token_id`） | API 密钥页的 ID 列和行菜单「查看日志」；使用日志列表、统计与导出接口的 `token_id` 参数，日志页「令牌 ID」筛选框与日志详情；实时 RPM / TPM 的统计键 |
+| 63 | 越权修复：指定渠道的限制与兑换码、套餐权限 | 与本文档同一提交 | 始终生效；兑换码和套餐管理默认仅 root，其他管理员由 root 授权 | 无 | 指定渠道的请求也受令牌模型限制和分组约束；用户编辑页的管理员权限新增「兑换码」「订阅套餐」 |
 
 所有功能均**默认保持上游行为**：开关默认关闭、数值默认 0、JSON 默认为空，因此把 fork 部署到现有环境不会改变任何既有请求的处理结果（第 12 节"新建默认禁用"是唯一的例外，它只影响新建和复制操作；第 17 节实时统计默认开启，但只计数，不改变请求的处理结果；它改变了使用日志页 RPM / TPM 的口径，见该节"兼容性"；第 22 节品牌主题层对默认预设直接生效，但只改变前端外观，不改变任何功能、接口与数据；第 61 节的页面布局默认是牛皮布局，要用原来的排布需选「经典布局」）。
 
@@ -788,7 +790,7 @@ SQLite（glebarez/sqlite，GORM）通过模型测试验证，含二次 AutoMigra
 - 新过滤种类 `dto.FilterChannelSchedule`（`dto/channel_constraints.go`），携带 `At time.Time`。`model/channel_constraint.go` `channelMatchesFilter`：`ExtendConfig == nil` 放行，否则 `AvailableAt(filter.At)`；评估顺序排在 `input_tokens` 之后。新增 `model.FiltersReadExtendConfig(filters)`，DB 模式的 `filterAbilitiesByConstraints` 与指定 / 亲和渠道的 `fillExtendConfigForFilters`（原 `fillExtendConfigForInputFilter`）都用它决定是否回填 `channel_extend`。
 - 挂载点在 `service/channel_select.go` `SelectChannelForRequest` 开头：`HasAnyChannelSchedule()` 为真且本请求尚未挂载时附加过滤器，`At` 取 `ContextKeyRequestStartTime`（缺省 `time.Now()`），同一请求的所有重试复用同一时刻。HTTP distributor 与 Responses WebSocket 都经由该函数，两条路径同时生效（顺带补上了 §10 输入 token 边界未覆盖 WebSocket 的缺口，但仅限时段过滤）。
 - `HasAnyChannelSchedule()`（`model/channel_cache.go`）：内存模式由 `InitChannelCache` 维护 `anyChannelSchedule`；DB 模式按 `schedule <> ''` 计数并缓存一分钟，`InitChannelCache` 使其立即失效。无渠道配置时段时零开销。
-- 指定渠道（token pin）在时段外：视同渠道不可用，返回 403 `distributor.channel_disabled`，规则本身只进日志（`pinned channel N is outside its availability schedule`）。`origin_task` pin（任务轮询 / 取结果必须回到创建任务的渠道）**豁免**时段过滤。亲和渠道在时段外：放弃亲和走常规选择。候选全部时段外：503 通用"无可用渠道"，distributor 记 `no available channel with channel_schedule filter active`。
+- 指定渠道（token pin，还要满足 §63 的模型和分组限制）在时段外：视同渠道不可用，返回 403 `distributor.channel_disabled`，规则本身只进日志（`pinned channel N is outside its availability schedule`）。`origin_task` pin（任务轮询 / 取结果必须回到创建任务的渠道）**豁免**时段过滤。亲和渠道在时段外：放弃亲和走常规选择。候选全部时段外：503 通用"无可用渠道"，distributor 记 `no available channel with channel_schedule filter active`。
 - 渠道状态不变、不通知；时段过滤在候选集阶段剔除，不进入 RPM/TPM 循环，不消耗 RPM 槽位。
 - 健康检查（2026-12-22 修正）：渠道在时段外可能是故意拒绝请求（例如账号只在某些时段可用），这时的测试结果不代表渠道坏了。定时测试（`runChannelTestTask` 的 mode 为空）跳过时段外的渠道；手动「测试全部」照常测试，但不会因为失败或超时禁用它（测试成功时仍会照常自动启用）。每个渠道在开始测试前和收到结果后各判断一次：结果回来时窗口已经关闭的，同样不禁用，因为失败可能是时段造成的。单个渠道的手动测试本来就不禁用渠道。`runChannelTestTask` 用 `attachChannelExtendConfigs` 一次查询取回各渠道的时段。修正前，开了自动测试和自动禁用时，时段外拒绝请求的渠道会被禁用；没开自动启用的话，窗口到了也不会恢复。
 - Responses WebSocket 已锁定渠道的连接（2026-12-22 修正）：`restoreConnectionContext` 每一轮检查锁定渠道的时段。进行中的回答不打断；窗口结束后的下一轮返回 403（`access_denied`，消息与渠道被禁用时相同："This channel has been disabled"），随后网关以 1008 关闭连接，客户端重连时选路会换到时段内的渠道。时段本身只写日志：`locked channel %d is outside its availability schedule; closing the connection`。修正前，连接会一直使用原渠道。实测 Codex CLI 0.179.0（自定义 provider，`supports_websockets = true`）：收到 403 后记一条 `retrying response stream … http_status_code=403` 警告，约 1 秒内重新连接，发送完整对话（不带 `previous_response_id`），在另一个渠道上把任务做完，退出码 0。
@@ -4204,3 +4206,56 @@ u("resolution") == "720p" && u("video_input") == "none" ? tier("720p", u("tokens
 - 数据库（Docker）：全部 `TestUsageLogs*` 在 SQLite、MySQL 5.7.44 与 8.0.46、PostgreSQL 9.6.24 与 16.15 上通过（`TEST_LOG_FILTER_DIALECT`）。ClickHouse 日志库没有实测。
 - 前端：密钥列表与 root 管理页（两套布局的 ID 列、「查看日志」的链接与时间范围）、日志筛选栏、参数转换、日志详情。
 - 本地网关加浏览器：5 个密钥（其中 3 个重名）的列表、用量、RPM / TPM 与导出都只含所选密钥；两套布局和手机宽度下，从「查看日志」进入后只显示该密钥的日志；10 天前用过的密钥从那天开始查。
+
+---
+
+## 63. 越权修复：指定渠道的限制与兑换码、套餐权限
+
+### 背景
+
+本地越权检查发现两个问题，上游代码也有：
+
+1. 请求一旦指定了渠道，就不再检查令牌的模型限制，也不检查分组。两种触发方式：管理员或 root 名下的令牌加 `-渠道ID`；普通用户的视频请求把自己的旧任务当草稿或 remix 来源。
+2. 系统禁止管理员给自己加额度，但管理员可以生成兑换码再自己兑换、建 0 元套餐自己购买（还能升级分组）、按套餐重置所有人（含自己）的用量。
+
+### 行为：指定渠道
+
+- 令牌的模型限制、「未指定模型」（400）和操练场的分组规则，对指定了渠道的请求同样生效。模型不在限制内返回 403。
+- 令牌的分组必须在该渠道上提供所请求的模型，否则返回 503 `model_not_found`（与没有渠道可用时相同），原因写进日志。多分组令牌（`auto`）取第一个提供该模型的分组，并按这个分组的倍率计费。
+- 草稿、remix 等引用自己旧任务的请求，按上面的规则检查；查询已提交的任务不受影响。
+- Responses WebSocket：锁定的是指定渠道时，每一轮也检查分组，不再提供时返回 403 并关闭连接。
+- 管理员和 root 的令牌没有例外。需要用 `-渠道ID` 测试某个分组的渠道时，令牌要属于那个分组。
+
+### 行为：兑换码与套餐
+
+| 权限 | 范围 | 默认 |
+|---|---|---|
+| `redemption:read` 查看兑换码 | 列表、搜索、查看单个 | 仅 root |
+| `redemption:write` 管理兑换码 | 新建、编辑、删除、批量删除、清理无效 | 仅 root |
+| `subscription_plan:write` 管理订阅套餐 | 新建、编辑、启用、停用、按套餐重置用量 | 仅 root |
+
+- 查看也要授权：未使用的兑换码看到就能兑换。
+- root 在「用户 → 编辑 → 管理员权限」里逐个授权，保存后在本节点立即生效，其他节点等下一次权限同步（`SYNC_FREQUENCY`）。管理员不能给自己授权。
+- 没有查看权限时，菜单和搜索里没有「兑换码」，直接打开网址显示 403；只能查看时，不显示新建、编辑、删除等按钮。没有套餐权限的管理员仍能看到套餐列表，但没有新建和操作按钮。两套布局相同。
+- 管理员绑定套餐、管理单个用户的订阅、补单，仍按原来的等级检查（只能操作等级更低的用户），不需要新权限。
+
+### 实现
+
+- `service/channel_select.go`：`ChannelGroupForRequest`；`RetryParam.ExistingTask`（查询旧任务时跳过分组检查）。
+- `middleware/distributor.go`、`relay/relay_task.go`（`ResolveOriginTask`）、`relay/responses_websocket.go`（`restoreConnectionContext`）。
+- `service/authz/resources_billing.go`：两个新资源；`router/api-router.go` 用 `handlePermissionRoute` 挂到路由。
+- 前端：`lib/admin-permissions.ts`、`hooks/use-sidebar-data.ts`、`features/redemption-codes`、`features/subscriptions` 与兑换码页路由。7 种语言新增 6 条、删除 2 条文案。
+
+### 兼容性
+
+- **现有管理员升级后不能再查看和管理兑换码，也不能修改套餐**，要由 root 重新授权。
+- 访问令牌（PAT）：`redemption:*` 的名称不变，但所属管理员没有授权时不再生效；新建、编辑套餐改用 `subscription_plan:write`，原来的 `billing:write` 不再包含它。
+- 不改表结构，没有新增 SQL。
+- 管理员仍可以给普通用户加额度，包括自己新建的普通账号，这属于用户管理权限，本次没有改。
+
+### 测试
+
+- Go：`TestSelectChannelForRequestPinnedChannelNeedsTheTokenGroup`、`TestDistributePinnedRequestKeepsTheTokenLimits`、`TestResolveOriginTaskKeepsTheTokenGroup`、`TestRestoreConnectionContextKeepsTheTokenGroupOnPinnedChannel`、`TestCodesAndPlansNeedAGrantFromRoot`；全部 Go 测试通过（SQLite）。
+- 前端：`features/redemption-codes/__tests__/permissions.test.tsx`（两套布局的菜单、403、只读和授权后的按钮）。
+- 本地网关（SQLite、模拟上游）：重放原来的绕过方式，全部被拒，且没有请求到达上游；同分组的指定渠道、草稿正常；限了模型的令牌查询任务，结果与修改前一致；授权、只读授权、收回授权都生效。浏览器里看过两套布局的兑换码页、套餐页和 root 的授权开关。
+- 没有实测：MySQL、PostgreSQL；火山引擎真实接口。

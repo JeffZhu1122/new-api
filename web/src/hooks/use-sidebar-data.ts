@@ -53,7 +53,7 @@ import type {
 } from '@/components/layout/types'
 import { usePageLayout } from '@/context/page-layout-provider'
 import { useStatus } from '@/hooks/use-status'
-import { canReadAllAudit } from '@/lib/admin-permissions'
+import { canReadAllAudit, canReadRedemptions } from '@/lib/admin-permissions'
 import { parseHeaderNavModulesFromStatus } from '@/lib/nav-modules'
 import { ROLE } from '@/lib/roles'
 import { useAuthStore } from '@/stores/auth-store'
@@ -253,6 +253,9 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
   const readsAllAudit = useAuthStore((state) =>
     canReadAllAudit(state.auth.user)
   )
+  const readsRedemptions = useAuthStore((state) =>
+    canReadRedemptions(state.auth.user)
+  )
   const classicGroups = useClassicGroups()
   const compactGroups = useCompactGroups(readsAllAudit)
   const { auditItem } = useSharedItems()
@@ -279,11 +282,15 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
             url: '/users',
             icon: Users,
           },
-          {
-            title: t('Redemption Codes'),
-            url: '/redemption-codes',
-            icon: Ticket,
-          },
+          ...(readsRedemptions
+            ? [
+                {
+                  title: t('Redemption Codes'),
+                  url: '/redemption-codes',
+                  icon: Ticket,
+                },
+              ]
+            : []),
           {
             title: t('Subscriptions'),
             url: '/subscriptions',

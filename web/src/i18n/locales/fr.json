@@ -1552,7 +1552,6 @@
     "Complete sign-in": "Finaliser la connexion",
     "Complete the invalid fields before saving or switching modes. The last valid expression is preserved.": "Corrigez les champs invalides avant de sauvegarder ou de changer de mode. La dernière expression valide est conservée.",
     "Complete these steps to finish the initial installation.": "Suivez ces étapes pour terminer l'installation initiale.",
-    "Complete top-up orders and manage subscription plans and user subscriptions.": "Finaliser les commandes de recharge et gérer les plans d’abonnement et les abonnements des utilisateurs.",
     "Completed": "Terminé",
     "Completed security verification": "Vérification de sécurité terminée",
     "Completed top-up order for the user": "Commande de recharge complétée pour l'utilisateur",
@@ -8127,7 +8126,6 @@
     "View performance, system tasks, and system information.": "Afficher les performances, les tâches système et les informations système.",
     "View Pricing": "Voir les tarifs",
     "View pricing for {{model}}": "Voir les tarifs de {{model}}",
-    "View redemption codes.": "Afficher les codes d’échange.",
     "View scope": "Portée de la vue",
     "View source file": "Voir le fichier source",
     "View system settings, custom OAuth providers, and price sync sources.": "Afficher les paramètres système, les fournisseurs OAuth personnalisés et les sources de synchronisation des prix.",
@@ -8475,6 +8473,12 @@
     "Classic layout": "Disposition classique",
     "Kraft layout": "Disposition Kraft",
     "How the console, Model Square, Rankings and the site header are arranged for everyone. Classic keeps the header across the window and gives every page its own menu entry. Kraft groups pages into tabs with the menu beside the header. Colors follow the home page style.": "Disposition de la console, de la place des modèles, des classements et de l'en-tête du site pour tous. La disposition classique garde l'en-tête sur toute la largeur de la fenêtre et donne à chaque page sa propre entrée de menu. La disposition Kraft regroupe les pages en onglets, avec le menu à côté de l'en-tête. Les couleurs suivent le style de la page d'accueil.",
-    "Unsupported page layout: {{layout}}": "Disposition des pages non prise en charge : {{layout}}"
+    "Unsupported page layout: {{layout}}": "Disposition des pages non prise en charge : {{layout}}",
+    "View redemption codes": "Afficher les codes d’échange",
+    "List all redemption codes, including unused ones that can still be redeemed.": "Lister tous les codes d’échange, y compris ceux qui sont encore utilisables.",
+    "Manage redemption codes": "Gérer les codes d’échange",
+    "Manage subscription plans": "Gérer les plans d’abonnement",
+    "Create, edit, enable, and disable plans, and reset the usage of everyone on a plan.": "Créer, modifier, activer et désactiver des plans, et réinitialiser l’utilisation de tous les abonnés d’un plan.",
+    "Complete top-up orders and manage user subscriptions.": "Finaliser les commandes de recharge et gérer les abonnements des utilisateurs."
   }
 }

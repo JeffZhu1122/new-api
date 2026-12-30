@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import type { ColumnDef } from '@tanstack/react-table'
+import type { ColumnDef, Row } from '@tanstack/react-table'
 import { useTranslation } from 'react-i18next'
 
 import { MaskedValueDisplay } from '@/components/masked-value-display'
@@ -34,9 +34,11 @@ import { REDEMPTION_FILTER_EXPIRED, REDEMPTION_STATUSES } from '../constants'
 import { isRedemptionExpired, isTimestampExpired } from '../lib'
 import type { Redemption } from '../types'
 import { DataTableRowActions } from './data-table-row-actions'
+import { useRedemptions } from './redemptions-provider'
 
 export function useRedemptionsColumns(): ColumnDef<Redemption>[] {
   const { t } = useTranslation()
+  const { canManage } = useRedemptions()
   return [
     {
       id: 'select',
@@ -252,11 +254,17 @@ export function useRedemptionsColumns(): ColumnDef<Redemption>[] {
       },
       size: 140,
     },
-    {
-      id: 'actions',
-      header: () => t('Actions'),
-      cell: ({ row }) => <DataTableRowActions row={row} />,
-      meta: { pinned: 'right' as const },
-    },
+    ...(canManage
+      ? [
+          {
+            id: 'actions',
+            header: () => t('Actions'),
+            cell: ({ row }: { row: Row<Redemption> }) => (
+              <DataTableRowActions row={row} />
+            ),
+            meta: { pinned: 'right' as const },
+          },
+        ]
+      : []),
   ]
 }

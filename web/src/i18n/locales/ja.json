@@ -1552,7 +1552,6 @@
     "Complete sign-in": "ログインを完了",
     "Complete the invalid fields before saving or switching modes. The last valid expression is preserved.": "保存やモード切り替えの前に無効な項目を修正してください。直前の有効な式は保持されています。",
     "Complete these steps to finish the initial installation.": "初期インストールを完了するには、これらの手順を完了してください。",
-    "Complete top-up orders and manage subscription plans and user subscriptions.": "チャージ注文の完了処理と、サブスクリプションプランおよびユーザーのサブスクリプションの管理を行います。",
     "Completed": "完了",
     "Completed security verification": "セキュリティ確認を完了しました",
     "Completed top-up order for the user": "ユーザーのチャージ注文を完了しました",
@@ -8127,7 +8126,6 @@
     "View performance, system tasks, and system information.": "パフォーマンス、システムタスク、システム情報を表示します。",
     "View Pricing": "価格を見る",
     "View pricing for {{model}}": "{{model}} の料金を表示",
-    "View redemption codes.": "引き換えコードを表示します。",
     "View scope": "表示範囲",
     "View source file": "ソースファイルを表示",
     "View system settings, custom OAuth providers, and price sync sources.": "システム設定、カスタム OAuth プロバイダー、料金の同期元を表示します。",
@@ -8475,6 +8473,12 @@
     "Classic layout": "クラシックレイアウト",
     "Kraft layout": "クラフトレイアウト",
     "How the console, Model Square, Rankings and the site header are arranged for everyone. Classic keeps the header across the window and gives every page its own menu entry. Kraft groups pages into tabs with the menu beside the header. Colors follow the home page style.": "コンソール、モデル広場、ランキング、サイトヘッダーの配置を全員に適用します。クラシックはヘッダーをウィンドウ全幅に表示し、ページごとにメニュー項目を設けます。クラフトは関連ページをタブにまとめ、メニューをヘッダーの横に置きます。配色はホームページのスタイルに従います。",
-    "Unsupported page layout: {{layout}}": "サポートされていないページレイアウト：{{layout}}"
+    "Unsupported page layout: {{layout}}": "サポートされていないページレイアウト：{{layout}}",
+    "View redemption codes": "引き換えコードを表示",
+    "List all redemption codes, including unused ones that can still be redeemed.": "まだ引き換えられる未使用のものを含め、すべての引き換えコードを一覧表示します。",
+    "Manage redemption codes": "引き換えコードを管理",
+    "Manage subscription plans": "サブスクリプションプランを管理",
+    "Create, edit, enable, and disable plans, and reset the usage of everyone on a plan.": "プランの作成、編集、有効化、無効化と、プラン利用者全員の使用量のリセットを行います。",
+    "Complete top-up orders and manage user subscriptions.": "チャージ注文の完了処理と、ユーザーのサブスクリプションの管理を行います。"
   }
 }

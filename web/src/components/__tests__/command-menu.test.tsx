@@ -37,8 +37,10 @@ import { useAuthStore } from '@/stores/auth-store'
 import { CommandMenu } from '../command-menu'
 import { Search } from '../search'
 
-const adminEntries = ['Channels', 'Models', 'Users', 'Redemption Codes']
+const adminEntries = ['Channels', 'Models', 'Users']
+// Root may let an admin see the redemption codes; until then they stay hidden.
 const superAdminEntries = [
+  'Redemption Codes',
   'System Info',
   'Plugins',
   'Request processing',

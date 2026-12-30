@@ -31,7 +31,7 @@ import { useRedemptions } from './redemptions-provider'
 
 export function RedemptionsPrimaryButtons() {
   const { t } = useTranslation()
-  const { setOpen, triggerRefresh } = useRedemptions()
+  const { setOpen, triggerRefresh, canManage } = useRedemptions()
   const [showDeleteInvalidConfirm, setShowDeleteInvalidConfirm] =
     useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
@@ -56,6 +56,8 @@ export function RedemptionsPrimaryButtons() {
       setIsDeleting(false)
     }
   }
+
+  if (!canManage) return null
 
   return (
     <>

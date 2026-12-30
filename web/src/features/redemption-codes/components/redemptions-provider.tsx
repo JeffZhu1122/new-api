@@ -19,6 +19,12 @@ For commercial licensing, please contact support@quantumnous.com
 import React, { useState } from 'react'
 
 import useDialogState from '@/hooks/use-dialog'
+import {
+  ADMIN_PERMISSION_ACTIONS,
+  ADMIN_PERMISSION_RESOURCES,
+  hasPermission,
+} from '@/lib/admin-permissions'
+import { useAuthStore } from '@/stores/auth-store'
 
 import { type Redemption, type RedemptionsDialogType } from '../types'
 
@@ -29,6 +35,8 @@ type RedemptionsContextType = {
   setCurrentRow: React.Dispatch<React.SetStateAction<Redemption | null>>
   refreshTrigger: number
   triggerRefresh: () => void
+  /** Whether the user may create, change and delete codes. */
+  canManage: boolean
 }
 
 const RedemptionsContext = React.createContext<RedemptionsContextType | null>(
@@ -44,6 +52,14 @@ export function RedemptionsProvider({
   const [currentRow, setCurrentRow] = useState<Redemption | null>(null)
   const [refreshTrigger, setRefreshTrigger] = useState(0)
 
+  const canManage = useAuthStore((state) =>
+    hasPermission(
+      state.auth.user,
+      ADMIN_PERMISSION_RESOURCES.REDEMPTION,
+      ADMIN_PERMISSION_ACTIONS.WRITE
+    )
+  )
+
   const triggerRefresh = () => setRefreshTrigger((prev) => prev + 1)
 
   return (
@@ -55,6 +71,7 @@ export function RedemptionsProvider({
         setCurrentRow,
         refreshTrigger,
         triggerRefresh,
+        canManage,
       }}
     >
       {children}

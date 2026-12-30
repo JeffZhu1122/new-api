@@ -30,7 +30,7 @@ import { useSubscriptions } from './subscriptions-provider'
 export function SubscriptionsTable() {
   const { t } = useTranslation()
   const columns = useSubscriptionsColumns()
-  const { refreshTrigger } = useSubscriptions()
+  const { refreshTrigger, canManage } = useSubscriptions()
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin-subscription-plans', refreshTrigger],
@@ -56,9 +56,11 @@ export function SubscriptionsTable() {
       columns={columns}
       isLoading={isLoading}
       emptyTitle={t('No subscription plans yet')}
-      emptyDescription={t(
-        'Click "Create Plan" to create your first subscription plan'
-      )}
+      emptyDescription={
+        canManage
+          ? t('Click "Create Plan" to create your first subscription plan')
+          : undefined
+      }
       skeletonKeyPrefix='subscriptions-skeleton'
       applyHeaderSize
     />

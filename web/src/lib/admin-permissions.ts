@@ -27,6 +27,8 @@ export const ADMIN_PERMISSION_RESOURCES = {
   ASSET_LIBRARY: 'asset_library',
   AUDIT: 'audit',
   CHANNEL: 'channel',
+  REDEMPTION: 'redemption',
+  SUBSCRIPTION_PLAN: 'subscription_plan',
   TASK_PLUGIN: 'task_plugin',
 } as const
 
@@ -96,6 +98,15 @@ export function canReadAllAudit(user: AuthUser | null | undefined): boolean {
       ADMIN_PERMISSION_RESOURCES.AUDIT,
       ADMIN_PERMISSION_ACTIONS.READ
     )
+  )
+}
+
+/** Whether the user may open the redemption codes page. */
+export function canReadRedemptions(user: AuthUser | null | undefined): boolean {
+  return hasPermission(
+    user,
+    ADMIN_PERMISSION_RESOURCES.REDEMPTION,
+    ADMIN_PERMISSION_ACTIONS.READ
   )
 }
 

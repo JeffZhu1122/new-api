@@ -38,6 +38,7 @@ import { REDEMPTION_STATUS, REDEMPTION_STATUSES } from '../constants'
 import { isRedemptionExpired } from '../lib'
 import type { Redemption } from '../types'
 import { DataTableRowActions } from './data-table-row-actions'
+import { useRedemptions } from './redemptions-provider'
 
 const MOBILE_SKELETON_KEYS = [
   'redemption-mobile-skeleton-1',
@@ -77,6 +78,7 @@ interface RedemptionsMobileListProps {
 
 export function RedemptionsMobileList(props: RedemptionsMobileListProps) {
   const { t } = useTranslation()
+  const { canManage } = useRedemptions()
   const rows = props.table.getRowModel().rows
 
   if (props.isLoading) return <RedemptionsMobileSkeleton />
@@ -158,7 +160,7 @@ export function RedemptionsMobileList(props: RedemptionsMobileListProps) {
                   copyAriaLabel={t('Copy redemption code')}
                 />
               </div>
-              <DataTableRowActions row={row} />
+              {canManage && <DataTableRowActions row={row} />}
             </div>
 
             <div className='flex items-center justify-between gap-2 text-xs'>

@@ -1552,7 +1552,6 @@
     "Complete sign-in": "Завершение входа",
     "Complete the invalid fields before saving or switching modes. The last valid expression is preserved.": "Исправьте недопустимые поля перед сохранением или сменой режима. Последнее корректное выражение сохранено.",
     "Complete these steps to finish the initial installation.": "Выполните эти шаги, чтобы завершить начальную установку.",
-    "Complete top-up orders and manage subscription plans and user subscriptions.": "Завершение заказов на пополнение и управление планами подписки и подписками пользователей.",
     "Completed": "Завершено",
     "Completed security verification": "Проверка безопасности завершена",
     "Completed top-up order for the user": "Заказ на пополнение для пользователя выполнен",
@@ -8127,7 +8126,6 @@
     "View performance, system tasks, and system information.": "Просмотр производительности, системных задач и сведений о системе.",
     "View Pricing": "Посмотреть цены",
     "View pricing for {{model}}": "Цены для {{model}}",
-    "View redemption codes.": "Просмотр кодов активации.",
     "View scope": "Область просмотра",
     "View source file": "Открыть исходный файл",
     "View system settings, custom OAuth providers, and price sync sources.": "Просмотр системных настроек, пользовательских поставщиков OAuth и источников синхронизации цен.",
@@ -8475,6 +8473,12 @@
     "Classic layout": "Классическая компоновка",
     "Kraft layout": "Компоновка «Крафт»",
     "How the console, Model Square, Rankings and the site header are arranged for everyone. Classic keeps the header across the window and gives every page its own menu entry. Kraft groups pages into tabs with the menu beside the header. Colors follow the home page style.": "Как для всех расположены консоль, каталог моделей, рейтинги и шапка сайта. В классической компоновке шапка занимает всю ширину окна, а у каждой страницы свой пункт меню. В компоновке «Крафт» связанные страницы собраны во вкладки, а меню расположено рядом с шапкой. Цвета соответствуют стилю главной страницы.",
-    "Unsupported page layout: {{layout}}": "Неподдерживаемая компоновка страниц: {{layout}}"
+    "Unsupported page layout: {{layout}}": "Неподдерживаемая компоновка страниц: {{layout}}",
+    "View redemption codes": "Просмотр кодов активации",
+    "List all redemption codes, including unused ones that can still be redeemed.": "Просмотр всех кодов активации, включая неиспользованные, которые ещё можно активировать.",
+    "Manage redemption codes": "Управление кодами активации",
+    "Manage subscription plans": "Управление планами подписки",
+    "Create, edit, enable, and disable plans, and reset the usage of everyone on a plan.": "Создание, изменение, включение и отключение планов, а также сброс использования у всех пользователей плана.",
+    "Complete top-up orders and manage user subscriptions.": "Завершение заказов на пополнение и управление подписками пользователей."
   }
 }

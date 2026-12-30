@@ -1552,7 +1552,6 @@
     "Complete sign-in": "Complete sign-in",
     "Complete the invalid fields before saving or switching modes. The last valid expression is preserved.": "Complete the invalid fields before saving or switching modes. The last valid expression is preserved.",
     "Complete these steps to finish the initial installation.": "Complete these steps to finish the initial installation.",
-    "Complete top-up orders and manage subscription plans and user subscriptions.": "Complete top-up orders and manage subscription plans and user subscriptions.",
     "Completed": "Completed",
     "Completed security verification": "Completed security verification",
     "Completed top-up order for the user": "Completed top-up order for the user",
@@ -8127,7 +8126,6 @@
     "View performance, system tasks, and system information.": "View performance, system tasks, and system information.",
     "View Pricing": "View Pricing",
     "View pricing for {{model}}": "View pricing for {{model}}",
-    "View redemption codes.": "View redemption codes.",
     "View scope": "View scope",
     "View source file": "View source file",
     "View system settings, custom OAuth providers, and price sync sources.": "View system settings, custom OAuth providers, and price sync sources.",
@@ -8475,6 +8473,12 @@
     "Classic layout": "Classic layout",
     "Kraft layout": "Kraft layout",
     "How the console, Model Square, Rankings and the site header are arranged for everyone. Classic keeps the header across the window and gives every page its own menu entry. Kraft groups pages into tabs with the menu beside the header. Colors follow the home page style.": "How the console, Model Square, Rankings and the site header are arranged for everyone. Classic keeps the header across the window and gives every page its own menu entry. Kraft groups pages into tabs with the menu beside the header. Colors follow the home page style.",
-    "Unsupported page layout: {{layout}}": "Unsupported page layout: {{layout}}"
+    "Unsupported page layout: {{layout}}": "Unsupported page layout: {{layout}}",
+    "View redemption codes": "View redemption codes",
+    "List all redemption codes, including unused ones that can still be redeemed.": "List all redemption codes, including unused ones that can still be redeemed.",
+    "Manage redemption codes": "Manage redemption codes",
+    "Manage subscription plans": "Manage subscription plans",
+    "Create, edit, enable, and disable plans, and reset the usage of everyone on a plan.": "Create, edit, enable, and disable plans, and reset the usage of everyone on a plan.",
+    "Complete top-up orders and manage user subscriptions.": "Complete top-up orders and manage user subscriptions."
   }
 }

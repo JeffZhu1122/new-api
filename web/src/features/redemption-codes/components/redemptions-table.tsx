@@ -56,7 +56,7 @@ function isDisabledRedemptionRow(redemption: Redemption) {
 export function RedemptionsTable() {
   const { t } = useTranslation()
   const columns = useRedemptionsColumns()
-  const { refreshTrigger } = useRedemptions()
+  const { refreshTrigger, canManage } = useRedemptions()
   const isMobile = useMediaQuery('(max-width: 640px)')
 
   const {
@@ -164,9 +164,13 @@ export function RedemptionsTable() {
       isLoading={isLoading}
       isFetching={isFetching}
       emptyTitle={t('No Redemption Codes Found')}
-      emptyDescription={t(
-        'No redemption codes available. Create your first redemption code to get started.'
-      )}
+      emptyDescription={
+        canManage
+          ? t(
+              'No redemption codes available. Create your first redemption code to get started.'
+            )
+          : undefined
+      }
       skeletonKeyPrefix='redemptions-skeleton'
       applyHeaderSize
       toolbarProps={{

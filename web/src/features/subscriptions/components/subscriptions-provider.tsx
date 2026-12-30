@@ -23,6 +23,13 @@ import {
   useSystemOptions,
 } from '@/features/system-settings/hooks/use-system-options'
 import useDialogState from '@/hooks/use-dialog'
+import {
+  ADMIN_PERMISSION_ACTIONS,
+  ADMIN_PERMISSION_RESOURCES,
+  hasPermission,
+} from '@/lib/admin-permissions'
+import { ROLE } from '@/lib/roles'
+import { useAuthStore } from '@/stores/auth-store'
 
 import { type PlanRecord, type SubscriptionsDialogType } from '../types'
 
@@ -36,6 +43,8 @@ type SubscriptionsContextType = {
   refreshTrigger: number
   triggerRefresh: () => void
   complianceConfirmed: boolean
+  /** Whether the user may create, change and reset plans. */
+  canManage: boolean
 }
 
 const SubscriptionsContext =
@@ -49,15 +58,25 @@ export function SubscriptionsProvider({
   const [open, setOpen] = useDialogState<SubscriptionsDialogType>(null)
   const [currentRow, setCurrentRow] = useState<PlanRecord | null>(null)
   const [refreshTrigger, setRefreshTrigger] = useState(0)
-  const { data } = useSystemOptions()
+  const user = useAuthStore((state) => state.auth.user)
+  const canManage = hasPermission(
+    user,
+    ADMIN_PERMISSION_RESOURCES.SUBSCRIPTION_PLAN,
+    ADMIN_PERMISSION_ACTIONS.WRITE
+  )
+  // Only root can read the confirmation. For anyone else the server decides
+  // and answers a refused change with the reason.
+  const readsOptions = user?.role === ROLE.SUPER_ADMIN
+  const { data } = useSystemOptions(readsOptions)
   const complianceOptions = getOptionValue(data?.data, {
     'payment_setting.compliance_confirmed': false,
     'payment_setting.compliance_terms_version': '',
   })
   const complianceConfirmed =
-    complianceOptions['payment_setting.compliance_confirmed'] &&
-    complianceOptions['payment_setting.compliance_terms_version'] ===
-      CURRENT_COMPLIANCE_TERMS_VERSION
+    !readsOptions ||
+    (complianceOptions['payment_setting.compliance_confirmed'] &&
+      complianceOptions['payment_setting.compliance_terms_version'] ===
+        CURRENT_COMPLIANCE_TERMS_VERSION)
 
   const triggerRefresh = () => setRefreshTrigger((prev) => prev + 1)
 
@@ -71,6 +90,7 @@ export function SubscriptionsProvider({
         refreshTrigger,
         triggerRefresh,
         complianceConfirmed,
+        canManage,
       }}
     >
       {children}

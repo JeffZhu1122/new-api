@@ -1552,7 +1552,6 @@
     "Complete sign-in": "Hoàn tất đăng nhập",
     "Complete the invalid fields before saving or switching modes. The last valid expression is preserved.": "Sửa các trường không hợp lệ trước khi lưu hoặc đổi chế độ. Biểu thức hợp lệ gần nhất vẫn được giữ nguyên.",
     "Complete these steps to finish the initial installation.": "Hoàn thành các bước này để hoàn tất quá trình cài đặt ban đầu.",
-    "Complete top-up orders and manage subscription plans and user subscriptions.": "Hoàn tất đơn nạp tiền và quản lý gói đăng ký cùng đăng ký của người dùng.",
     "Completed": "Hoàn thành",
     "Completed security verification": "Đã hoàn tất xác minh bảo mật",
     "Completed top-up order for the user": "Đã hoàn tất đơn nạp tiền cho người dùng",
@@ -8127,7 +8126,6 @@
     "View performance, system tasks, and system information.": "Xem hiệu năng, tác vụ hệ thống và thông tin hệ thống.",
     "View Pricing": "View price",
     "View pricing for {{model}}": "Xem giá {{model}}",
-    "View redemption codes.": "Xem mã đổi thưởng.",
     "View scope": "Phạm vi xem",
     "View source file": "Xem tệp nguồn",
     "View system settings, custom OAuth providers, and price sync sources.": "Xem cài đặt hệ thống, nhà cung cấp OAuth tùy chỉnh và nguồn đồng bộ giá.",
@@ -8475,6 +8473,12 @@
     "Classic layout": "Bố cục cổ điển",
     "Kraft layout": "Bố cục Kraft",
     "How the console, Model Square, Rankings and the site header are arranged for everyone. Classic keeps the header across the window and gives every page its own menu entry. Kraft groups pages into tabs with the menu beside the header. Colors follow the home page style.": "Cách sắp xếp bảng điều khiển, quảng trường mô hình, bảng xếp hạng và đầu trang của trang web cho mọi người. Bố cục cổ điển giữ đầu trang trải hết chiều rộng cửa sổ và mỗi trang có một mục menu riêng. Bố cục Kraft gộp các trang liên quan thành thẻ, với menu nằm cạnh đầu trang. Màu sắc theo kiểu trang chủ.",
-    "Unsupported page layout: {{layout}}": "Bố cục trang không được hỗ trợ: {{layout}}"
+    "Unsupported page layout: {{layout}}": "Bố cục trang không được hỗ trợ: {{layout}}",
+    "View redemption codes": "Xem mã đổi thưởng",
+    "List all redemption codes, including unused ones that can still be redeemed.": "Liệt kê mọi mã đổi thưởng, kể cả mã chưa dùng vẫn có thể đổi.",
+    "Manage redemption codes": "Quản lý mã đổi thưởng",
+    "Manage subscription plans": "Quản lý gói đăng ký",
+    "Create, edit, enable, and disable plans, and reset the usage of everyone on a plan.": "Tạo, sửa, bật và tắt gói, và đặt lại mức sử dụng của mọi người trong một gói.",
+    "Complete top-up orders and manage user subscriptions.": "Hoàn tất đơn nạp tiền và quản lý đăng ký của người dùng."
   }
 }

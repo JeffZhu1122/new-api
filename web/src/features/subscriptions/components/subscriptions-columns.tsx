@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import type { ColumnDef } from '@tanstack/react-table'
+import type { ColumnDef, Row } from '@tanstack/react-table'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -29,9 +29,11 @@ import { formatQuota } from '@/lib/format'
 import { formatDuration, formatResetPeriod } from '../lib'
 import type { PlanRecord } from '../types'
 import { DataTableRowActions } from './data-table-row-actions'
+import { useSubscriptions } from './subscriptions-provider'
 
 export function useSubscriptionsColumns(): ColumnDef<PlanRecord>[] {
   const { t } = useTranslation()
+  const { canManage } = useSubscriptions()
 
   return useMemo(
     (): ColumnDef<PlanRecord>[] => [
@@ -193,13 +195,19 @@ export function useSubscriptionsColumns(): ColumnDef<PlanRecord>[] {
         },
         size: 120,
       },
-      {
-        id: 'actions',
-        header: () => t('Actions'),
-        cell: ({ row }) => <DataTableRowActions row={row} />,
-        meta: { pinned: 'right' as const },
-      },
+      ...(canManage
+        ? [
+            {
+              id: 'actions',
+              header: () => t('Actions'),
+              cell: ({ row }: { row: Row<PlanRecord> }) => (
+                <DataTableRowActions row={row} />
+              ),
+              meta: { pinned: 'right' as const },
+            },
+          ]
+        : []),
     ],
-    [t]
+    [t, canManage]
   )
 }
