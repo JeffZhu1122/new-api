@@ -42,6 +42,20 @@ func parseLogChannelFilter(raw string) ([]int, error) {
 	return ids, nil
 }
 
+// parseLogTokenFilter reads the API key ID of the usage-log queries; 0 means
+// any key.
+func parseLogTokenFilter(raw string) (int, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return 0, nil
+	}
+	id, err := strconv.Atoi(raw)
+	if err != nil || id <= 0 {
+		return 0, common.NewMessage("Invalid token ID")
+	}
+	return id, nil
+}
+
 // maxLogStatusCodeFilter bounds how many status codes one usage-log query
 // filters by.
 const maxLogStatusCodeFilter = 20
@@ -171,6 +185,11 @@ func logFilterFromQuery(c *gin.Context, admin bool) (model.LogFilter, error) {
 		RequestId:         c.Query("request_id"),
 		UpstreamRequestId: c.Query("upstream_request_id"),
 	}
+	tokenID, err := parseLogTokenFilter(c.Query("token_id"))
+	if err != nil {
+		return filter, err
+	}
+	filter.TokenID = tokenID
 	metrics, err := parseLogMetricsFilter(c, admin)
 	if err != nil {
 		return filter, err
@@ -389,6 +408,11 @@ func GetLogsStat(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
+	tokenID, err := parseLogTokenFilter(c.Query("token_id"))
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
 	metrics, err := parseLogMetricsFilter(c, true)
 	if err != nil {
 		common.ApiError(c, err)
@@ -398,13 +422,13 @@ func GetLogsStat(c *gin.Context) {
 	var stat model.Stat
 	if c.Query("rate_only") != "true" {
 		var err error
-		stat, err = model.SumUsedQuota(logType, startTimestamp, endTimestamp, modelName, 0, username, tokenName, channels, group, metrics)
+		stat, err = model.SumUsedQuota(logType, startTimestamp, endTimestamp, modelName, 0, username, tokenID, tokenName, channels, group, metrics)
 		if err != nil {
 			common.ApiError(c, err)
 			return
 		}
 	}
-	rate, err := logRate(service.LogRateFilter{Username: username, TokenName: tokenName, ModelName: modelName, ChannelIDs: channels, Group: group}, metrics)
+	rate, err := logRate(service.LogRateFilter{Username: username, TokenID: tokenID, TokenName: tokenName, ModelName: modelName, ChannelIDs: channels, Group: group}, metrics)
 	if err != nil {
 		common.ApiError(c, err)
 		return
@@ -441,6 +465,11 @@ func GetLogsSelfStat(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
+	tokenID, err := parseLogTokenFilter(c.Query("token_id"))
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
 	metrics, err := parseLogMetricsFilter(c, false)
 	if err != nil {
 		common.ApiError(c, err)
@@ -450,13 +479,13 @@ func GetLogsSelfStat(c *gin.Context) {
 	var quotaNum model.Stat
 	if c.Query("rate_only") != "true" {
 		var err error
-		quotaNum, err = model.SumUsedQuota(logType, startTimestamp, endTimestamp, modelName, userId, "", tokenName, channels, group, metrics)
+		quotaNum, err = model.SumUsedQuota(logType, startTimestamp, endTimestamp, modelName, userId, "", tokenID, tokenName, channels, group, metrics)
 		if err != nil {
 			common.ApiError(c, err)
 			return
 		}
 	}
-	rate, err := logRate(service.LogRateFilter{UserID: userId, TokenName: tokenName, ModelName: modelName, ChannelIDs: channels, Group: group}, metrics)
+	rate, err := logRate(service.LogRateFilter{UserID: userId, TokenID: tokenID, TokenName: tokenName, ModelName: modelName, ChannelIDs: channels, Group: group}, metrics)
 	if err != nil {
 		common.ApiError(c, err)
 		return

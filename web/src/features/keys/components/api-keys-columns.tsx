@@ -22,6 +22,7 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { StatusBadge } from '@/components/status-badge'
+import { TableId } from '@/components/table-id'
 import { Checkbox } from '@/components/ui/checkbox'
 import { usePageLayout } from '@/context/page-layout-provider'
 import { useMediaQuery } from '@/hooks'
@@ -203,6 +204,12 @@ export function useApiKeysColumns(now: number): ColumnDef<ApiKey>[] {
         enableSorting: false,
         enableHiding: false,
         size: 40,
+      },
+      {
+        accessorKey: 'id',
+        header: t('ID'),
+        cell: ({ row }) => <TableId value={row.original.id} />,
+        size: 70,
       },
       {
         accessorKey: 'name',

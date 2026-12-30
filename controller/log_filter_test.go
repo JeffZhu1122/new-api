@@ -54,9 +54,9 @@ func setupLogFilterTest(t *testing.T) {
 		common.MemoryCacheEnabled, common.RedisEnabled = previousCache, previousRedis
 	})
 	for _, log := range []model.Log{
-		{UserId: 1, Username: "alice", Type: model.LogTypeConsume, ModelName: "gpt-4o", ChannelId: 1, Quota: 100, PromptTokens: 100, CompletionTokens: 10, UseTime: 1, FirstResponseMs: 200, CreatedAt: 1000},
-		{UserId: 1, Username: "alice", Type: model.LogTypeConsume, ModelName: "gpt-4o-mini", ChannelId: 2, Quota: 200, PromptTokens: 2000, CompletionTokens: 50, UseTime: 5, CreatedAt: 1001},
-		{UserId: 1, Username: "alice", Type: model.LogTypeConsume, ModelName: "claude-sonnet-4", ChannelId: 3, Quota: 400, PromptTokens: 50000, CompletionTokens: 800, UseTime: 30, FirstResponseMs: 1500, CreatedAt: 1002},
+		{UserId: 1, Username: "alice", Type: model.LogTypeConsume, ModelName: "gpt-4o", ChannelId: 1, TokenId: 11, TokenName: "prod", Quota: 100, PromptTokens: 100, CompletionTokens: 10, UseTime: 1, FirstResponseMs: 200, CreatedAt: 1000},
+		{UserId: 1, Username: "alice", Type: model.LogTypeConsume, ModelName: "gpt-4o-mini", ChannelId: 2, TokenId: 12, TokenName: "prod", Quota: 200, PromptTokens: 2000, CompletionTokens: 50, UseTime: 5, CreatedAt: 1001},
+		{UserId: 1, Username: "alice", Type: model.LogTypeConsume, ModelName: "claude-sonnet-4", ChannelId: 3, TokenId: 13, TokenName: "dev", Quota: 400, PromptTokens: 50000, CompletionTokens: 800, UseTime: 30, FirstResponseMs: 1500, CreatedAt: 1002},
 	} {
 		require.NoError(t, db.Create(&log).Error)
 	}
@@ -165,6 +165,54 @@ func TestUsageLogsModelSearchMatchesPartOfTheName(t *testing.T) {
 			stat := logFilterRequest(t, GetLogsStat, query)
 			require.True(t, stat.Success, stat.MessageKey)
 			assert.Equal(t, test.quota, stat.Data.Quota)
+		})
+	}
+}
+
+// Token names repeat and change, so one key's logs are found by its ID.
+func TestUsageLogsFilterByTokenID(t *testing.T) {
+	setupLogFilterTest(t)
+	require.NoError(t, model.LOG_DB.Create(&model.Log{UserId: 2, Username: "bob", Type: model.LogTypeConsume, ModelName: "gpt-5", ChannelId: 1, TokenId: 21, TokenName: "prod", Quota: 800, CreatedAt: 1003}).Error)
+
+	allLogs := [2]gin.HandlerFunc{GetAllLogs, GetLogsStat}
+	ownLogs := [2]gin.HandlerFunc{GetUserLogs, GetLogsSelfStat}
+	for _, test := range []struct {
+		name     string
+		handlers [2]gin.HandlerFunc
+		query    url.Values
+		models   []string
+		quota    int
+	}{
+		{"all logs, a name shared by three keys", allLogs, url.Values{"token_id": {"12"}}, []string{"gpt-4o-mini"}, 200},
+		{"all logs, another user's key", allLogs, url.Values{"token_id": {" 21 "}}, []string{"gpt-5"}, 800},
+		{"all logs, with a filter the key does not match", allLogs, url.Values{"token_id": {"12"}, "model_name": {"gpt-4o"}}, []string{}, 0},
+		{"own logs", ownLogs, url.Values{"token_id": {"13"}}, []string{"claude-sonnet-4"}, 400},
+		{"own logs never show another user's key", ownLogs, url.Values{"token_id": {"21"}}, []string{}, 0},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			logs := logFilterRequest(t, test.handlers[0], test.query)
+			require.True(t, logs.Success, logs.MessageKey)
+			models := make([]string, 0, len(logs.Data.Items))
+			for _, item := range logs.Data.Items {
+				models = append(models, item.ModelName)
+			}
+			assert.ElementsMatch(t, test.models, models)
+			assert.Equal(t, len(test.models), logs.Data.Total)
+
+			stat := logFilterRequest(t, test.handlers[1], test.query)
+			require.True(t, stat.Success, stat.MessageKey)
+			assert.Equal(t, test.quota, stat.Data.Quota)
+			assert.NotEqual(t, "filter_unsupported", stat.Data.RateSource, "the live statistics know the key")
+		})
+	}
+
+	for _, tokenID := range []string{"prod", "0", "-3", "1.5"} {
+		t.Run("refuses "+tokenID, func(t *testing.T) {
+			for _, handler := range []gin.HandlerFunc{GetAllLogs, GetLogsStat, GetUserLogs, GetLogsSelfStat} {
+				response := logFilterRequest(t, handler, url.Values{"token_id": {tokenID}})
+				assert.False(t, response.Success)
+				assert.Equal(t, "Invalid token ID", response.MessageKey)
+			}
 		})
 	}
 }

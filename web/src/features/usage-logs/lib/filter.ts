@@ -33,12 +33,17 @@ import type {
 // ============================================================================
 
 /**
- * Check the typed metric filters before searching, with the server's rules
- * and messages: token counts and use time are whole numbers of 0 or more,
- * TTFT (seconds) is 0 or more, a minimum is not above its maximum, and status
- * codes are 100-599. Returns the message key of the first problem, or null.
+ * Check the typed number filters before searching, with the server's rules
+ * and messages: a key ID is a whole number above 0, token counts and use time
+ * are whole numbers of 0 or more, TTFT (seconds) is 0 or more, a minimum is
+ * not above its maximum, and status codes are 100-599. Returns the message key
+ * of the first problem, or null.
  */
 export function getMetricFilterError(filters: CommonLogFilters): string | null {
+  const tokenId = filters.tokenId?.trim()
+  if (tokenId && !(Number.isSafeInteger(Number(tokenId)) && +tokenId > 0)) {
+    return 'Invalid token ID'
+  }
   const tokenRule = {
     wholeNumbers: true,
     invalid: 'Token counts must be whole numbers of 0 or more',
@@ -108,6 +113,9 @@ export function buildSearchParams(
         ...baseParams,
         ...(commonFilters.model && { model: commonFilters.model }),
         ...(commonFilters.token && { token: commonFilters.token }),
+        ...(commonFilters.tokenId?.trim() && {
+          tokenId: Number(commonFilters.tokenId),
+        }),
         ...(commonFilters.group && { group: commonFilters.group }),
         ...(commonFilters.username && { username: commonFilters.username }),
         ...(commonFilters.requestId && { requestId: commonFilters.requestId }),

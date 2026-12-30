@@ -104,6 +104,7 @@ function buildSearchSourceKey(values: {
   channel?: unknown
   model?: unknown
   token?: unknown
+  tokenId?: unknown
   group?: unknown
   username?: unknown
   requestId?: unknown
@@ -130,6 +131,7 @@ function buildSearchSourceKey(values: {
     values.channel,
     values.model,
     values.token,
+    values.tokenId,
     values.group,
     values.username,
     values.requestId,
@@ -198,6 +200,7 @@ export function CommonLogsFilterBar<TData>(
       channel: searchParams.channel,
       model: searchParams.model,
       token: searchParams.token,
+      tokenId: searchParams.tokenId,
       group: searchParams.group,
       username: searchParams.username,
       requestId: searchParams.requestId,
@@ -226,6 +229,7 @@ export function CommonLogsFilterBar<TData>(
       channel: searchParams.channel || undefined,
       model: searchParams.model || undefined,
       token: searchParams.token || undefined,
+      tokenId: searchParams.tokenId?.toString(),
       group: searchParams.group || undefined,
       username: searchParams.username || undefined,
       requestId: searchParams.requestId || undefined,
@@ -256,6 +260,7 @@ export function CommonLogsFilterBar<TData>(
     searchParams.channel,
     searchParams.model,
     searchParams.token,
+    searchParams.tokenId,
     searchParams.group,
     searchParams.username,
     searchParams.requestId,
@@ -356,6 +361,7 @@ export function CommonLogsFilterBar<TData>(
     [handleApply]
   )
 
+  const hasTokenId = !!filters.tokenId?.trim()
   const hasInputTokenRange =
     !!filters.inputTokensMin || !!filters.inputTokensMax
   const hasOutputTokenRange =
@@ -370,6 +376,7 @@ export function CommonLogsFilterBar<TData>(
   const hasRequestPluginRule = !!filters.requestPluginRule?.trim()
   const hasExpandedFilters =
     !!filters.token ||
+    hasTokenId ||
     !!filters.username ||
     !!filters.channel ||
     !!filters.requestId ||
@@ -391,6 +398,7 @@ export function CommonLogsFilterBar<TData>(
 
   const expandedFilterCount = [
     filters.token,
+    hasTokenId,
     isAdmin ? filters.username : undefined,
     isAdmin ? filters.channel : undefined,
     filters.requestId,
@@ -592,6 +600,16 @@ export function CommonLogsFilterBar<TData>(
           className={sensitiveInputClass}
           value={filters.token || ''}
           onChange={(e) => handleChange('token', e.target.value)}
+          onKeyDown={handleKeyDown}
+        />
+      </LogsFilterField>
+      <LogsFilterField>
+        <LogsFilterInput
+          placeholder={t('Token ID')}
+          aria-label={t('Token ID')}
+          inputMode='numeric'
+          value={filters.tokenId || ''}
+          onChange={(e) => handleChange('tokenId', e.target.value)}
           onKeyDown={handleKeyDown}
         />
       </LogsFilterField>

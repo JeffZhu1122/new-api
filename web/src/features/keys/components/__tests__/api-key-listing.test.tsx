@@ -408,6 +408,64 @@ it('gives the key, IP restriction and times columns of their own in the classic 
   expect(within(timeCell).getByText('Last Used')).toBeInTheDocument()
 })
 
+it.each(['compact', 'classic'] as const)(
+  'shows the ID of each key in the %s layout',
+  async (layout) => {
+    await renderKeysPage(1, {}, {}, layout)
+    expect(screen.getByRole('columnheader', { name: 'ID' })).toBeInTheDocument()
+    expect(screen.getByRole('cell', { name: '7' })).toBeInTheDocument()
+  }
+)
+
+async function openKeyLogsLink() {
+  await userEvent.click(screen.getByRole('button', { name: 'Open menu' }))
+  const link = await screen.findByRole('menuitem', { name: 'View logs' })
+  return new URL(link.getAttribute('href') ?? '', 'https://site.test')
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000
+const startOfToday = () => new Date().setHours(0, 0, 0, 0)
+
+it.each(['compact', 'classic'] as const)(
+  'links each key to its own logs of today in the %s layout',
+  async (layout) => {
+    const { post } = await renderKeysPage(
+      1,
+      { accessed_time: Math.floor(Date.now() / 1000) },
+      {},
+      layout
+    )
+    const url = await openKeyLogsLink()
+    expect(url.pathname).toBe('/usage-logs/common')
+    expect(url.searchParams.get('tokenId')).toBe('7')
+    expect(Number(url.searchParams.get('startTime'))).toBe(startOfToday())
+    expect(Number(url.searchParams.get('endTime'))).toBeGreaterThan(Date.now())
+    expect(post).not.toHaveBeenCalled()
+  }
+)
+
+it('starts the logs of a key on the day it was last used', async () => {
+  const lastUsed = new Date(Date.now() - 10 * DAY_MS)
+  await renderKeysPage(1, {
+    accessed_time: Math.floor(lastUsed.getTime() / 1000),
+  })
+  const url = await openKeyLogsLink()
+  expect(Number(url.searchParams.get('startTime'))).toBe(
+    lastUsed.setHours(0, 0, 0, 0)
+  )
+})
+
+it('keeps the logs of a long unused key within the longest range of the site', async () => {
+  await renderKeysPage(
+    1,
+    { accessed_time: Math.floor((Date.now() - 90 * DAY_MS) / 1000) },
+    { log_max_range_days: 7 }
+  )
+  const start = Number((await openKeyLogsLink()).searchParams.get('startTime'))
+  expect(start).toBeGreaterThan(Date.now() - 7 * DAY_MS)
+  expect(start).toBeLessThan(Date.now() - 6 * DAY_MS)
+})
+
 it('names an IP restriction only on keys that have one', async () => {
   await renderKeysPage(1, { allow_ips: '192.0.2.1' })
   const models = screen.getByRole('button', {
@@ -696,6 +754,7 @@ it('keeps full mobile information without group or quota section headings', asyn
     await renderKeysPage()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
     expect(screen.queryByText('额度 ($)')).not.toBeInTheDocument()
+    expect(screen.getByText('ID 7')).toBeInTheDocument()
     expect(screen.getByText('($)')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /剩余 80;/ })).toBeInTheDocument()
     expect(screen.getByText('80')).toBeInTheDocument()

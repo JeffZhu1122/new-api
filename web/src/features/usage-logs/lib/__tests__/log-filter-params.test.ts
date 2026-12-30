@@ -68,6 +68,21 @@ describe('usage log filter params', () => {
     )
   })
 
+  it.each([true, false])(
+    'sends the key ID from the URL, admin view %s',
+    (isAdmin) => {
+      expect(params({ tokenId: 12 }, { isAdmin }).token_id).toBe(12)
+      expect(params({}, { isAdmin })).not.toHaveProperty('token_id')
+    }
+  )
+
+  it('turns the typed key ID into a URL number and drops a blank box', () => {
+    expect(buildSearchParams({ tokenId: ' 12 ' }, 'common')).toEqual({
+      tokenId: 12,
+    })
+    expect(buildSearchParams({ tokenId: '  ' }, 'common')).toEqual({})
+  })
+
   it('sends the input and output token bounds, a 0 bound included', () => {
     expect(
       params({ inputTokensMin: 0, inputTokensMax: 2000, outputTokensMin: 50 })
@@ -102,6 +117,9 @@ describe('usage log filter params', () => {
 
   it.each([
     ['open bounds', {}, null],
+    ['a key ID', { tokenId: ' 12 ' }, null],
+    ['a key name as its ID', { tokenId: 'prod' }, 'Invalid token ID'],
+    ['a key ID of 0', { tokenId: '0' }, 'Invalid token ID'],
     ['a full range', { inputTokensMin: '0', inputTokensMax: '0' }, null],
     [
       'input minimum above maximum',

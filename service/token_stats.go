@@ -21,9 +21,11 @@ import (
 // Hashes per bucket, fields "<metric>\x1f<value>":
 //   - s:all                       value empty: the whole site
 //   - s:ch, s:u, s:m, s:g, s:t    value: channel id, user id, model, group, token name
+//   - s:ti                        value: token id
 //   - s:cu:<channelId>            value: user id
-//   - s:d:<userId>                value: token \x1f model \x1f channel id \x1f group;
-//     the per-user detail every usage-log filter combination is answered from
+//   - s:d:<userId>                value: token \x1f model \x1f channel id \x1f group
+//     \x1f token id; the per-user detail every usage-log filter combination is
+//     answered from
 //   - s:users                     not a counter: user id -> username
 const (
 	statsKindAll         = "s:all"
@@ -32,6 +34,7 @@ const (
 	statsKindModel       = "s:m"
 	statsKindGroup       = "s:g"
 	statsKindToken       = "s:t"
+	statsKindTokenID     = "s:ti"
 	statsKindChannelUser = "s:cu"
 	statsKindDetail      = "s:d"
 	statsKindUsers       = "s:users"
@@ -97,6 +100,7 @@ func (s *TokenStats) add(name string, n int64) {
 
 // statsDetail identifies one usage-log row shape within a user's traffic.
 type statsDetail struct {
+	tokenID   int
 	tokenName string
 	modelName string
 	channelID int
@@ -110,19 +114,28 @@ func (d statsDetail) value() string {
 		clean.Replace(d.modelName),
 		strconv.Itoa(d.channelID),
 		clean.Replace(d.group),
+		strconv.Itoa(d.tokenID),
 	}, statsFieldSep)
 }
 
+// parseDetailField also reads the fields of instances that do not record the
+// token id yet, which leave it out.
 func parseDetailField(field string) (string, statsDetail, bool) {
 	parts := strings.Split(field, statsFieldSep)
-	if len(parts) != 5 {
+	if len(parts) != 5 && len(parts) != 6 {
 		return "", statsDetail{}, false
 	}
 	channelID, err := strconv.Atoi(parts[3])
 	if err != nil {
 		return "", statsDetail{}, false
 	}
-	return parts[0], statsDetail{tokenName: parts[1], modelName: parts[2], channelID: channelID, group: parts[4]}, true
+	detail := statsDetail{tokenName: parts[1], modelName: parts[2], channelID: channelID, group: parts[4]}
+	if len(parts) == 6 {
+		if detail.tokenID, err = strconv.Atoi(parts[5]); err != nil {
+			return "", statsDetail{}, false
+		}
+	}
+	return parts[0], detail, true
 }
 
 func tokenStatsFields(values []string) []string {
@@ -163,6 +176,7 @@ func RecordSettledUsage(c *gin.Context, userID int, params model.RecordConsumeLo
 		username = c.GetString("username")
 	}
 	rpmStats.recordSettled(time.Now(), userID, username, statsDetail{
+		tokenID:   params.TokenId,
 		tokenName: params.TokenName,
 		modelName: params.ModelName,
 		channelID: params.ChannelId,
@@ -195,6 +209,9 @@ func (r *rpmStatsRecorder) recordSettled(at time.Time, userID int, username stri
 		}
 		if detail.tokenName != "" {
 			bucket.add(rpmStatsHash{kind: statsKindToken}, metric+statsFieldSep+detail.tokenName, n)
+		}
+		if detail.tokenID > 0 {
+			bucket.add(rpmStatsHash{kind: statsKindTokenID}, metric+statsFieldSep+strconv.Itoa(detail.tokenID), n)
 		}
 		if detail.channelID > 0 {
 			bucket.add(rpmStatsHash{kind: statsKindChannel}, metric+statsFieldSep+channel, n)
@@ -248,6 +265,7 @@ func settledOpenAITokens(input int, output int, details dto.InputTokenDetails) T
 type LogRateFilter struct {
 	UserID     int
 	Username   string
+	TokenID    int
 	TokenName  string
 	ModelName  string
 	ChannelIDs []int
@@ -306,7 +324,7 @@ func (r *rpmStatsRecorder) logRate(at time.Time, f LogRateFilter) (LogRateReadin
 
 	// A single exact filter, or channel plus one user, has a summary hash.
 	filters := 0
-	for _, set := range []bool{userIDs != nil, f.TokenName != "", f.ModelName != "", len(f.ChannelIDs) > 0, f.Group != ""} {
+	for _, set := range []bool{userIDs != nil, f.TokenID > 0, f.TokenName != "", f.ModelName != "", len(f.ChannelIDs) > 0, f.Group != ""} {
 		if set {
 			filters++
 		}
@@ -328,6 +346,8 @@ func (r *rpmStatsRecorder) logRate(at time.Time, f LogRateFilter) (LogRateReadin
 		summary = &rpmStatsQuery{hash: rpmStatsHash{kind: statsKindModel}, fields: tokenStatsFields([]string{f.ModelName})}
 	case filters == 1 && f.Group != "":
 		summary = &rpmStatsQuery{hash: rpmStatsHash{kind: statsKindGroup}, fields: tokenStatsFields([]string{f.Group})}
+	case filters == 1 && f.TokenID > 0:
+		summary = &rpmStatsQuery{hash: rpmStatsHash{kind: statsKindTokenID}, fields: tokenStatsFields([]string{strconv.Itoa(f.TokenID)})}
 	case filters == 1 && f.TokenName != "":
 		summary = &rpmStatsQuery{hash: rpmStatsHash{kind: statsKindToken}, fields: tokenStatsFields([]string{f.TokenName})}
 	case filters == 2 && singleUser && len(f.ChannelIDs) == 1:
@@ -362,6 +382,9 @@ func (r *rpmStatsRecorder) logRate(at time.Time, f LogRateFilter) (LogRateReadin
 		for field, n := range fields {
 			metric, detail, ok := parseDetailField(field)
 			if !ok {
+				continue
+			}
+			if f.TokenID > 0 && detail.tokenID != f.TokenID {
 				continue
 			}
 			if f.TokenName != "" && detail.tokenName != f.TokenName {

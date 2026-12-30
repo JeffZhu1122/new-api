@@ -3739,6 +3739,7 @@
     "Invalid status code rules": "狀態碼規則無效",
     "Invalid status code rules: {{tokens}}": "無效的狀態碼規則：{{tokens}}",
     "Invalid subscription ID": "無效的訂閱ID",
+    "Invalid token ID": "權杖 ID 格式錯誤",
     "Invalid top-up amount": "儲值數量無效",
     "Invalid top-up quota": "無效的充值額度",
     "Invalid Uptime Kuma group settings format: {{error}}": "Uptime Kuma 分組設定格式錯誤：{{error}}",

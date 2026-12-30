@@ -30,6 +30,7 @@ import {
   useDataTable,
 } from '@/components/data-table'
 import { StatusBadge } from '@/components/status-badge'
+import { TableId } from '@/components/table-id'
 import {
   Empty,
   EmptyDescription,
@@ -158,6 +159,7 @@ function ApiKeysMobileList({
                 <div className='text-sm leading-5 font-semibold break-words'>
                   {apiKey.name}
                 </div>
+                <TableId value={`${t('ID')} ${apiKey.id}`} />
               </div>
               {statusConfig && (
                 <StatusBadge

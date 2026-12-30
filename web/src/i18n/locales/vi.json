@@ -3739,6 +3739,7 @@
     "Invalid status code rules": "Quy tắc mã trạng thái không hợp lệ",
     "Invalid status code rules: {{tokens}}": "Quy tắc mã trạng thái không hợp lệ: {{tokens}}",
     "Invalid subscription ID": "ID đăng ký không hợp lệ",
+    "Invalid token ID": "ID mã thông báo không hợp lệ",
     "Invalid top-up amount": "Số lượng nạp không hợp lệ",
     "Invalid top-up quota": "Hạn mức nạp không hợp lệ",
     "Invalid Uptime Kuma group settings format: {{error}}": "Định dạng cài đặt nhóm Uptime Kuma không hợp lệ: {{error}}",

@@ -205,6 +205,7 @@ export function buildApiParams(config: {
       ? { model_name: toModelNameSearch(String(searchParams.model)) }
       : {}),
     ...(searchParams.token ? { token_name: String(searchParams.token) } : {}),
+    ...(searchParams.tokenId ? { token_id: Number(searchParams.tokenId) } : {}),
     ...(searchParams.group ? { group: String(searchParams.group) } : {}),
     ...(isAdmin && searchParams.channel
       ? { channel: String(searchParams.channel).trim() }

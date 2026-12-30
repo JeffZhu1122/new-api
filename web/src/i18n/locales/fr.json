@@ -3739,6 +3739,7 @@
     "Invalid status code rules": "Règles de codes d’état invalides",
     "Invalid status code rules: {{tokens}}": "Règles de code de statut invalides : {{tokens}}",
     "Invalid subscription ID": "ID d'abonnement non valide",
+    "Invalid token ID": "ID de jeton invalide",
     "Invalid top-up amount": "Montant de recharge non valide",
     "Invalid top-up quota": "Quota de recharge non valide",
     "Invalid Uptime Kuma group settings format: {{error}}": "Format des paramètres de groupe Uptime Kuma invalide : {{error}}",

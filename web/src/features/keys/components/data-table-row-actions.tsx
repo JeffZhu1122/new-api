@@ -16,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { Link as RouterLink } from '@tanstack/react-router'
 import type { Row } from '@tanstack/react-table'
 import {
   Trash2,
@@ -27,6 +28,7 @@ import {
   Copy,
   Link,
   Loader2,
+  ScrollText,
 } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -61,6 +63,7 @@ import { updateApiKeyStatus } from '../api'
 import { API_KEY_STATUS, ERROR_MESSAGES, SUCCESS_MESSAGES } from '../constants'
 import { useApiKeyOwner } from '../hooks/use-api-key-owner'
 import { buildAstrLinkImportUrl, getAstrLinkModelGroups } from '../lib'
+import { getApiKeyLogsSearch } from '../lib/key-logs'
 import { apiKeySchema } from '../types'
 import { useApiKeys } from './api-keys-provider'
 
@@ -318,6 +321,23 @@ export function DataTableRowActions<TData>({
         contentClassName='w-[200px]'
         modal={false}
       >
+        <DropdownMenuItem
+          render={
+            <RouterLink
+              to='/usage-logs/$section'
+              params={{ section: 'common' }}
+              search={getApiKeyLogsSearch(
+                apiKey,
+                status?.log_max_range_days || undefined
+              )}
+            />
+          }
+        >
+          {t('View logs')}
+          <DropdownMenuShortcut>
+            <ScrollText size={16} aria-hidden='true' />
+          </DropdownMenuShortcut>
+        </DropdownMenuItem>
         <DropdownMenuItem
           disabled={isRealKeyLoading}
           onClick={async () => {

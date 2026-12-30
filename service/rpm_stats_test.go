@@ -188,9 +188,9 @@ func TestLogRateMatchesUsageLogFilters(t *testing.T) {
 	base := time.Unix(2_000_000, 0)
 	at := base.Add(65 * time.Second)
 	record := func(r *rpmStatsRecorder) {
-		r.recordSettled(base.Add(10*time.Second), 7, "alice", statsDetail{tokenName: "k1", modelName: "gpt-4o", channelID: 1, group: "default"}, TokenStats{Input: 100, CacheRead: 10, Output: 20})
-		r.recordSettled(base.Add(20*time.Second), 7, "alice", statsDetail{tokenName: "k2", modelName: "claude-sonnet-4", channelID: 2, group: "vip"}, TokenStats{Input: 200, CacheWrite: 30, Output: 40})
-		r.recordSettled(base.Add(30*time.Second), 8, "robin", statsDetail{tokenName: "k1", modelName: "gpt-4o-mini", channelID: 1, group: "default"}, TokenStats{Input: 300, Output: 60})
+		r.recordSettled(base.Add(10*time.Second), 7, "alice", statsDetail{tokenID: 71, tokenName: "k1", modelName: "gpt-4o", channelID: 1, group: "default"}, TokenStats{Input: 100, CacheRead: 10, Output: 20})
+		r.recordSettled(base.Add(20*time.Second), 7, "alice", statsDetail{tokenID: 72, tokenName: "k2", modelName: "claude-sonnet-4", channelID: 2, group: "vip"}, TokenStats{Input: 200, CacheWrite: 30, Output: 40})
+		r.recordSettled(base.Add(30*time.Second), 8, "robin", statsDetail{tokenID: 81, tokenName: "k1", modelName: "gpt-4o-mini", channelID: 1, group: "default"}, TokenStats{Input: 300, Output: 60})
 		r.recordSettled(base.Add(40*time.Second), 9, "carol", statsDetail{tokenName: "k3", modelName: "GPT-4o", channelID: 2, group: "default"}, TokenStats{Input: 400, Output: 80})
 		r.recordSettled(base.Add(-30*time.Second), 9, "carol", statsDetail{tokenName: "k3", modelName: "GPT-4o", channelID: 2, group: "default"}, TokenStats{Input: 5000})
 	}
@@ -231,6 +231,10 @@ func TestLogRateMatchesUsageLogFilters(t *testing.T) {
 		{"username pattern ignores case", LogRateFilter{Username: "%RO%"}, sum(bob, carol)},
 		{"self view with token", LogRateFilter{UserID: 7, TokenName: "k2"}, aliceK2},
 		{"unknown user", LogRateFilter{Username: "nobody"}, TokenStats{}},
+		{"token ID among keys of the same name", LogRateFilter{TokenID: 81}, bob},
+		{"token ID and model", LogRateFilter{TokenID: 71, ModelName: "gpt-4o"}, aliceK1},
+		{"self view with token ID", LogRateFilter{UserID: 7, TokenID: 72}, aliceK2},
+		{"self view with another user's token ID", LogRateFilter{UserID: 7, TokenID: 81}, TokenStats{}},
 	}
 
 	recorders := map[string]func(t *testing.T) *rpmStatsRecorder{
@@ -258,6 +262,11 @@ func TestLogRateMatchesUsageLogFilters(t *testing.T) {
 			}
 		})
 	}
+
+	metric, detail, ok := parseDetailField("in\x1fk1\x1fgpt-4o\x1f1\x1fdefault")
+	assert.True(t, ok, "an instance that does not record token IDs yet still counts")
+	assert.Equal(t, "in", metric)
+	assert.Equal(t, statsDetail{tokenName: "k1", modelName: "gpt-4o", channelID: 1, group: "default"}, detail)
 
 	_, err := LogRate(LogRateFilter{ModelName: "%%x"})
 	assert.Error(t, err, "patterns the log queries refuse are refused here too")

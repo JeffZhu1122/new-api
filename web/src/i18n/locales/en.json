@@ -3739,6 +3739,7 @@
     "Invalid status code rules": "Invalid status code rules",
     "Invalid status code rules: {{tokens}}": "Invalid status code rules: {{tokens}}",
     "Invalid subscription ID": "Invalid subscription ID",
+    "Invalid token ID": "Invalid token ID",
     "Invalid top-up amount": "Invalid top-up amount",
     "Invalid top-up quota": "Invalid top-up quota",
     "Invalid Uptime Kuma group settings format: {{error}}": "Invalid Uptime Kuma group settings format: {{error}}",

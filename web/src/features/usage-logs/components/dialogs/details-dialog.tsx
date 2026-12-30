@@ -53,6 +53,7 @@ import {
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { CopyButton } from '@/components/copy-button'
 import { Dialog } from '@/components/dialog'
 import { StatusBadge, type StatusBadgeProps } from '@/components/status-badge'
 import { Button } from '@/components/ui/button'
@@ -778,6 +779,24 @@ export function DetailsDialog(props: DetailsDialogProps) {
             <DetailRow
               label={t('Token')}
               value={logTokenName(props.log, t)}
+              mono
+            />
+          )}
+
+          {props.log.token_id > 0 && (
+            <DetailRow
+              label={t('Token ID')}
+              value={
+                <span className='flex items-center gap-1'>
+                  {props.log.token_id}
+                  <CopyButton
+                    value={String(props.log.token_id)}
+                    className='size-5'
+                    iconClassName='size-3'
+                    aria-label={t('Copy')}
+                  />
+                </span>
+              }
               mono
             />
           )}

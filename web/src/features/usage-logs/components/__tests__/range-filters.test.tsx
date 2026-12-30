@@ -118,6 +118,31 @@ it('searches by input and output token bounds and counts each range once', async
   ).toHaveTextContent('2')
 })
 
+it.each(['compact', 'classic'] as const)(
+  'searches by key ID and fills it from the URL in the %s layout',
+  async (layout) => {
+    const router = await renderFilter('/usage-logs/common?tokenId=12', layout)
+    const user = userEvent.setup()
+    const toggle = screen.getByRole('button', {
+      name: layout === 'compact' ? /More filters/ : /Expand/,
+    })
+    expect(toggle).toHaveTextContent('1')
+    await user.click(toggle)
+    const tokenId = screen.getByLabelText('Token ID')
+    expect(tokenId).toHaveValue('12')
+
+    await user.clear(tokenId)
+    await user.type(tokenId, '34{Enter}')
+
+    await waitFor(() =>
+      expect(router.state.location.search).toMatchObject({
+        page: 1,
+        tokenId: 34,
+      })
+    )
+  }
+)
+
 it('fills the token boxes from the URL', async () => {
   await renderFilter(
     '/usage-logs/common?inputTokensMin=100&outputTokensMin=0&outputTokensMax=50'

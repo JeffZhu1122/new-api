@@ -52,6 +52,8 @@ export interface CommonFilters {
 export interface CommonLogFilters extends CommonFilters {
   model?: string
   token?: string
+  /** The ID of an API key as typed */
+  tokenId?: string
   group?: string
   username?: string
   requestId?: string
@@ -567,6 +569,7 @@ export interface GetLogsParams {
   page_size?: number
   type?: number
   username?: string
+  token_id?: number
   token_name?: string
   model_name?: string
   start_timestamp?: number
@@ -616,6 +619,7 @@ export interface GetLogStatsParams {
   rate_only?: boolean
   type?: number
   username?: string
+  token_id?: number
   token_name?: string
   model_name?: string
   start_timestamp?: number

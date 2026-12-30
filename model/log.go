@@ -707,6 +707,7 @@ type LogFilter struct {
 	EndTimestamp      int64
 	ModelName         string
 	Username          string
+	TokenID           int
 	TokenName         string
 	Channels          []int
 	Group             string
@@ -725,6 +726,9 @@ func (f LogFilter) apply(tx *gorm.DB) (*gorm.DB, error) {
 	}
 	if tx, err = applyExplicitLogTextFilter(tx, "logs.username", f.Username); err != nil {
 		return nil, err
+	}
+	if f.TokenID != 0 {
+		tx = tx.Where("logs.token_id = ?", f.TokenID)
 	}
 	if f.TokenName != "" {
 		tx = tx.Where("logs.token_name = ?", f.TokenName)
@@ -923,13 +927,16 @@ type Stat struct {
 // filter matches as a LIKE pattern when it contains %, so it can never stand
 // in for the caller's identity. username is the administrator's search filter
 // and is ignored once userId is set.
-func SumUsedQuota(logType int, startTimestamp int64, endTimestamp int64, modelName string, userId int, username string, tokenName string, channelFilter []int, group string, metrics LogMetricsFilter) (stat Stat, err error) {
+func SumUsedQuota(logType int, startTimestamp int64, endTimestamp int64, modelName string, userId int, username string, tokenID int, tokenName string, channelFilter []int, group string, metrics LogMetricsFilter) (stat Stat, err error) {
 	tx := LOG_DB.Table("logs").Select("COALESCE(sum(quota), 0) quota")
 
 	if userId != 0 {
 		tx = tx.Where("user_id = ?", userId)
 	} else if tx, err = applyExplicitLogTextFilter(tx, "username", username); err != nil {
 		return stat, err
+	}
+	if tokenID != 0 {
+		tx = tx.Where("token_id = ?", tokenID)
 	}
 	if tokenName != "" {
 		tx = tx.Where("token_name = ?", tokenName)

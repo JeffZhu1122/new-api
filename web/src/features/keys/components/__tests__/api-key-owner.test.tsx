@@ -194,6 +194,9 @@ it('reveals a managed key only with a proof bound to that user and key', async (
 
   await user.click(screen.getByRole('button', { name: 'Open menu' }))
   expect(screen.queryByRole('menuitem', { name: 'CC Switch' })).toBeNull()
+  expect(
+    screen.getByRole('menuitem', { name: 'View logs' }).getAttribute('href')
+  ).toContain('tokenId=7')
   await user.click(screen.getByRole('menuitem', { name: 'Copy Key' }))
   expect(post).not.toHaveBeenCalledWith(
     '/api/user/42/tokens/7/key',

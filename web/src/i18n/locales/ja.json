@@ -3739,6 +3739,7 @@
     "Invalid status code rules": "ステータスコードのルールが無効です",
     "Invalid status code rules: {{tokens}}": "無効なステータスコードルール：{{tokens}}",
     "Invalid subscription ID": "無効なサブスクリプション ID です",
+    "Invalid token ID": "トークン ID が無効です",
     "Invalid top-up amount": "チャージ数量が無効です",
     "Invalid top-up quota": "無効なチャージクォータです",
     "Invalid Uptime Kuma group settings format: {{error}}": "Uptime Kuma グループ設定の形式が正しくありません：{{error}}",

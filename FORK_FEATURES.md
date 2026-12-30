@@ -75,6 +75,7 @@
 59. [隐藏公开状态接口](#59-隐藏公开状态接口)
 60. [请求 ID 响应头的名字](#60-请求-id-响应头的名字)
 61. [两套页面布局：经典与牛皮](#61-两套页面布局经典与牛皮)
+62. [按令牌 ID 查看日志](#62-按令牌-id-查看日志)
 
 ---
 
@@ -137,6 +138,7 @@
 | 59 | 隐藏公开状态接口 | 与本文档同一提交 | 关闭，与原来相同 | 选项 `interface.status_api_hidden` | 系统设置 →「站点与品牌」→「界面」；直接访问 `GET /api/status` 时返回 404，返回内容不带版本号和启动时间；`GET /api/status/update_source` 多返回这两项 |
 | 60 | 请求 ID 响应头的名字 | 与本文档同一提交 | 不设置即保持 `X-Oneapi-Request-Id` | 选项 `RequestIdHeader` | 系统设置 →「站点与品牌」→「API 报错」；所有响应里带请求 ID 的响应头换成设置的名字，上游的同名响应头不再转给客户 |
 | 61 | 两套页面布局：经典与牛皮 | 与本文档同一提交 | **牛皮布局**（与上游的排布不同） | 选项 `interface.page_layout` | 系统设置 →「站点与品牌」→「界面」→「页面布局」，对全站生效；`/api/status` 新增 `page_layout`；控制台外壳、模型广场、排行榜和所有普通用户页面 |
+| 62 | 按令牌 ID 查看日志 | 与本文档同一提交 | 始终生效；不填令牌 ID 即不过滤 | 无（用已有的 `logs.token_id`） | API 密钥页的 ID 列和行菜单「查看日志」；使用日志列表、统计与导出接口的 `token_id` 参数，日志页「令牌 ID」筛选框与日志详情；实时 RPM / TPM 的统计键 |
 
 所有功能均**默认保持上游行为**：开关默认关闭、数值默认 0、JSON 默认为空，因此把 fork 部署到现有环境不会改变任何既有请求的处理结果（第 12 节"新建默认禁用"是唯一的例外，它只影响新建和复制操作；第 17 节实时统计默认开启，但只计数，不改变请求的处理结果；它改变了使用日志页 RPM / TPM 的口径，见该节"兼容性"；第 22 节品牌主题层对默认预设直接生效，但只改变前端外观，不改变任何功能、接口与数据；第 61 节的页面布局默认是牛皮布局，要用原来的排布需选「经典布局」）。
 
@@ -839,8 +841,8 @@ SQLite（glebarez/sqlite，GORM）通过模型测试验证，含二次 AutoMigra
 - 10 秒一个桶，读取时取结束时间早于"当前时间减 4 秒"的最近 6 个桶，正好一分钟；数字比当前时刻晚 4 到 14 秒，但不会读到写了一半的桶。
 - 键名 `rpmstat:<kind>[:<owner>]:<bucket>`（`bucket` = unix 秒 / 10）：
   - 分发次数：`ch`（字段渠道 ID）、`u`（用户 ID）、`cu:<channelId>`（用户 ID）、`uc:<userId>`（渠道 ID）。
-  - 结算统计，字段为"指标 \x1f 值"，指标为 `req` / `in` / `cr` / `cw` / `out`：汇总层 `s:all`、`s:ch`、`s:u`、`s:m`（模型）、`s:g`（分组）、`s:t`（令牌名）、`s:cu:<channelId>`；明细层 `s:d:<userId>`，值为"令牌名 \x1f 模型 \x1f 渠道 \x1f 分组"；`s:users` 记录用户 ID → 用户名，供用户名筛选使用，不查用户表。
-- 使用日志页的读取（`LogRate`）：无筛选、单一精确条件（渠道 / 用户名 / 模型 / 分组 / 令牌名）、渠道 + 用户名直接读汇总层；其余组合（含 `%` 模糊匹配）读匹配用户的明细层再过滤，普通用户查看自己的日志只读本人明细。筛选语义与原 SQL 一致：精确匹配，或最多 2 个 `%` 的模糊匹配（关键词至少 2 个字符，`_` 按字面），模糊匹配不区分大小写；不合法的模式返回与原查询相同的错误。
+  - 结算统计，字段为"指标 \x1f 值"，指标为 `req` / `in` / `cr` / `cw` / `out`：汇总层 `s:all`、`s:ch`、`s:u`、`s:m`（模型）、`s:g`（分组）、`s:t`（令牌名）、`s:ti`（令牌 ID，§62）、`s:cu:<channelId>`；明细层 `s:d:<userId>`，值为"令牌名 \x1f 模型 \x1f 渠道 \x1f 分组 \x1f 令牌 ID"；`s:users` 记录用户 ID → 用户名，供用户名筛选使用，不查用户表。
+- 使用日志页的读取（`LogRate`）：无筛选、单一精确条件（渠道 / 用户名 / 模型 / 分组 / 令牌名 / 令牌 ID）、渠道 + 用户名直接读汇总层；其余组合（含 `%` 模糊匹配）读匹配用户的明细层再过滤，普通用户查看自己的日志只读本人明细。筛选语义与原 SQL 一致：精确匹配，或最多 2 个 `%` 的模糊匹配（关键词至少 2 个字符，`_` 按字面），模糊匹配不区分大小写；不合法的模式返回与原查询相同的错误。
 - 无 Redis：桶留在进程内存直接读取，只统计本实例，返回 `source: memory`。Redis 读取失败时日志页返回 `rate_source: unavailable`，额度照常返回。
 - 开关：环境变量 `RPM_STATS_ENABLED`，默认 `true`；关闭后返回 `source: disabled`。
 - 专用 Redis：设置 `RPM_STATS_REDIS_CONN_STRING`（格式同 `REDIS_CONN_STRING`；连接池 `RPM_STATS_REDIS_POOL_SIZE`，默认 10）后，全部统计键改写到这个 Redis，主 Redis 不再承担统计的写入、内存和明细扫描；主 Redis 未开启时也能单独使用。启动时连不上只记日志并自动重连，期间统计少计、读取显示不可用，网关照常转发；连接串格式错误时退回本实例内存统计，绝不改用主 Redis。统计数据可丢，专用 Redis 不需要持久化，建议设置内存上限并使用 `allkeys-lru`。
@@ -1402,8 +1404,8 @@ token 统计的字段为 `requests`、`input`、`cache_read`、`cache_write`、`
 | `user_extend_md:<userId>` | 用户模型折扣缓存 |
 | `rpmstat:ch:<bucket>` / `rpmstat:u:<bucket>` | 实时 RPM：各渠道分发次数 / 各用户请求数，10 秒一桶，120 秒过期（§17） |
 | `rpmstat:cu:<channelId>:<bucket>` / `rpmstat:uc:<userId>:<bucket>` | 实时 RPM 明细：渠道下各用户 / 用户在各渠道 |
-| `rpmstat:s:{all,ch,u,m,g,t}:<bucket>` / `rpmstat:s:cu:<channelId>:<bucket>` | 结算请求数与四项 token 的汇总（§17） |
-| `rpmstat:s:d:<userId>:<bucket>` / `rpmstat:s:users:<bucket>` | 每用户的结算明细（令牌、模型、渠道、分组）/ 用户 ID → 用户名 |
+| `rpmstat:s:{all,ch,u,m,g,t,ti}:<bucket>` / `rpmstat:s:cu:<channelId>:<bucket>` | 结算请求数与四项 token 的汇总（§17） |
+| `rpmstat:s:d:<userId>:<bucket>` / `rpmstat:s:users:<bucket>` | 每用户的结算明细（令牌名、模型、渠道、分组、令牌 ID）/ 用户 ID → 用户名 |
 
 `rpmstat:*` 在配置了 `RPM_STATS_REDIS_CONN_STRING` 时位于专用统计 Redis，否则位于主 Redis。
 
@@ -1770,7 +1772,7 @@ token 统计的字段为 `requests`、`input`、`cache_read`、`cache_write`、`
 ### 前端
 
 - 用户管理表格的行菜单新增「管理 API 密钥」（只有 root 可见），跳转到 `/users/$userId/keys`。该路由在前端也只允许 root 进入（`beforeLoad`），服务端仍以 `RootAuth` 为准。
-- 页面直接复用 API 密钥页的全部组件，通过 `web/src/features/keys/hooks/use-api-key-owner.ts` 的归属用户上下文切换到 root 接口：标题「{用户名} 的 API 密钥」，面包屑「用户 › 用户名」；只保留「创建 API 密钥」按钮（API 地址、分组与模型属于登录用户自己）；没有多选与批量操作；行菜单去掉 CC Switch 与聊天（它们会配置 root 自己的客户端）；密钥抽屉的分组、auto 顺序、模型列表都取被管理用户的数据。
+- 页面直接复用 API 密钥页的全部组件，通过 `web/src/features/keys/hooks/use-api-key-owner.ts` 的归属用户上下文切换到 root 接口：标题「{用户名} 的 API 密钥」，面包屑「用户 › 用户名」；只保留「创建 API 密钥」按钮（API 地址、分组与模型属于登录用户自己）；没有多选与批量操作；行菜单去掉 CC Switch 与聊天（它们会配置 root 自己的客户端），「查看日志」保留（§62）；密钥抽屉的分组、auto 顺序、模型列表都取被管理用户的数据。
 - 复制 / 显示完整密钥时先弹出二次验证（「验证后查看此 API 密钥」），验证成功后带 `X-Security-Proof` 请求，取消验证则不发请求。同一页面内已查看过的密钥会缓存，不再重复验证。
 - `ApiKeysTable` 改为由页面传入 URL 状态（`search` / `navigate`），自助页与 root 页各自使用自己的路由；搜索参数 schema 抽到 `web/src/features/keys/lib/api-key-search.ts`，两个路由共用。
 
@@ -4164,3 +4166,41 @@ u("resolution") == "720p" && u("video_input") == "none" ? tier("720p", u("tokens
 - 前端：`overview-dashboard`、`model-list`、`ranking-period-toggle`、`playground-parameter-panel`、`mobile-filter`、`page-transition`、安全页、钱包（标签切换、支付跳回地址、签到关闭、没有套餐）、个人资料等测试。
 - 两套布局：`TestValidateInterfaceOption`、`TestEffectivePageLayoutFallsBackToCompact`（默认值与校验）、`page-layout`、`page-by-layout`、`sidebar-classic`、安全页 `classic-page`、`usage-logs/__tests__/page`、`setup-guide`、`rankings-hero`；钱包、个人资料、密钥、模型广场、游乐场、素材库、命令面板和日志筛选的测试分别覆盖两套。
 - 浏览器：两套布局各打开约 30 个网址，1280px 和 390px 宽都没有横向溢出和脚本报错，跳转和侧边栏高亮正确；以下是牛皮布局单独做的检查：390px 宽 17 个页面没有横向溢出；三种站点样式和深色模式看过主要页面；六种非简体语言在 390px 和 1440px 宽各扫过一遍。
+
+---
+
+## 62. 按令牌 ID 查看日志
+
+### 背景
+
+使用日志原来只能按令牌名称筛选。令牌可以重名，改名后旧日志仍记着旧名称，所以按名称查不准某一个密钥的日志。每条日志本来就存了 `token_id` 并有索引，只是页面和接口都没有用上。
+
+### 行为
+
+- **API 密钥页显示 ID**：表格在「名称」前新增「ID」列，手机卡片在名称下显示「ID 7」。root 管理其他用户密钥的页面（§26）相同。
+- **行菜单「查看日志」**：菜单第一项，是一个链接，打开使用日志页并只显示这个密钥的日志。时间范围从今天 0 点开始；密钥最后一次使用早于今天时，从最后使用那天的 0 点开始，但不超过站点允许查询的最长天数（`log_max_range_days`）；结束时间是当前时间加 1 小时，与日志页默认值一致。更早的日志需要在日志页自己改时间。
+- **日志页「令牌 ID」筛选框**：在令牌名称旁边（经典布局的「展开」、牛皮布局的「更多筛选」里），列表、用量、RPM / TPM 和导出都按它筛选，并计入已启用的筛选数。网址参数是 `tokenId`；不是正整数时，页面提示「令牌 ID 格式错误」，网址里的非法值忽略。
+- **日志详情**：新增「令牌 ID」一行，可以复制；没有令牌的日志不显示。
+- **权限不变**：普通用户的接口始终限定本人的日志，填别人的令牌 ID 查不到任何内容；管理员可以查全部。
+
+### 接口
+
+`GET /api/log/`、`/api/log/self`、两个 `stat` 接口和日志导出接口新增 `token_id`：留空即不过滤；不是正整数时返回「Invalid token ID」。可以与其他筛选组合。
+
+### 实现
+
+- 后端：`controller/log.go` 的 `parseLogTokenFilter`；`model.LogFilter.TokenID`；`model.SumUsedQuota` 增加 `tokenID` 参数，SQL 是 `token_id = ?`。
+- 实时统计（§17）：新增汇总键 `s:ti`，明细值末尾增加令牌 ID，`service.LogRateFilter.TokenID`。
+- 前端：`features/keys/lib/key-logs.ts`（链接的时间范围）、`api-keys-columns.tsx`、`api-keys-table.tsx`、`data-table-row-actions.tsx`；`features/usage-logs` 的筛选栏、参数转换与详情弹窗。7 种语言新增 1 条文案。
+
+### 兼容性
+
+- 不改表结构，以前的日志也能按令牌 ID 查到。
+- 多个实例共用统计 Redis、逐个更新时：新实例能读旧格式的明细；旧实例不认识新格式，会跳过这部分，它显示的组合筛选 RPM / TPM 和用户的渠道明细会偏少，全部更新后恢复。旧实例处理的请求没有令牌 ID，按令牌 ID 看的 RPM / TPM 也会偏少。额度、日志列表与扣费不受影响。
+
+### 测试
+
+- Go：`TestUsageLogsFilterByTokenID`（重名令牌、与模型组合、普通用户查别人的令牌、非法值）；`TestLogRateMatchesUsageLogFilters` 增加令牌 ID 组合（内存与 Redis）；旧格式明细的解析。
+- 数据库（Docker）：全部 `TestUsageLogs*` 在 SQLite、MySQL 5.7.44 与 8.0.46、PostgreSQL 9.6.24 与 16.15 上通过（`TEST_LOG_FILTER_DIALECT`）。ClickHouse 日志库没有实测。
+- 前端：密钥列表与 root 管理页（两套布局的 ID 列、「查看日志」的链接与时间范围）、日志筛选栏、参数转换、日志详情。
+- 本地网关加浏览器：5 个密钥（其中 3 个重名）的列表、用量、RPM / TPM 与导出都只含所选密钥；两套布局和手机宽度下，从「查看日志」进入后只显示该密钥的日志；10 天前用过的密钥从那天开始查。
