@@ -25,6 +25,7 @@ tiktoken_cache
 .cache
 .plans
 .claude
+/.codex/
 .cursor
 
 electron/node_modules
