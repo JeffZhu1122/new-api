@@ -76,13 +76,16 @@ func TestNormalizeResponsesWSMaxOutputTokens(t *testing.T) {
 func TestSelectResponsesWSChannelHonorsPinsAndFilters(t *testing.T) {
 	require.NoError(t, i18n.Init())
 	database := setupRelayChannelDB(t)
-	enabled := &model.Channel{Name: "enabled", Key: "sk-test", Status: common.ChannelStatusEnabled, Type: constant.ChannelTypeOpenAI}
+	enabled := &model.Channel{Name: "enabled", Key: "sk-test", Status: common.ChannelStatusEnabled, Type: constant.ChannelTypeOpenAI, Group: "default", Models: "gpt-5.1"}
 	enabled.SetSetting(dto.ChannelSettings{ResponsesWebSocketEnabled: true})
 	wsDisabled := &model.Channel{Name: "ws-disabled", Key: "sk-test", Status: common.ChannelStatusEnabled, Type: constant.ChannelTypeOpenAI}
 	disabled := &model.Channel{Name: "disabled", Key: "sk-test", Status: common.ChannelStatusManuallyDisabled, Type: constant.ChannelTypeOpenAI}
 	filtered := &model.Channel{Name: "filtered", Key: "sk-test", Status: common.ChannelStatusEnabled, Type: constant.ChannelTypeAdvancedCustom}
-	for _, channel := range []*model.Channel{enabled, disabled, filtered, wsDisabled} {
+	otherGroup := &model.Channel{Name: "other-group", Key: "sk-test", Status: common.ChannelStatusEnabled, Type: constant.ChannelTypeOpenAI, Group: "vip", Models: "gpt-5.1"}
+	otherGroup.SetSetting(dto.ChannelSettings{ResponsesWebSocketEnabled: true})
+	for _, channel := range []*model.Channel{enabled, disabled, filtered, wsDisabled, otherGroup} {
 		require.NoError(t, database.Create(channel).Error)
+		require.NoError(t, channel.AddAbilities(database))
 	}
 	for _, tc := range []struct {
 		name      string
@@ -94,6 +97,7 @@ func TestSelectResponsesWSChannelHonorsPinsAndFilters(t *testing.T) {
 		{name: "pin cannot bypass websocket switch", channelID: wsDisabled.Id, status: http.StatusBadRequest},
 		{name: "pin cannot bypass path filter", channelID: filtered.Id, status: http.StatusBadRequest},
 		{name: "missing pin rejects", channelID: 99999, status: http.StatusBadRequest},
+		{name: "pin cannot bypass the token group", channelID: otherGroup.Id, status: http.StatusServiceUnavailable},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			c, _ := gin.CreateTestContext(httptest.NewRecorder())
@@ -171,10 +175,11 @@ func TestSelectResponsesWSChannelAcceptsNativeResponsesChannelTypes(t *testing.T
 		{name: "anthropic", channelType: constant.ChannelTypeAnthropic, rejectedBy: appdto.FilterResponsesWebSocket},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			channel := &model.Channel{Name: tc.name, Key: "sk-test", Status: common.ChannelStatusEnabled, Type: tc.channelType}
+			channel := &model.Channel{Name: tc.name, Key: "sk-test", Status: common.ChannelStatusEnabled, Type: tc.channelType, Group: "default", Models: "ws-model"}
 			channel.SetSetting(dto.ChannelSettings{ResponsesWebSocketEnabled: true})
 			channel.SetOtherSettings(dto.ChannelOtherSettings{AdvancedCustom: tc.advanced})
 			require.NoError(t, database.Create(channel).Error)
+			require.NoError(t, channel.AddAbilities(database))
 			c, _ := gin.CreateTestContext(httptest.NewRecorder())
 			c.Request = httptest.NewRequest(http.MethodGet, "/v1/responses", nil)
 			constraints := service.GetChannelConstraints(c)
@@ -260,12 +265,14 @@ func TestResponsesWSAzureDialUsesAzureResponsesURLAndAPIKey(t *testing.T) {
 func TestRestoreConnectionContextRejectsChangedAdvancedCustomRoute(t *testing.T) {
 	database := setupRelayChannelDB(t)
 	baseURL := "http://upstream.example"
-	channel := &model.Channel{Name: "advanced", Key: "sk-test", Status: common.ChannelStatusEnabled, Type: constant.ChannelTypeAdvancedCustom, BaseURL: &baseURL}
+	channel := &model.Channel{Name: "advanced", Key: "sk-test", Status: common.ChannelStatusEnabled, Type: constant.ChannelTypeAdvancedCustom, BaseURL: &baseURL, Group: "default", Models: "ws-model"}
 	channel.SetSetting(dto.ChannelSettings{ResponsesWebSocketEnabled: true})
 	channel.SetOtherSettings(dto.ChannelOtherSettings{AdvancedCustom: &dto.AdvancedCustomConfig{Routes: []dto.AdvancedCustomRoute{{IncomingPath: "/v1/responses", UpstreamPath: "/v1/responses"}}}})
 	require.NoError(t, database.Create(channel).Error)
+	require.NoError(t, channel.AddAbilities(database))
 	c, _ := gin.CreateTestContext(httptest.NewRecorder())
 	c.Request = httptest.NewRequest(http.MethodGet, "/v1/responses", nil)
+	common.SetContextKey(c, constant.ContextKeyUsingGroup, "default")
 	service.GetChannelConstraints(c).AddPin(appdto.ChannelPin{ChannelId: channel.Id, Source: appdto.PinSourceToken, Rank: appdto.PinRankToken, RetryMode: appdto.PinRetrySingleAttempt})
 	route, ok := channel.GetOtherSettings().AdvancedCustom.MatchPathForModel("/v1/responses", "ws-model")
 	require.True(t, ok)
@@ -858,9 +865,10 @@ func TestRestoreConnectionContextRejectsMediaOnLockedChannel(t *testing.T) {
 	require.NoError(t, i18n.Init())
 	database := setupRelayChannelDB(t)
 	require.NoError(t, database.AutoMigrate(&model.ChannelExtend{}))
-	channel := &model.Channel{Name: "websocket", Key: "sk-test", Status: common.ChannelStatusEnabled, Type: constant.ChannelTypeCodex}
+	channel := &model.Channel{Name: "websocket", Key: "sk-test", Status: common.ChannelStatusEnabled, Type: constant.ChannelTypeCodex, Group: "default", Models: "ws-model"}
 	channel.SetSetting(dto.ChannelSettings{ResponsesWebSocketEnabled: true})
 	require.NoError(t, database.Create(channel).Error)
+	require.NoError(t, channel.AddAbilities(database))
 	require.NoError(t, model.UpsertChannelExtend(database, channel.Id, dto.ChannelExtendSettings{RejectImageInput: true, LogMediaInput: true}))
 	logs := captureMediaLog(t)
 	session := &responsesWSSession{lockedChannelID: channel.Id, lockedModel: "ws-model", lockedKey: "sk-test",
@@ -868,6 +876,7 @@ func TestRestoreConnectionContextRejectsMediaOnLockedChannel(t *testing.T) {
 	turn := func(body string) *types.NewAPIError {
 		c, _ := gin.CreateTestContext(httptest.NewRecorder())
 		c.Request = httptest.NewRequest(http.MethodPost, "/v1/responses", strings.NewReader(body))
+		common.SetContextKey(c, constant.ContextKeyUsingGroup, "default")
 		service.GetChannelConstraints(c).AddPin(appdto.ChannelPin{ChannelId: channel.Id, Source: appdto.PinSourceToken, Rank: appdto.PinRankToken, RetryMode: appdto.PinRetrySingleAttempt})
 		return session.restoreConnectionContext(c, "ws-model")
 	}
@@ -882,7 +891,7 @@ func TestRestoreConnectionContextRejectsMediaOnLockedChannel(t *testing.T) {
 	assert.Contains(t, logs.String(), fmt.Sprintf("locked channel %d rejects the request's media: media=image", channel.Id))
 	logs.Reset()
 	assert.Nil(t, turn(`{"model":"ws-model","input":[{"role":"user","content":[{"type":"input_video","video_url":"https://example.com/a.mp4"}]}]}`))
-	assert.Contains(t, logs.String(), fmt.Sprintf("request with media input: media=video user_id=0 token_id=0 group= model=ws-model channel_id=%d", channel.Id))
+	assert.Contains(t, logs.String(), fmt.Sprintf("request with media input: media=video user_id=0 token_id=0 group=default model=ws-model channel_id=%d", channel.Id))
 	logs.Reset()
 	assert.Nil(t, turn(`{"model":"ws-model","input":"hi again"}`))
 	assert.NotContains(t, logs.String(), "media input")
@@ -896,9 +905,10 @@ func TestRestoreConnectionContextEndsConnectionOutsideSchedule(t *testing.T) {
 	require.NoError(t, i18n.Init())
 	database := setupRelayChannelDB(t)
 	require.NoError(t, database.AutoMigrate(&model.ChannelExtend{}))
-	channel := &model.Channel{Name: "websocket", Key: "sk-test", Status: common.ChannelStatusEnabled, Type: constant.ChannelTypeCodex}
+	channel := &model.Channel{Name: "websocket", Key: "sk-test", Status: common.ChannelStatusEnabled, Type: constant.ChannelTypeCodex, Group: "default", Models: "ws-model"}
 	channel.SetSetting(dto.ChannelSettings{ResponsesWebSocketEnabled: true})
 	require.NoError(t, database.Create(channel).Error)
+	require.NoError(t, channel.AddAbilities(database))
 	logs := captureMediaLog(t)
 	session := &responsesWSSession{lockedChannelID: channel.Id, lockedModel: "ws-model", lockedKey: "sk-test",
 		lockedContext: map[constant.ContextKey]any{constant.ContextKeyChannelBaseUrl: channel.GetBaseURL(), constant.ContextKeyChannelHeaderOverride: channel.GetHeaderOverride()}}
@@ -911,6 +921,7 @@ func TestRestoreConnectionContextEndsConnectionOutsideSchedule(t *testing.T) {
 	turn := func() *types.NewAPIError {
 		c, _ := gin.CreateTestContext(httptest.NewRecorder())
 		c.Request = httptest.NewRequest(http.MethodPost, "/v1/responses", strings.NewReader(`{"model":"ws-model","input":"hi"}`))
+		common.SetContextKey(c, constant.ContextKeyUsingGroup, "default")
 		service.GetChannelConstraints(c).AddPin(appdto.ChannelPin{ChannelId: channel.Id, Source: appdto.PinSourceToken, Rank: appdto.PinRankToken, RetryMode: appdto.PinRetrySingleAttempt})
 		return session.restoreConnectionContext(c, "ws-model")
 	}
@@ -924,4 +935,38 @@ func TestRestoreConnectionContextEndsConnectionOutsideSchedule(t *testing.T) {
 	assert.Equal(t, http.StatusForbidden, apiErr.StatusCode)
 	assert.NotContains(t, strings.ToLower(apiErr.Error()), "schedule")
 	assert.Contains(t, logs.String(), fmt.Sprintf("locked channel %d is outside its availability schedule; closing the connection", channel.Id))
+}
+
+// A connection to a pinned channel keeps following the key's groups: once none
+// of them offers the model there, the next turn ends it. A key with several
+// groups is billed by the group the connection started with.
+func TestRestoreConnectionContextKeepsTheTokenGroupOnPinnedChannel(t *testing.T) {
+	require.NoError(t, i18n.Init())
+	database := setupRelayChannelDB(t)
+	channel := &model.Channel{Name: "websocket", Key: "sk-test", Status: common.ChannelStatusEnabled, Type: constant.ChannelTypeCodex, Group: "vip", Models: "ws-model"}
+	channel.SetSetting(dto.ChannelSettings{ResponsesWebSocketEnabled: true})
+	require.NoError(t, database.Create(channel).Error)
+	require.NoError(t, channel.AddAbilities(database))
+	session := &responsesWSSession{lockedChannelID: channel.Id, lockedModel: "ws-model", lockedKey: "sk-test", lockedGroup: "vip",
+		lockedContext: map[constant.ContextKey]any{constant.ContextKeyChannelBaseUrl: channel.GetBaseURL(), constant.ContextKeyChannelHeaderOverride: channel.GetHeaderOverride()}}
+	turn := func(group string, autoGroups ...string) (*gin.Context, *types.NewAPIError) {
+		c, _ := gin.CreateTestContext(httptest.NewRecorder())
+		c.Request = httptest.NewRequest(http.MethodPost, "/v1/responses", strings.NewReader(`{"model":"ws-model","input":"hi"}`))
+		common.SetContextKey(c, constant.ContextKeyUserGroup, "default")
+		common.SetContextKey(c, constant.ContextKeyUsingGroup, group)
+		common.SetContextKey(c, constant.ContextKeyTokenAutoGroups, autoGroups)
+		service.GetChannelConstraints(c).AddPin(appdto.ChannelPin{ChannelId: channel.Id, Source: appdto.PinSourceToken, Rank: appdto.PinRankToken, RetryMode: appdto.PinRetrySingleAttempt})
+		return c, session.restoreConnectionContext(c, "ws-model")
+	}
+
+	_, apiErr := turn("vip")
+	assert.Nil(t, apiErr)
+	c, apiErr := turn("auto", "default", "vip")
+	assert.Nil(t, apiErr)
+	assert.Equal(t, "vip", common.GetContextKeyString(c, constant.ContextKeyAutoGroup))
+	for _, groups := range [][]string{{"default"}, {"auto", "default"}} {
+		_, apiErr = turn(groups[0], groups[1:]...)
+		require.NotNil(t, apiErr, groups)
+		assert.Equal(t, http.StatusForbidden, apiErr.StatusCode)
+	}
 }

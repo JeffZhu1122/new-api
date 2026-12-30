@@ -700,22 +700,19 @@ func (s *responsesWSSession) restoreConnectionContext(c *gin.Context, model stri
 		!reflect.DeepEqual(route.Auth, s.lockedRoute.Auth) {
 		return types.NewErrorWithStatusCode(errors.New("upstream route changed; reconnect required"), types.ErrorCodeAccessDenied, http.StatusForbidden, types.ErrOptionWithSkipRetry())
 	}
-	if pin, found, _ := service.GetChannelConstraints(c).ResolvedPin(); found {
-		if pin.ChannelId != s.lockedChannelID {
-			return types.NewErrorWithStatusCode(errors.New("channel pin changed; reconnect required"), types.ErrorCodeAccessDenied, http.StatusForbidden, types.ErrOptionWithSkipRetry())
+	if pin, found, _ := service.GetChannelConstraints(c).ResolvedPin(); found && pin.ChannelId != s.lockedChannelID {
+		return types.NewErrorWithStatusCode(errors.New("channel pin changed; reconnect required"), types.ErrorCodeAccessDenied, http.StatusForbidden, types.ErrOptionWithSkipRetry())
+	}
+	group := common.GetContextKeyString(c, appconstant.ContextKeyUsingGroup)
+	if group == "auto" {
+		if !slices.Contains(service.GetRequestAutoGroups(c, common.GetContextKeyString(c, appconstant.ContextKeyUserGroup)), s.lockedGroup) {
+			return types.NewErrorWithStatusCode(errors.New("the connection group is no longer allowed"), types.ErrorCodeAccessDenied, http.StatusForbidden, types.ErrOptionWithSkipRetry())
 		}
-	} else {
-		group := common.GetContextKeyString(c, appconstant.ContextKeyUsingGroup)
-		if group == "auto" {
-			if !slices.Contains(service.GetRequestAutoGroups(c, common.GetContextKeyString(c, appconstant.ContextKeyUserGroup)), s.lockedGroup) {
-				return types.NewErrorWithStatusCode(errors.New("the connection group is no longer allowed"), types.ErrorCodeAccessDenied, http.StatusForbidden, types.ErrOptionWithSkipRetry())
-			}
-			group = s.lockedGroup
-			common.SetContextKey(c, appconstant.ContextKeyAutoGroup, group)
-		}
-		if !appmodel.IsChannelEnabledForGroupModel(group, model, s.lockedChannelID) {
-			return types.NewErrorWithStatusCode(errors.New("the connection channel is no longer allowed for this group and model"), types.ErrorCodeAccessDenied, http.StatusForbidden, types.ErrOptionWithSkipRetry())
-		}
+		group = s.lockedGroup
+		common.SetContextKey(c, appconstant.ContextKeyAutoGroup, group)
+	}
+	if !appmodel.IsChannelEnabledForGroupModel(group, model, s.lockedChannelID) {
+		return types.NewErrorWithStatusCode(errors.New("the connection channel is no longer allowed for this group and model"), types.ErrorCodeAccessDenied, http.StatusForbidden, types.ErrOptionWithSkipRetry())
 	}
 	for key, value := range s.lockedContext {
 		c.Set(string(key), value)
@@ -1082,9 +1079,7 @@ func buildResponsesWSErrorPayload(eventID, streamID string, apiErr *types.NewAPI
 }
 
 // checkResponsesWSModelAccess applies the token model limit with the same name
-// matching as the HTTP distributor. Unlike HTTP, it also runs for requests
-// pinned to a channel: the check is stricter there on purpose, because a
-// persistent connection keeps serving the model after the pin was resolved.
+// matching as the HTTP distributor, also to requests pinned to a channel.
 func checkResponsesWSModelAccess(c *gin.Context, modelName string) *types.NewAPIError {
 	if !common.GetContextKeyBool(c, appconstant.ContextKeyTokenModelLimitEnabled) {
 		return nil

@@ -2,13 +2,17 @@ package service
 
 import (
 	"fmt"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
+	"github.com/QuantumNous/new-api/dto"
+	"github.com/QuantumNous/new-api/i18n"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/relaykit/types"
 	"github.com/QuantumNous/new-api/setting"
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
 	"github.com/gin-gonic/gin"
@@ -126,4 +130,75 @@ func TestCacheGetRandomSatisfiedChannelUsesTokenAutoGroupsWhenGlobalAutoIsEmpty(
 	assert.Equal(t, 2102, second.Id)
 	assert.Equal(t, "default", selectedGroup)
 	assert.Equal(t, "default", common.GetContextKeyString(ctx, constant.ContextKeyAutoGroup))
+}
+
+// A pin names the channel, not a way around the key's groups: the request may
+// use the channel only through a group that offers the model there. Reading a
+// task that already exists consumes no model and always reaches its channel.
+func TestSelectChannelForRequestPinnedChannelNeedsTheTokenGroup(t *testing.T) {
+	require.NoError(t, i18n.Init())
+	const modelName = "pinned-group-model"
+	for _, memoryCache := range []bool{true, false} {
+		t.Run(fmt.Sprintf("memory cache=%t", memoryCache), func(t *testing.T) {
+			db := setupChannelSelectAutoGroupsTest(t)
+			common.MemoryCacheEnabled = memoryCache
+			createChannelSelectAutoGroupsChannel(t, db, 2901, "default", modelName)
+			createChannelSelectAutoGroupsChannel(t, db, 2902, "vip", modelName)
+			model.InitChannelCache()
+
+			for _, pin := range []dto.ChannelPin{
+				{Source: dto.PinSourceToken, Rank: dto.PinRankToken, RetryMode: dto.PinRetrySingleAttempt},
+				{Source: dto.PinSourceOriginTask, Rank: dto.PinRankOriginTask, RetryMode: dto.PinRetrySameChannel},
+			} {
+				for _, tc := range []struct {
+					name, group, model string
+					autoGroups         []string
+					channelID          int
+					existingTask       bool
+					wantGroup          string
+				}{
+					{name: "own group", group: "default", model: modelName, channelID: 2901, wantGroup: "default"},
+					{name: "other group", group: "default", model: modelName, channelID: 2902},
+					{name: "model the channel does not offer", group: "default", model: "another-model", channelID: 2901},
+					{name: "later group of the key", group: "auto", autoGroups: []string{"default", "vip"}, model: modelName, channelID: 2902, wantGroup: "vip"},
+					{name: "no group of the key", group: "auto", autoGroups: []string{"default"}, model: modelName, channelID: 2902},
+					{name: "existing task", group: "default", channelID: 2902, existingTask: true},
+				} {
+					t.Run(fmt.Sprintf("%s/%s", pin.Source, tc.name), func(t *testing.T) {
+						ctx, _ := gin.CreateTestContext(httptest.NewRecorder())
+						ctx.Request = httptest.NewRequest(http.MethodPost, "/v1/chat/completions", nil)
+						common.SetContextKey(ctx, constant.ContextKeyUserGroup, "default")
+						common.SetContextKey(ctx, constant.ContextKeyUsingGroup, tc.group)
+						if tc.autoGroups != nil {
+							common.SetContextKey(ctx, constant.ContextKeyTokenAutoGroups, tc.autoGroups)
+						}
+						pin.ChannelId = tc.channelID
+						GetChannelConstraints(ctx).AddPin(pin)
+						channel, group, selectErr := SelectChannelForRequest(ctx, tc.model, &RetryParam{
+							Ctx: ctx, TokenGroup: tc.group, ModelName: tc.model, ExistingTask: tc.existingTask,
+						})
+						if tc.wantGroup == "" && !tc.existingTask {
+							assert.Nil(t, channel)
+							require.NotNil(t, selectErr)
+							// The same answer as an unpinned request without a channel.
+							assert.Equal(t, http.StatusServiceUnavailable, selectErr.StatusCode)
+							assert.Equal(t, types.ErrorCodeModelNotFound, selectErr.Code)
+							assert.Equal(t, i18n.MsgDistributorNoAvailableChannel, selectErr.MessageID)
+							return
+						}
+						require.Nil(t, selectErr)
+						require.NotNil(t, channel)
+						assert.Equal(t, tc.channelID, channel.Id)
+						assert.Equal(t, tc.wantGroup, group)
+						// Billing takes the ratio of the group the channel was reached through.
+						autoGroup, set := common.GetContextKey(ctx, constant.ContextKeyAutoGroup)
+						assert.Equal(t, tc.group == "auto", set)
+						if set {
+							assert.Equal(t, tc.wantGroup, autoGroup)
+						}
+					})
+				}
+			}
+		})
+	}
 }

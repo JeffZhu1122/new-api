@@ -13,10 +13,12 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
+	appdto "github.com/QuantumNous/new-api/dto"
 	"github.com/QuantumNous/new-api/i18n"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/pkg/jsplugin"
 	"github.com/QuantumNous/new-api/relaykit/dto"
+	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting"
 	"github.com/QuantumNous/new-api/setting/model_setting"
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
@@ -455,6 +457,79 @@ func TestDistributeModelAvailability(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// Naming a channel, or continuing an own task on its channel, keeps the key's
+// model limit and group; polling a task stays possible on its channel.
+func TestDistributePinnedRequestKeepsTheTokenLimits(t *testing.T) {
+	require.NoError(t, i18n.Init())
+	db := setupChannelRoutingTestDB(t, "sqlite")
+	common.MemoryCacheEnabled = false
+	for _, channel := range []*model.Channel{
+		{Id: 1, Group: "default", Models: "allowed,forbidden"},
+		{Id: 2, Group: "vip", Models: "allowed,vip-only"},
+	} {
+		channel.Type = constant.ChannelTypeOpenAI
+		channel.Key = "routing-test"
+		channel.Status = common.ChannelStatusEnabled
+		require.NoError(t, db.Create(channel).Error)
+		require.NoError(t, channel.AddAbilities(db))
+	}
+	require.NoError(t, db.Create(&model.Task{TaskID: "task-vip", UserId: 7, ChannelId: 2, Properties: model.Properties{OriginModelName: "vip-only"}}).Error)
+	limit := map[string]bool{"allowed": true, "vip-only": true}
+	for _, pin := range []appdto.ChannelPin{
+		{Source: appdto.PinSourceToken, Rank: appdto.PinRankToken, RetryMode: appdto.PinRetrySingleAttempt},
+		{Source: appdto.PinSourceOriginTask, Rank: appdto.PinRankOriginTask, RetryMode: appdto.PinRetrySameChannel},
+	} {
+		for _, tc := range []struct {
+			name, method, path, model string
+			channelID, status         int
+			limit                     map[string]bool
+		}{
+			{name: "allowed model", model: "allowed", channelID: 1, limit: limit, status: http.StatusNoContent},
+			{name: "model outside the limit", model: "forbidden", channelID: 1, limit: limit, status: http.StatusForbidden},
+			{name: "empty limit", model: "allowed", channelID: 1, limit: map[string]bool{}, status: http.StatusForbidden},
+			{name: "no limit", model: "forbidden", channelID: 1, status: http.StatusNoContent},
+			{name: "channel of another group", model: "allowed", channelID: 2, status: http.StatusServiceUnavailable},
+			{name: "no model", channelID: 1, status: http.StatusBadRequest},
+			{name: "polling a task", method: http.MethodGet, path: "/v1/videos/task-vip", channelID: 2, limit: limit, status: http.StatusNoContent},
+			{name: "polling without a limit", method: http.MethodGet, path: "/v1/videos/task-vip", channelID: 2, status: http.StatusNoContent},
+		} {
+			t.Run(fmt.Sprintf("%s/%s", pin.Source, tc.name), func(t *testing.T) {
+				method := common.GetStringIfEmpty(tc.method, http.MethodPost)
+				route, body := "/v1/chat/completions", fmt.Sprintf(`{"model":%q}`, tc.model)
+				if tc.path != "" {
+					route, body = "/v1/videos/:task_id", ""
+				}
+				selected := 0
+				router := gin.New()
+				router.Handle(method, route, func(c *gin.Context) {
+					c.Set("id", 7)
+					common.SetContextKey(c, constant.ContextKeyUsingGroup, "default")
+					common.SetContextKey(c, constant.ContextKeyUserGroup, "default")
+					if tc.limit != nil {
+						common.SetContextKey(c, constant.ContextKeyTokenModelLimitEnabled, true)
+						common.SetContextKey(c, constant.ContextKeyTokenModelLimit, tc.limit)
+					}
+					pin.ChannelId = tc.channelID
+					service.GetChannelConstraints(c).AddPin(pin)
+				}, Distribute(), func(c *gin.Context) {
+					selected = common.GetContextKeyInt(c, constant.ContextKeyChannelId)
+					c.Status(http.StatusNoContent)
+				})
+				req := httptest.NewRequest(method, common.GetStringIfEmpty(tc.path, route), strings.NewReader(body))
+				req.Header.Set("Content-Type", "application/json")
+				w := httptest.NewRecorder()
+				router.ServeHTTP(w, req)
+				require.Equal(t, tc.status, w.Code, w.Body.String())
+				if tc.status == http.StatusNoContent {
+					assert.Equal(t, tc.channelID, selected)
+				} else {
+					assert.Zero(t, selected)
+				}
+			})
+		}
 	}
 }
 

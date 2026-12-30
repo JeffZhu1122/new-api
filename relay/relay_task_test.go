@@ -42,9 +42,10 @@ func setupRelayChannelDB(t *testing.T) *gorm.DB {
 	sqlDB, err := database.DB()
 	require.NoError(t, err)
 	sqlDB.SetMaxOpenConns(1)
-	require.NoError(t, database.AutoMigrate(&model.Channel{}))
+	require.NoError(t, database.AutoMigrate(&model.Channel{}, &model.Ability{}))
 	model.DB = database
 	common.SetMainDatabaseType(common.DatabaseTypeSQLite)
+	model.InitCommonColumnNames()
 	common.MemoryCacheEnabled = false
 	t.Cleanup(func() {
 		model.DB = previousDB
@@ -179,6 +180,56 @@ func TestApplyChannelPinPreservesOriginTasksAndRetryMode(t *testing.T) {
 			assert.Equal(t, "text_to_video", info.OriginTasks[0].Action)
 			assert.Equal(t, string(model.TaskStatusSuccess), info.OriginTasks[0].Status)
 			assert.Equal(t, []byte(originTask.Data), info.OriginTasks[0].Data)
+		})
+	}
+}
+
+// A remix runs on the channel of the original task, so the key needs a group
+// that offers the model there, as for any other new submission.
+func TestResolveOriginTaskKeepsTheTokenGroup(t *testing.T) {
+	require.NoError(t, i18n.Init())
+	database := setupRelayChannelDB(t)
+	require.NoError(t, database.AutoMigrate(&model.Task{}, &model.UserExtend{}))
+	previousRedis := common.RedisEnabled
+	common.RedisEnabled = false
+	t.Cleanup(func() { common.RedisEnabled = previousRedis })
+	channel := &model.Channel{Name: "vip-video", Key: "sk-test", Status: common.ChannelStatusEnabled, Type: constant.ChannelTypeSora, Group: "vip", Models: "sora-2"}
+	require.NoError(t, database.Create(channel).Error)
+	require.NoError(t, channel.AddAbilities(database))
+	require.NoError(t, database.Create(&model.Task{TaskID: "task-vip", UserId: 7, ChannelId: channel.Id, Properties: model.Properties{OriginModelName: "sora-2"}}).Error)
+
+	for _, tc := range []struct {
+		name, group string
+		autoGroups  []string
+		allowed     bool
+	}{
+		{name: "group of the channel", group: "vip", allowed: true},
+		{name: "one of the key's groups", group: "auto", autoGroups: []string{"default", "vip"}, allowed: true},
+		{name: "other group", group: "default"},
+		{name: "none of the key's groups", group: "auto", autoGroups: []string{"default"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c, _ := gin.CreateTestContext(httptest.NewRecorder())
+			c.Request = httptest.NewRequest(http.MethodPost, "/v1/videos/task-vip/remix", nil)
+			c.Params = gin.Params{{Key: "video_id", Value: "task-vip"}}
+			common.SetContextKey(c, constant.ContextKeyUserGroup, "default")
+			common.SetContextKey(c, constant.ContextKeyUsingGroup, tc.group)
+			if tc.autoGroups != nil {
+				common.SetContextKey(c, constant.ContextKeyTokenAutoGroups, tc.autoGroups)
+			}
+			info := &relaycommon.RelayInfo{UserId: 7, UsingGroup: tc.group, TaskRelayInfo: &relaycommon.TaskRelayInfo{}, ChannelMeta: &relaycommon.ChannelMeta{}}
+			taskErr := ResolveOriginTask(c, info)
+			if !tc.allowed {
+				require.NotNil(t, taskErr)
+				assert.Equal(t, http.StatusServiceUnavailable, taskErr.StatusCode)
+				assert.Equal(t, string(kittypes.ErrorCodeModelNotFound), taskErr.Code)
+				assert.Nil(t, info.LockedChannel)
+				return
+			}
+			require.Nil(t, taskErr)
+			assert.Equal(t, "sora-2", info.OriginModelName)
+			helper.HandleGroupRatio(c, info)
+			assert.Equal(t, "vip", info.UsingGroup, "billing uses the group the channel was reached through")
 		})
 	}
 }

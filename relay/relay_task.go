@@ -26,6 +26,7 @@ import (
 	relayconstant "github.com/QuantumNous/new-api/relay/constant"
 	"github.com/QuantumNous/new-api/relay/helper"
 	"github.com/QuantumNous/new-api/relay/requestplugin"
+	kittypes "github.com/QuantumNous/new-api/relaykit/types"
 	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting/billing_setting"
 	"github.com/QuantumNous/new-api/types"
@@ -153,6 +154,16 @@ func ResolveOriginTask(c *gin.Context, info *relaycommon.RelayInfo) *dto.TaskErr
 	}
 	if ch.Status != common.ChannelStatusEnabled {
 		return service.TaskErrorWrapperLocal(errors.New("the channel of the origin task is disabled"), "task_channel_disable", http.StatusBadRequest)
+	}
+	// 沿用原任务的渠道不等于绕过分组：令牌的分组必须能在该渠道使用该模型，计费按命中的分组
+	group := service.ChannelGroupForRequest(c, info.UsingGroup, info.OriginModelName, ch.Id)
+	if group == "" {
+		logger.LogWarn(c, common.LogText("origin task channel %d does not offer the model to the request's group: group=%s model=%s", ch.Id, info.UsingGroup, info.OriginModelName))
+		message := i18n.T(c, i18n.MsgDistributorNoAvailableChannel, map[string]any{"Group": info.UsingGroup, "Model": info.OriginModelName})
+		return service.TaskErrorWrapperLocal(errors.New(message), string(kittypes.ErrorCodeModelNotFound), http.StatusServiceUnavailable)
+	}
+	if info.UsingGroup == "auto" {
+		common.SetContextKey(c, constant.ContextKeyAutoGroup, group)
 	}
 	info.LockedChannel = ch
 

@@ -57,6 +57,9 @@ type RetryParam struct {
 	resetNextTry bool
 	// ExcludeChannelIds 记录本次请求中已失败的渠道，重试选择时排除（nil 表示未启用避开失败渠道）
 	ExcludeChannelIds map[int]bool
+	// ExistingTask marks a request that only reads a task submitted earlier. It
+	// consumes no model, so a pinned channel is not matched against the group.
+	ExistingTask bool
 }
 
 func (p *RetryParam) AddFailedChannel(channelId int) {
@@ -336,12 +339,29 @@ type ChannelSelectError struct {
 	NoAvailableChannel bool
 }
 
+// ChannelGroupForRequest returns the group through which the request may use the
+// model on the channel: its own group or, for auto, the first of its groups that
+// offers it. Empty means the channel is not open to this request.
+func ChannelGroupForRequest(c *gin.Context, usingGroup, modelName string, channelID int) string {
+	groups := []string{usingGroup}
+	if usingGroup == "auto" {
+		groups = GetRequestAutoGroups(c, common.GetContextKeyString(c, constant.ContextKeyUserGroup))
+	}
+	for _, group := range groups {
+		if model.IsChannelEnabledForGroupModel(group, modelName, channelID) {
+			return group
+		}
+	}
+	return ""
+}
+
 // SelectChannelForRequest resolves the channel for one attempt with the rules
 // shared by the HTTP distributor and the Responses WebSocket relay: a pinned
 // channel wins, then session affinity (first attempt only), then a random
 // eligible channel; every candidate must satisfy the request's channel
-// filters. The group the channel was chosen from is returned for auto-group
-// callers. The caller still applies SetupContextForSelectedChannel.
+// filters and offer the model to a group of the request, a pinned one too
+// unless the request only reads an existing task. The group the channel was
+// chosen from is returned for auto-group callers. The caller still applies SetupContextForSelectedChannel.
 func SelectChannelForRequest(c *gin.Context, modelName string, retry *RetryParam) (*model.Channel, string, *ChannelSelectError) {
 	constraints := GetChannelConstraints(c)
 	// 渠道可用时段：仅当有渠道配置了时段才挂过滤器；整个请求（含重试）复用
@@ -408,6 +428,18 @@ func SelectChannelForRequest(c *gin.Context, modelName string, retry *RetryParam
 				FilterKind: kind, Channel: channel,
 			}
 		}
+		// 指定渠道不等于绕过分组：令牌的分组必须能在该渠道使用该模型，
+		// 与不指定渠道时一样回 503，归因只进日志。查询已有任务不消费模型，不受此限
+		pinGroup := ""
+		if !retry.ExistingTask {
+			if pinGroup = ChannelGroupForRequest(c, retry.TokenGroup, modelName, channel.Id); pinGroup == "" {
+				logger.LogWarn(c, common.LogText("pinned channel %d does not offer the model to the request's group: source=%s group=%s model=%s", channel.Id, pin.Source, retry.TokenGroup, modelName))
+				return nil, "", &ChannelSelectError{
+					StatusCode: http.StatusServiceUnavailable, Code: types.ErrorCodeModelNotFound, MessageID: i18n.MsgDistributorNoAvailableChannel,
+					Params: map[string]any{"Group": retry.TokenGroup, "Model": modelName},
+				}
+			}
+		}
 		// 指定渠道无处转移：饱和即拒绝。限流归因只进日志，对外保持通用错误
 		if !TakeChannelRateLimit(c, channel) {
 			return nil, "", &ChannelSelectError{
@@ -415,7 +447,11 @@ func SelectChannelForRequest(c *gin.Context, modelName string, retry *RetryParam
 				Params: map[string]any{"Group": common.GetContextKeyString(c, constant.ContextKeyUsingGroup), "Model": modelName},
 			}
 		}
-		return channel, "", nil
+		// 计费按实际命中的分组
+		if pinGroup != "" && retry.TokenGroup == "auto" {
+			common.SetContextKey(c, constant.ContextKeyAutoGroup, pinGroup)
+		}
+		return channel, pinGroup, nil
 	}
 
 	usingGroup := retry.TokenGroup
@@ -431,18 +467,7 @@ func SelectChannelForRequest(c *gin.Context, modelName string, retry *RetryParam
 				affinitySatisfied, _ = model.ChannelSatisfiesFilters(preferred, modelName, constraints.Filters)
 			}
 			if affinitySatisfied {
-				affinityGroup := ""
-				if usingGroup == "auto" {
-					userGroup := common.GetContextKeyString(c, constant.ContextKeyUserGroup)
-					for _, g := range GetRequestAutoGroups(c, userGroup) {
-						if model.IsChannelEnabledForGroupModel(g, modelName, preferred.Id) {
-							affinityGroup = g
-							break
-						}
-					}
-				} else if model.IsChannelEnabledForGroupModel(usingGroup, modelName, preferred.Id) {
-					affinityGroup = usingGroup
-				}
+				affinityGroup := ChannelGroupForRequest(c, usingGroup, modelName, preferred.Id)
 				// 渠道限流最后扣减：确认本请求有资格使用该渠道后才消耗配额，
 				// 避免无资格请求空耗渠道 RPM 槽位；饱和时放弃亲和走常规选择转移
 				if affinityGroup != "" && TakeChannelRateLimit(c, preferred) {
