@@ -250,3 +250,33 @@ it.each(['compact', 'classic'] as const)(
     expect(badgeValue('RPM')).toHaveTextContent('12')
   }
 )
+
+it.each(['compact', 'classic'] as const)(
+  'hides the cached amount while a revisited range refreshes and after it fails in the %s layout',
+  async (layout) => {
+    let month: number | Promise<number> = 25_000_000
+    const { selectRange } = renderStats(
+      { rpm: 12, tpm: 1500, rate_source: 'redis' },
+      layout,
+      (url) => (url.includes('start_timestamp=1796054400') ? month : 0)
+    )
+    await screen.findByText('Usage')
+    await selectRange(december.startTime, december.endTime)
+    await screen.findByText('$50')
+    await selectRange(december.startTime + 86_400_000, december.endTime)
+    await screen.findByText('$0')
+
+    let failRefresh!: (error: Error) => void
+    month = new Promise<number>((_, reject) => {
+      failRefresh = reject
+    })
+    await selectRange(december.startTime, december.endTime)
+
+    expect.soft(badgeValue('Usage')).toHaveTextContent(/^UsageLoading\.\.\.$/)
+    await act(async () => failRefresh(new Error('timeout')))
+    await vi.waitFor(() =>
+      expect(badgeValue('Usage')).toHaveTextContent(/^Usage-$/)
+    )
+    expect(badgeValue('RPM')).toHaveTextContent('12')
+  }
+)

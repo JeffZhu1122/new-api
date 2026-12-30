@@ -113,8 +113,10 @@ export function CommonLogsStats() {
 
   let usage = '••••'
   if (sensitiveVisible) {
-    if (usageQuery.data) usage = formatLogQuota(usageQuery.data.quota || 0)
-    else usage = usageQuery.isError ? '-' : t('Loading...')
+    // A refetch keeps the cached amount even when the new query fails.
+    if (usageQuery.fetchStatus !== 'idle') usage = t('Loading...')
+    else if (usageQuery.isSuccess) usage = formatLogQuota(usageQuery.data.quota)
+    else usage = '-'
   }
   const isFirstLoad = usageQuery.isLoading && rateQuery.isLoading
   const rateNote = (
