@@ -51,8 +51,11 @@ func TestApiErrorTypeNameRenamesOnlyTheGatewayType(t *testing.T) {
 	gatewayErr := types.NewError(errors.New("insufficient quota"), types.ErrorCodeInsufficientUserQuota)
 	emptyErr := types.NewError(nil, "")
 	upstreamErr := types.WithOpenAIError(types.OpenAIError{Message: "bad", Type: "invalid_request_error", Code: "bad"}, http.StatusBadRequest)
-	// Another New API gateway as the upstream: its Messages errors have no code.
-	upstreamGatewayErr := types.WithOpenAIError(types.OpenAIError{Message: "bad", Type: "new_api_error"}, http.StatusBadRequest)
+	// Another New API gateway as the upstream; its Messages errors have no code.
+	upstreamGatewayErrs := []*types.NewAPIError{
+		types.WithOpenAIError(types.OpenAIError{Message: "bad", Type: "new_api_error"}, http.StatusBadRequest),
+		types.WithClaudeError(types.ClaudeError{Message: "bad", Type: "new_api_error"}, http.StatusBadRequest),
+	}
 
 	assert.Equal(t, "new_api_error", gatewayErr.ToOpenAIError().Type)
 
@@ -66,7 +69,10 @@ func TestApiErrorTypeNameRenamesOnlyTheGatewayType(t *testing.T) {
 	assert.Equal(t, "xxx_api_error", types.ClientErrorType(types.ErrorTypeNewAPIError))
 	assert.Equal(t, types.ErrorTypeNewAPIError, gatewayErr.GetErrorType())
 	assert.Equal(t, "invalid_request_error", upstreamErr.ToOpenAIError().Type)
-	assert.Equal(t, "xxx_api_error", upstreamGatewayErr.ToClaudeError().Type)
+	for _, err := range upstreamGatewayErrs {
+		assert.Equal(t, "xxx_api_error", err.ToOpenAIError().Type)
+		assert.Equal(t, "xxx_api_error", err.ToClaudeError().Type)
+	}
 	assert.Equal(t, "upstream_error", types.ClientErrorType(types.ErrorTypeUpstreamError))
 
 	// A value written to the database by hand that fails validation is ignored.

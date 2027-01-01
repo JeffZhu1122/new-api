@@ -19,6 +19,7 @@ import (
 	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/relaykit/types"
 	"github.com/QuantumNous/new-api/service"
+	"github.com/QuantumNous/new-api/setting/config"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
@@ -915,4 +916,42 @@ func TestStreamHelpersKeepAHeldEmptyOutputResponseUnsent(t *testing.T) {
 		received.Write(rest)
 		assert.Equal(t, "data: "+roleChunk+"\n\ndata: "+contentChunk+"\n\ndata: "+usageChunk+"\n\ndata: [DONE]\n\n", received.String())
 	})
+}
+
+// Stream chunks reach the client as the upstream wrote them, so an upstream
+// that is a New API gateway would otherwise show its error type there.
+func TestStreamEventsRenameTheUpstreamGatewayErrorType(t *testing.T) {
+	apiErrorConfig := config.GlobalConfig.Get("api_error")
+	setName := func(name string) {
+		require.NoError(t, config.UpdateConfigFromMap(apiErrorConfig, map[string]string{"type_name": name}))
+	}
+	t.Cleanup(func() { setName("") })
+
+	for _, tc := range []struct {
+		name string
+		data string
+		want string
+	}{
+		{"chat and Gemini error", `{"error":{"message":"no channel","type":"new_api_error","code":"x"}}`, `{"error":{"message":"no channel","type":"td_api_error","code":"x"}}`},
+		{"error inside a response", `{"type":"response.failed","response":{"id":"r","error":{"type":"new_api_error"}}}`, `{"type":"response.failed","response":{"id":"r","error":{"type":"td_api_error"}}}`},
+		{"error type at the top", `{"description":"no channel","type":"new_api_error","code":4}`, `{"description":"no channel","type":"td_api_error","code":4}`},
+		{"another error type", `{"error":{"message":"new_api_error","type":"invalid_request_error"}}`, `{"error":{"message":"new_api_error","type":"invalid_request_error"}}`},
+		{"generated text", `{"choices":[{"delta":{"content":"\"type\":\"new_api_error\""}}], "n":9007199254740993}`, `{"choices":[{"delta":{"content":"\"type\":\"new_api_error\""}}], "n":9007199254740993}`},
+		{"not JSON", `new_api_error`, `new_api_error`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			send := func() string {
+				recorder := httptest.NewRecorder()
+				c, _ := gin.CreateTestContext(recorder)
+				c.Request = httptest.NewRequest(http.MethodPost, "/v1/chat/completions", nil)
+				require.NoError(t, StringData(c, tc.data))
+				require.NoError(t, ResponseChunkData(c, dto.ResponsesStreamResponse{Type: "x"}, tc.data))
+				return recorder.Body.String()
+			}
+			setName("")
+			assert.Equal(t, 2, strings.Count(send(), "data: "+tc.data+"\n"), "without a configured name nothing changes")
+			setName("td_api_error")
+			assert.Equal(t, 2, strings.Count(send(), "data: "+tc.want+"\n"))
+		})
+	}
 }

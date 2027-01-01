@@ -51,6 +51,15 @@ func TestClassifyRelayOutcome(t *testing.T) {
 	assert.Equal(t, OutcomeIgnored, ClassifyRelayOutcome(context.Background(), &relaycommon.RelayInfo{PerformanceBusinessRejection: true}, nil))
 }
 
+// The configured error type name may equal a provider's type; it must not decide
+// whether an upstream gateway error is a health sample.
+func TestClassifyRelayOutcomeIgnoresTheConfiguredErrorTypeName(t *testing.T) {
+	types.SetClientErrorTypeName(func() string { return "invalid_request_error" })
+	t.Cleanup(func() { types.SetClientErrorTypeName(nil) })
+	err := types.WithOpenAIError(types.OpenAIError{Message: "no channel", Type: "new_api_error"}, 503)
+	assert.Equal(t, OutcomeFailure, ClassifyRelayOutcome(context.Background(), &relaycommon.RelayInfo{}, err))
+}
+
 func TestStreamOutcomeClassification(t *testing.T) {
 	for _, tc := range []struct {
 		name string

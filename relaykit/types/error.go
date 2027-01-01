@@ -242,6 +242,18 @@ func (e *NewAPIError) SetMessage(message string) {
 	e.Err = errors.New(message)
 }
 
+// UpstreamErrorType returns the type the upstream sent, before it is masked or
+// renamed for clients. It is empty when the error carries no upstream body.
+func (e *NewAPIError) UpstreamErrorType() string {
+	switch relayError := e.RelayError.(type) {
+	case OpenAIError:
+		return relayError.Type
+	case ClaudeError:
+		return relayError.Type
+	}
+	return ""
+}
+
 // ToOpenAIError masks the upstream addresses in the message; pass those of the
 // channel that produced the error, or none when no channel did.
 func (e *NewAPIError) ToOpenAIError(upstreamURLs ...string) OpenAIError {
@@ -279,6 +291,8 @@ func (e *NewAPIError) ToOpenAIError(upstreamURLs ...string) OpenAIError {
 	if kitutil.PublicErrorText(result.Type) != result.Type {
 		result.Type = string(ErrorTypeUpstreamError)
 	}
+	// An upstream that is itself a New API gateway sends new_api_error.
+	result.Type = ClientErrorType(ErrorType(result.Type))
 	if code := fmt.Sprint(result.Code); kitutil.PublicErrorText(code) != code || containsNetworkErrorDetail(result.Code) {
 		result.Code = ErrorCodeBadResponseStatusCode
 	}
@@ -296,9 +310,7 @@ func (e *NewAPIError) ToClaudeError(upstreamURLs ...string) ClaudeError {
 		if openAIError, ok := e.RelayError.(OpenAIError); ok {
 			result = ClaudeError{
 				Message: e.Error(),
-				// An upstream that is itself a New API gateway names its own
-				// errors new_api_error.
-				Type: ClientErrorType(ErrorType(openAIError.Type)),
+				Type:    openAIError.Type,
 			}
 			if openAIError.Code != nil {
 				if code := fmt.Sprint(openAIError.Code); code != "" {
@@ -323,6 +335,7 @@ func (e *NewAPIError) ToClaudeError(upstreamURLs ...string) ClaudeError {
 	if kitutil.PublicErrorText(result.Type) != result.Type {
 		result.Type = string(ErrorTypeUpstreamError)
 	}
+	result.Type = ClientErrorType(ErrorType(result.Type))
 	if result.Message == "" {
 		result.Message = ClientErrorType(e.errorType)
 	}

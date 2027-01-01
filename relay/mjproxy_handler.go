@@ -688,7 +688,7 @@ func RelayMidjourneySubmit(c *gin.Context, relayInfo *relaycommon.RelayInfo) *dt
 	}
 	c.Writer.WriteHeader(midjResponseWithStatus.StatusCode)
 
-	_, err = io.WriteString(c.Writer, common.PublicErrorFieldsJSON(string(responseBody)))
+	_, err = io.WriteString(c.Writer, service.RenameUpstreamErrorType(common.PublicErrorFieldsJSON(string(responseBody))))
 	if err != nil {
 		return &dto.MidjourneyResponse{
 			Code:        4,

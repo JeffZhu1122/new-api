@@ -17,11 +17,13 @@ import (
 	"github.com/QuantumNous/new-api/i18n"
 	"github.com/QuantumNous/new-api/model"
 	relaychannel "github.com/QuantumNous/new-api/relay/channel"
+	"github.com/QuantumNous/new-api/relay/channel/openai"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	relayconstant "github.com/QuantumNous/new-api/relay/constant"
 	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/relaykit/types"
 	"github.com/QuantumNous/new-api/service"
+	"github.com/QuantumNous/new-api/setting/config"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
 
 	"github.com/gin-gonic/gin"
@@ -968,5 +970,38 @@ func TestRestoreConnectionContextKeepsTheTokenGroupOnPinnedChannel(t *testing.T)
 		_, apiErr = turn(groups[0], groups[1:]...)
 		require.NotNil(t, apiErr, groups)
 		assert.Equal(t, http.StatusForbidden, apiErr.StatusCode)
+	}
+}
+
+func TestRealtimeRenamesTheUpstreamGatewayErrorType(t *testing.T) {
+	apiErrorConfig := config.GlobalConfig.Get("api_error")
+	require.NoError(t, config.UpdateConfigFromMap(apiErrorConfig, map[string]string{"type_name": "td_api_error"}))
+	t.Cleanup(func() {
+		require.NoError(t, config.UpdateConfigFromMap(apiErrorConfig, map[string]string{"type_name": ""}))
+	})
+	client, server, cleanupClient := newTestWebSocketPair(t)
+	defer cleanupClient()
+	target, upstream, cleanupTarget := newTestWebSocketPair(t)
+	defer cleanupTarget()
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	c.Request = httptest.NewRequest(http.MethodGet, "/v1/realtime", nil)
+	info := &relaycommon.RelayInfo{ClientWs: server, TargetWs: target, ChannelMeta: &relaycommon.ChannelMeta{UpstreamModelName: "gpt-realtime"}}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		_, _ = openai.OpenaiRealtimeHandler(c, info)
+	}()
+
+	require.NoError(t, upstream.WriteMessage(websocket.TextMessage, []byte(`{"type":"error","event_id":"e","error":{"type":"new_api_error","message":"no channel"}}`)))
+	require.NoError(t, client.SetReadDeadline(time.Now().Add(5*time.Second)))
+	_, message, err := client.ReadMessage()
+	require.NoError(t, err)
+	assert.Equal(t, `{"type":"error","event_id":"e","error":{"type":"td_api_error","message":"no channel"}}`, string(message))
+
+	require.NoError(t, client.Close())
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the session did not end after the client left")
 	}
 }

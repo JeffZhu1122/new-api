@@ -1444,6 +1444,37 @@ func TestResponsesWebSocketForwardsErrorForOtherResponseWithoutEndingRequest(t *
 	assert.Equal(t, "completed", stream["response_status"])
 }
 
+func TestResponsesWebSocketRenamesTheUpstreamGatewayErrorType(t *testing.T) {
+	apiErrorConfig := config.GlobalConfig.Get("api_error")
+	require.NoError(t, config.UpdateConfigFromMap(apiErrorConfig, map[string]string{"type_name": "td_api_error"}))
+	t.Cleanup(func() {
+		require.NoError(t, config.UpdateConfigFromMap(apiErrorConfig, map[string]string{"type_name": ""}))
+	})
+	fixture := newResponsesWSBillingTest(t, `tier("request", fixed(0.002))`, func(ws *websocket.Conn, _ *http.Request) {
+		if _, _, err := ws.ReadMessage(); !assert.NoError(t, err) {
+			return
+		}
+		for _, event := range []string{
+			`{"type":"response.created","response":{"id":"active","status":"in_progress"}}`,
+			`{"type":"error","response_id":"other","status":500,"error":{"type":"new_api_error","message":"forwarded while the request runs"}}`,
+			`{"type":"response.failed","response":{"id":"active","status":"failed","error":{"type":"new_api_error","message":"ends the request"}}}`,
+		} {
+			if !assert.NoError(t, ws.WriteMessage(websocket.TextMessage, []byte(event))) {
+				return
+			}
+		}
+		_, _, _ = ws.ReadMessage()
+	})
+	require.NoError(t, fixture.client.WriteMessage(websocket.TextMessage, []byte(`{"type":"response.create","model":"ws-billing","input":"hi"}`)))
+	assert.Equal(t, "response.created", readResponsesWSTestEvent(t, fixture.client)["type"])
+	stray := readResponsesWSTestEvent(t, fixture.client)
+	assert.Equal(t, map[string]any{"type": "td_api_error", "message": "forwarded while the request runs"}, stray["error"])
+	failed := readResponsesWSTestEvent(t, fixture.client)
+	require.Equal(t, "response.failed", failed["type"])
+	response, _ := failed["response"].(map[string]any)
+	assert.Equal(t, map[string]any{"type": "td_api_error", "message": "ends the request"}, response["error"])
+}
+
 // Requests rejected before a RelayInfo exists reach the model health sampler
 // with the HTTP classification: routing failures count against the model,
 // business rejections such as a token model limit do not.

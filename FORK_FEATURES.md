@@ -3553,8 +3553,9 @@ Jev 是 TypeSafe 的决策模型（System One），不生成文字：给它一�
   - `type` 为空消息时用作消息的兜底文字，也一并改名。
   - 中间件直接写出的报错：令牌鉴权失败、请求体错误、Midjourney 格式的报错。
   - 未实现的接口、`/v1/dashboard/billing` 查询失败、任务插件协议与图片协议的报错，以及 `service.ClaudeErrorWrapper`。
+  - 上游返回的 `new_api_error`（上游也是 New API，2027-01-01）：所有格式的报错、流式输出中途的报错、Responses 与 Realtime 的 WebSocket、Midjourney 提交、任务提交失败时引用的上游原文。只改报错的 `type`，模型生成的文字里出现同样的词不改。
 - 不变的部分：
-  - 上游返回的报错保留上游自己的 `type`（例如 `invalid_request_error`、`upstream_error`）。
+  - 上游返回的其他报错保留上游自己的 `type`（例如 `invalid_request_error`、`upstream_error`）。
   - 内部判断仍用 `new_api_error`：`GetErrorType()`、请求策略里「网关自身错误」的判断、性能指标的本地错误统计、参数覆盖规则里的 `last_error_type`。
   - 错误日志 `other.error_type` 仍记 `new_api_error`，新旧日志口径一致，日志页不显示这个字段。
 
@@ -3563,7 +3564,10 @@ Jev 是 TypeSafe 的决策模型（System One），不生成文字：给它一�
 - `relaykit/types/error.go`：
   - `SetClientErrorTypeName` 由宿主注册名字来源，`ClientErrorType(t)` 只把 `ErrorTypeNewAPIError` 换成该名字；
   - `ToOpenAIError` / `ToClaudeError` 的默认分支和空消息兜底改用 `ClientErrorType`；
+  - `ToOpenAIError` / `ToClaudeError` 在出口把上游的 `new_api_error` 也换成该名字；
+  - `UpstreamErrorType()` 返回上游原来的类型。渠道健康统计（`pkg/perf_metrics/outcome.go`、`relay/helper/stream_result.go`）改用它，自定义的名字与某个标准类型相同时不会影响统计；
   - 没有注册时返回 `new_api_error`，relaykit 仍可独立构建。
+- `service/error.go` 的 `RenameUpstreamErrorType`：处理按上游原文转发的内容，只看 `type`、`error.type`、`response.error.type` 三处，内容里没有 `new_api_error` 时直接返回。使用的地方：`relay/helper/common.go` 的 `StringData` 和 `writeStreamEvent`、`relay/responses_websocket.go` 的 `writeClientLocked`、`relay/channel/openai/relay_realtime.go`、`relay/mjproxy_handler.go`、`TaskErrorWrapper`。
 - `setting/system_setting/api_error.go`：
   - `ApiErrorSettings` 注册为配置 `api_error`，在 `init` 里注册名字来源；
   - `ValidateApiErrorOption` 由 `model/option.go` 的 `validateOptionValue` 调用。
@@ -3582,14 +3586,17 @@ Jev 是 TypeSafe 的决策模型（System One），不生成文字：给它一�
 
 - `pluginkit/v1.md` 与 `v1.schema.json` 仍写 `new_api_error`。插件鉴权报错的兜底 `type` 实际也跟随这个设置，没设置时两者一致。
 - 只改 `type` 字段。报错消息正文、响应头和 `/api/status` 里的系统名不受影响，系统名由「系统信息」管理。
-- 不改上游 `type` 恰好也是 `new_api_error` 的报错，例如另一个 New API 作为上游时返回的报错。例外：Messages 格式下没有错误码的这类报错会换成设置的名字（§65）。
+- 名字留空时，上游的 `new_api_error` 仍原样返回。
 
 ### 测试
 
 - `setting/system_setting/api_error_test.go`：
   - 取值校验表：开头字符、空格、点号、中文、长度 64 与 65；
   - 经配置管理器写入名字后，网关报错的 OpenAI 与 Claude 格式 `type`、空消息兜底都换成新名字，`GetErrorType()` 仍是 `new_api_error`，上游报错的 `type` 不变；
-  - 手工写入的非法值回落为 `new_api_error`。
+  - 手工写入的非法值回落为 `new_api_error`；
+  - 上游也是 New API 时，两种格式的 `type` 都换成新名字。
+- 上游的 `new_api_error`（2027-01-01，修改前都失败）：`TestStreamEventsRenameTheUpstreamGatewayErrorType`（`relay/helper`）、`TestResponsesWebSocketRenamesTheUpstreamGatewayErrorType`（`controller`，包括结束回复的那条消息）、`TestRealtimeRenamesTheUpstreamGatewayErrorType`（`relay`）、`TestTaskErrorRenamesTheUpstreamGatewayErrorType`（`service`）；`TestClassifyRelayOutcomeIgnoresTheConfiguredErrorTypeName`（`pkg/perf_metrics`）保证健康统计不受名字影响。
+- 本地网关（2027-01-01，SQLite，模拟上游返回 `new_api_error`，名字设为 `td_api_error`）：Chat、Responses、Messages 的普通报错与流式中途报错，状态码 200 但内容是报错的 Chat 与 Responses，以及 Embeddings、图片、Rerank、Gemini、Midjourney、视频，共 14 种情况。修改前 12 种会返回 `new_api_error`，修改后都没有，正文里的同样文字不变。
 - `web/src/features/system-settings/general/__tests__/api-error-settings.test.tsx`（4 项）：
   - 留空时显示为默认，不写出内置名字；
   - 保存时去掉首尾空格；
@@ -4336,7 +4343,7 @@ Kimi K3.1 Pro 的验收报告里有三项没通过（2026-12-31），直连上�
 | 类型和错误码都没有 | `<nil>` | `upstream_error` |
 | 有错误码 | 错误码 | 不变 |
 
-- 上游也是 New API 时，它自己产生的报错类型是 `new_api_error` 且没有错误码。这种情况换成 §51 设置的名字；没有设置时仍是 `new_api_error`。
+- 上游也是 New API 时，它自己产生的报错类型是 `new_api_error` 且没有错误码。这种情况换成 §51 设置的名字；没有设置时仍是 `new_api_error`。其他格式见 §51。
 - 类型里带有内网地址或连接错误时，仍换成 `upstream_error`。
 - 报错文字、状态码、Chat 与 Responses 格式的报错都不变。
 
@@ -4347,10 +4354,9 @@ Kimi K3.1 Pro 的验收报告里有三项没通过（2026-12-31），直连上�
 ### 已知限制
 
 - 有错误码时，`error.type` 仍是错误码，不是 Claude 定义的类型名。
-- Chat 与 Responses 格式仍会原样转发上游的 `new_api_error`（§51）。
 
 ### 测试
 
-- Go：`TestUpstreamErrorTypeInClaudeFormat`（`service/relay_error_test.go`）从上游响应体开始检查 7 种报错；`TestApiErrorTypeNameRenamesOnlyTheGatewayType` 增加「上游也是 New API」的情况。修改前两个测试都失败，修改后 `go test` 全部通过（SQLite），`relaykit` 单独构建并通过测试。
+- Go：`TestUpstreamErrorTypeInClaudeFormat`（`service/relay_error_test.go`）从上游响应体开始检查 7 种报错；`TestApiErrorTypeNameRenamesOnlyTheGatewayType` 增加「上游也是 New API」的情况（§51）。修改前两个测试都失败，修改后 `go test` 全部通过（SQLite），`relaykit` 单独构建并通过测试。
 - 本地网关（SQLite，模拟上游）：7 种报错在流式与非流式的 Messages 请求下结果相同，Chat 格式的类型与错误码不变；设置错误名后，「上游也是 New API」的报错显示设置的名字。
 - 没有实测：新版本连接真实的 Kimi 上游。

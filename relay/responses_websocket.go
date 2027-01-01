@@ -210,9 +210,7 @@ func (s *responsesWSSession) runRequest(state *responsesWSCallState, message []b
 		s.clientWriteMu.Lock()
 		s.stateMu.Lock()
 		if outgoing != nil {
-			if err := s.client.SetWriteDeadline(s.clientWriteBudget.Deadline(time.Now(), len(outgoing.body))); err != nil {
-				state.closeCode = websocket.CloseInternalServerErr
-			} else if err := s.client.WriteMessage(outgoing.kind, outgoing.body); err != nil {
+			if err := s.writeClientLocked(outgoing.kind, outgoing.body); err != nil {
 				state.closeCode = websocket.CloseInternalServerErr
 			}
 		}
@@ -889,8 +887,16 @@ func (s *responsesWSSession) writeTarget(kind int, message []byte) error {
 func (s *responsesWSSession) writeClient(kind int, message []byte) error {
 	s.clientWriteMu.Lock()
 	defer s.clientWriteMu.Unlock()
+	return s.writeClientLocked(kind, message)
+}
+
+// writeClientLocked sends one message; the caller holds clientWriteMu.
+func (s *responsesWSSession) writeClientLocked(kind int, message []byte) error {
 	if err := s.client.SetWriteDeadline(s.clientWriteBudget.Deadline(time.Now(), len(message))); err != nil {
 		return err
+	}
+	if kind == websocket.TextMessage {
+		message = []byte(service.RenameUpstreamErrorType(string(message)))
 	}
 	return s.client.WriteMessage(kind, message)
 }

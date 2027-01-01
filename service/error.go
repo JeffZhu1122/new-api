@@ -16,6 +16,8 @@ import (
 	"github.com/QuantumNous/new-api/logger"
 	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/relaykit/types"
+
+	"github.com/MoeForge/moego/ojson"
 )
 
 func MidjourneyErrorWrapper(code int, desc string) *taskdto.MidjourneyResponse {
@@ -137,6 +139,26 @@ func RelayErrorHandler(ctx context.Context, resp *http.Response, showBodyWhenFai
 	return
 }
 
+// RenameUpstreamErrorType gives the configured name to the error type of an
+// upstream event or body that is forwarded as written, when the upstream is
+// itself a New API gateway. Generated text and every other byte stay the same.
+func RenameUpstreamErrorType(data string) string {
+	const upstreamType = string(types.ErrorTypeNewAPIError)
+	name := types.ClientErrorType(types.ErrorTypeNewAPIError)
+	if name == upstreamType || !strings.Contains(data, upstreamType) || !ojson.Valid(data) {
+		return data
+	}
+	for _, path := range []string{"type", "error.type", "response.error.type"} {
+		if ojson.Get(data, path).String() != upstreamType {
+			continue
+		}
+		if renamed, err := ojson.Set(data, path, name); err == nil {
+			data = renamed
+		}
+	}
+	return data
+}
+
 func ResetStatusCode(newApiErr *types.NewAPIError, statusCodeMappingStr string) {
 	if newApiErr == nil {
 		return
@@ -200,7 +222,7 @@ func TaskErrorWrapperLocal(err error, code string, statusCode int) *taskdto.Task
 // TaskErrorWrapper masks the upstream addresses of the task channel in network
 // errors; see common.MaskSensitiveInfo.
 func TaskErrorWrapper(err error, code string, statusCode int, upstreamURLs ...string) *taskdto.TaskError {
-	text := common.PublicError(err).Error()
+	text := RenameUpstreamErrorType(common.PublicError(err).Error())
 	lowerText := strings.ToLower(err.Error())
 	if strings.Contains(lowerText, "post") || strings.Contains(lowerText, "dial") || strings.Contains(lowerText, "http") {
 		common.SysLog(common.LogText("error: %s", common.MaskSensitiveInfo(err.Error(), upstreamURLs...)))

@@ -17,6 +17,7 @@ import (
 	"github.com/QuantumNous/new-api/model"
 	kitdto "github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/relaykit/types"
+	"github.com/QuantumNous/new-api/setting/config"
 	"github.com/QuantumNous/new-api/setting/system_setting"
 
 	"github.com/gin-gonic/gin"
@@ -376,4 +377,17 @@ func TestUpstreamErrorTypeInClaudeFormat(t *testing.T) {
 			assert.Equal(t, "bad value", claudeError.Message)
 		})
 	}
+}
+
+// A failed task submission quotes the upstream body in its message.
+func TestTaskErrorRenamesTheUpstreamGatewayErrorType(t *testing.T) {
+	apiErrorConfig := config.GlobalConfig.Get("api_error")
+	require.NoError(t, config.UpdateConfigFromMap(apiErrorConfig, map[string]string{"type_name": "td_api_error"}))
+	t.Cleanup(func() {
+		require.NoError(t, config.UpdateConfigFromMap(apiErrorConfig, map[string]string{"type_name": ""}))
+	})
+	body := errors.New(`{"error":{"message":"no channel","type":"new_api_error"}}`)
+	taskErr := TaskErrorWrapper(body, "fail_to_fetch_task", http.StatusServiceUnavailable)
+	assert.Equal(t, `{"error":{"message":"no channel","type":"td_api_error"}}`, taskErr.Message)
+	assert.Equal(t, body, taskErr.Error, "logs and retries keep the original error")
 }
