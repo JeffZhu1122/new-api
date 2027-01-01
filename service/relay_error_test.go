@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -345,6 +346,34 @@ func TestShouldDisableChannelIgnoresLocalErrors(t *testing.T) {
 				wantHealth = "channel_disable_requested"
 			}
 			assert.Equal(t, wantHealth, events[1].Health, "the logged health matches the disable decision")
+		})
+	}
+}
+
+// A Messages client reads error.type, so an upstream error must never arrive
+// as <nil> or without a type.
+func TestUpstreamErrorTypeInClaudeFormat(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		error string
+		want  string
+	}{
+		{"type without a code", `{"message":"bad value","type":"invalid_request_error"}`, "invalid_request_error"},
+		{"null code", `{"message":"bad value","type":"invalid_request_error","code":null}`, "invalid_request_error"},
+		{"empty code", `{"message":"bad value","type":"invalid_request_error","code":""}`, "invalid_request_error"},
+		{"neither type nor code", `{"message":"bad value"}`, "upstream_error"},
+		{"text code", `{"message":"bad value","type":"invalid_request_error","code":"model_not_found"}`, "model_not_found"},
+		{"number code", `{"message":"bad value","type":"BadRequestError","code":400}`, "400"},
+		{"connection detail in the type", `{"message":"bad value","type":"dial tcp 10.0.0.1:6379: i/o timeout"}`, "upstream_error"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			resp := &http.Response{
+				StatusCode: http.StatusBadRequest,
+				Body:       io.NopCloser(strings.NewReader(`{"type":"error","error":` + tc.error + `}`)),
+			}
+			claudeError := RelayErrorHandler(t.Context(), resp, false).ToClaudeError()
+			assert.Equal(t, tc.want, claudeError.Type)
+			assert.Equal(t, "bad value", claudeError.Message)
 		})
 	}
 }

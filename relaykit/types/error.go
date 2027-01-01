@@ -296,7 +296,14 @@ func (e *NewAPIError) ToClaudeError(upstreamURLs ...string) ClaudeError {
 		if openAIError, ok := e.RelayError.(OpenAIError); ok {
 			result = ClaudeError{
 				Message: e.Error(),
-				Type:    fmt.Sprintf("%v", openAIError.Code),
+				// An upstream that is itself a New API gateway names its own
+				// errors new_api_error.
+				Type: ClientErrorType(ErrorType(openAIError.Type)),
+			}
+			if openAIError.Code != nil {
+				if code := fmt.Sprint(openAIError.Code); code != "" {
+					result.Type = code
+				}
 			}
 			if containsNetworkErrorDetail(openAIError.Code) {
 				result.Type = string(ErrorTypeUpstreamError)
