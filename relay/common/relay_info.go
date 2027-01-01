@@ -1228,6 +1228,26 @@ func SetJSONMember(doc *ojson.Doc, parent, key string, value any) error {
 	return doc.Set(path, value)
 }
 
+// FilterVendorParams drops the request parameters that the client's format does
+// not define, unless the channel allows them. request is the attempt's own copy:
+// a retry on another channel still finds them in the original.
+func FilterVendorParams(request dto.Request, channelOtherSettings dto.ChannelOtherSettings) {
+	if channelOtherSettings.AllowVendorParams {
+		return
+	}
+	switch r := request.(type) {
+	case *dto.GeneralOpenAIRequest:
+		for i := range r.Messages {
+			r.Messages[i].Partial = nil
+		}
+	case *dto.OpenAIResponsesRequest:
+		r.Thinking = nil
+		r.N = nil
+	case *dto.ClaudeRequest:
+		r.N = nil
+	}
+}
+
 // RemoveDisabledFields 从请求 JSON 数据中移除渠道设置中禁用的字段
 // service_tier: 服务层级字段，可能导致额外计费（OpenAI、Claude、Responses API 支持）
 // inference_geo: Claude 数据驻留推理区域字段（仅 Claude 支持，默认过滤）

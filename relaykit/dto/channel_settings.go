@@ -226,6 +226,11 @@ type ChannelOtherSettings struct {
 	// off, keyed by route (see pluginkit.RelayRouteKey). Only entries that
 	// differ from the route's default are kept.
 	PluginRoutes map[string]bool `json:"plugin_routes,omitempty"`
+	// AllowVendorParams forwards request parameters that the client's format
+	// does not define but some vendors accept: partial on Chat messages,
+	// thinking on Responses, n on Responses and Messages. It also keeps an
+	// explicit max_tokens of 0 on Messages, which otherwise means unset.
+	AllowVendorParams bool `json:"allow_vendor_params,omitempty"`
 }
 
 func (s *ChannelOtherSettings) IsOpenRouterEnterprise() bool {

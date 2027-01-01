@@ -77,6 +77,7 @@
 61. [两套页面布局：经典与牛皮](#61-两套页面布局经典与牛皮)
 62. [按令牌 ID 查看日志](#62-按令牌-id-查看日志)
 63. [越权修复：指定渠道的限制与兑换码、套餐权限](#63-越权修复指定渠道的限制与兑换码套餐权限)
+64. [渠道「转发厂商扩展参数」开关](#64-渠道转发厂商扩展参数开关)
 
 ---
 
@@ -141,6 +142,7 @@
 | 61 | 两套页面布局：经典与牛皮 | 与本文档同一提交 | **牛皮布局**（与上游的排布不同） | 选项 `interface.page_layout` | 系统设置 →「站点与品牌」→「界面」→「页面布局」，对全站生效；`/api/status` 新增 `page_layout`；控制台外壳、模型广场、排行榜和所有普通用户页面 |
 | 62 | 按令牌 ID 查看日志 | 与本文档同一提交 | 始终生效；不填令牌 ID 即不过滤 | 无（用已有的 `logs.token_id`） | API 密钥页的 ID 列和行菜单「查看日志」；使用日志列表、统计与导出接口的 `token_id` 参数，日志页「令牌 ID」筛选框与日志详情；实时 RPM / TPM 的统计键 |
 | 63 | 越权修复：指定渠道的限制与兑换码、套餐权限 | 与本文档同一提交 | 始终生效；兑换码和套餐管理默认仅 root，其他管理员由 root 授权 | 无 | 指定渠道的请求也受令牌模型限制和分组约束；用户编辑页的管理员权限新增「兑换码」「订阅套餐」 |
+| 64 | 渠道「转发厂商扩展参数」开关 | 与本文档同一提交 | 按渠道开启，默认关闭 | 无（渠道 `settings` JSON 的 `allow_vendor_params`） | 渠道编辑页「其他设置」；Chat 的 `partial`、Responses 的 `thinking`、Responses 与 Messages 的 `n`、Messages 的 `max_tokens: 0` |
 
 所有功能均**默认保持上游行为**：开关默认关闭、数值默认 0、JSON 默认为空，因此把 fork 部署到现有环境不会改变任何既有请求的处理结果（第 12 节"新建默认禁用"是唯一的例外，它只影响新建和复制操作；第 17 节实时统计默认开启，但只计数，不改变请求的处理结果；它改变了使用日志页 RPM / TPM 的口径，见该节"兼容性"；第 22 节品牌主题层对默认预设直接生效，但只改变前端外观，不改变任何功能、接口与数据；第 61 节的页面布局默认是牛皮布局，要用原来的排布需选「经典布局」）。
 
@@ -4259,3 +4261,58 @@ u("resolution") == "720p" && u("video_input") == "none" ? tier("720p", u("tokens
 - 前端：`features/redemption-codes/__tests__/permissions.test.tsx`（两套布局的菜单、403、只读和授权后的按钮）。
 - 本地网关（SQLite、模拟上游）：重放原来的绕过方式，全部被拒，且没有请求到达上游；同分组的指定渠道、草稿正常；限了模型的令牌查询任务，结果与修改前一致；授权、只读授权、收回授权都生效。浏览器里看过两套布局的兑换码页、套餐页和 root 的授权开关。
 - 没有实测：MySQL、PostgreSQL；火山引擎真实接口。
+
+---
+
+## 64. 渠道「转发厂商扩展参数」开关
+
+### 背景
+
+Kimi K3.1 Pro 的验收报告里有三项没通过（2026-12-31），直连上游都正常，经过网关就出错：
+
+- 4.2：Messages 的 `max_tokens: 0` 被改成默认上限，Messages 和 Responses 的 `n` 被丢掉，本该返回 400 的请求返回了 200。
+- 6.4：Chat 消息里的 `partial` 被丢掉，续写时重复前缀。
+- 7.4：Responses 的 `thinking` 被丢掉，思考关不掉，输出额度用完时正文为空。
+
+这些参数不属于各格式的官方定义，别的上游收到后可能拒绝请求，所以做成渠道开关。
+
+### 行为
+
+渠道编辑页 →「其他设置」→「转发厂商扩展参数」，所有渠道类型都有，默认关闭，按敏感变更处理。
+
+| 格式 | 参数 | 关闭（与原来相同） | 开启 |
+|---|---|---|---|
+| Chat Completions | `messages[].partial` | 丢掉 | 原样转发 |
+| Responses（HTTP 与 WebSocket） | `thinking`、`n` | 丢掉 | 原样转发 |
+| Claude Messages | `n` | 丢掉 | 原样转发 |
+| Claude Messages | `max_tokens: 0` | 换成默认上限 | 原样转发 |
+
+- Chat 的 `n`、`thinking`、`max_tokens: 0` 本来就原样转发，不受开关影响。
+- 按每次尝试的渠道判断：重试换到没开的渠道时仍会丢掉，换到开了的渠道时仍能带上。
+- 参数按原始 JSON 保存，不检查类型；开关关闭时，写错类型的 `n` 不会让请求失败。
+- 需要转换格式的渠道（例如 OpenAI 类型渠道收到 Messages 请求）不转换这些参数，开关没有作用。
+- 开了「透传请求体」的渠道发的是客户端原文，不受开关影响。但透传不做模型名映射，上游的模型名不同时不能用它代替这个开关。
+
+### 实现
+
+- `relaykit/dto`：`Message.Partial`、`OpenAIResponsesRequest.Thinking` / `N`、`ClaudeRequest.N`（都是 `json.RawMessage`）；`ChannelOtherSettings.AllowVendorParams`。
+- `relay/common/relay_info.go` 的 `FilterVendorParams`：在 `TextHelper`、`ClaudeHelper`、`PrepareResponsesRequest` 里，对本次尝试的请求副本执行。
+- `relay/channel/claude/adaptor.go`：开启时保留 `max_tokens: 0`。
+- 前端：`channel-mutate-drawer.tsx`、`channel-form.ts`、`channel-configuration.ts`、`channel-form-errors.ts`、`types.ts`；七个语言文件各 2 条文案。
+
+### 计费
+
+- `n` 不参与计费计算：预扣费按一份输出估算（和 Chat 的 `n` 相同），结算按上游返回的用量。
+- `max_tokens: 0` 时预扣费不含输出部分，这一点与开关无关，原来就是这样。
+
+### 已知限制
+
+- 开启后，`partial` 的回答只有续写的部分，不含前缀，客户端要自己拼接。
+- Kimi 的 Responses 收到 `thinking: disabled` 后仍会少量思考（直连实测同一题 276–921 token，不传时 1263–2048），不会变成 0。
+
+### 测试
+
+- Go：`TestVendorParamsReachOnlyChannelsThatAllowThem`（`relay/responses_request_test.go`）：三种格式、New API 与 Moonshot 两种渠道类型，同一个请求依次发给关、开、关的渠道，比较上游收到的请求体。实现前只有「开」的部分失败。`go test` 全部通过（SQLite），`relaykit` 单独构建并通过测试。
+- 前端：`channel-extend-switches.test.ts` 在四种渠道类型上检查保存、回显和「已配置」状态；渠道目录 597 个测试、类型检查、lint 通过。
+- 本地网关（SQLite，模拟上游按直连实测的规则回答）：旧版本、新版本关、新版本开各跑一遍。关闭时与旧版本的结果相同；开启后 4.2、6.4、7.4 与直连一致，普通请求不受影响，模型名映射照常。在浏览器里打开开关并保存后，不重启即生效。
+- 没有实测：新版本连接真实的 Kimi 上游。不涉及表结构和 SQL，没有在 MySQL、PostgreSQL 上跑。

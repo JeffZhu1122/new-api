@@ -253,6 +253,9 @@ type ClaudeRequest struct {
 	Metadata          json.RawMessage `json:"metadata,omitempty"`
 	// vLLM Messages extension; forwarded verbatim when present.
 	ChatTemplateKwargs json.RawMessage `json:"chat_template_kwargs,omitempty"`
+	// N is not part of the Messages API. It is filtered by default and can be
+	// enabled via channel setting allow_vendor_params.
+	N json.RawMessage `json:"n,omitempty"`
 	// Speed specifies the Claude inference speed mode.
 	// This field is filtered by default and can be enabled via channel setting allow_speed.
 	Speed json.RawMessage `json:"speed,omitempty"`

@@ -416,6 +416,7 @@ const SENSITIVE_FORM_FIELDS = [
   'count_tokens_enabled',
   'ollama_openai_chat',
   'disable_task_polling_sleep',
+  'allow_vendor_params',
   'upstream_model_update_check_enabled',
   'upstream_model_update_auto_sync_enabled',
   'upstream_model_update_ignored_models',
@@ -2988,6 +2989,29 @@ export function ChannelMutateDrawer({
               <FormDescription>
                 {t(
                   'Write a server log line for every Chat Completions, Responses or Claude Messages request with an image or a video sent to this channel, naming the request ID, user, token, group, model and channel.'
+                )}
+              </FormDescription>
+            </div>
+            <FormControl>
+              <Switch
+                disabled={sensitiveLocked}
+                checked={field.value ?? false}
+                onCheckedChange={field.onChange}
+              />
+            </FormControl>
+          </FormItem>
+        )}
+      />
+      <FormField
+        control={form.control}
+        name='allow_vendor_params'
+        render={({ field }) => (
+          <FormItem className='flex items-center justify-between gap-3'>
+            <div className='space-y-0.5'>
+              <FormLabel>{t('Forward Vendor Parameters')}</FormLabel>
+              <FormDescription>
+                {t(
+                  'Send partial in Chat Completions, thinking in Responses, and n in Responses and Claude Messages to the upstream as the client wrote them, and keep max_tokens: 0 in Claude Messages. Off, these parameters are dropped and max_tokens: 0 becomes the default limit. Enable it only for an upstream that knows them, such as Kimi; others may refuse the request.'
                 )}
               </FormDescription>
             </div>

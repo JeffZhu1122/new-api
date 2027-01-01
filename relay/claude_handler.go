@@ -34,6 +34,7 @@ func ClaudeHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *typ
 	if err != nil {
 		return types.NewError(fmt.Errorf("failed to copy request to ClaudeRequest: %w", err), types.ErrorCodeInvalidRequest, types.ErrOptionWithSkipRetry())
 	}
+	relaycommon.FilterVendorParams(request, info.ChannelOtherSettings)
 
 	err = helper.ModelMappedHelper(c, info, request)
 	if err != nil {

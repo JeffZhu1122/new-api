@@ -239,6 +239,7 @@ export interface ChannelOtherSettings {
   count_tokens_enabled?: boolean
   ollama_openai_chat?: boolean
   disable_task_polling_sleep?: boolean
+  allow_vendor_params?: boolean
   upstream_model_update_check_enabled?: boolean
   upstream_model_update_auto_sync_enabled?: boolean
   upstream_model_update_ignored_models?: string[]

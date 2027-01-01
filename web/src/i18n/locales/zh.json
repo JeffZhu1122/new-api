@@ -4004,6 +4004,8 @@
     "Log Maintenance": "日志维护",
     "Log recording": "日志记录",
     "Log Requests with Images or Videos": "记录含图片或视频的请求",
+    "Forward Vendor Parameters": "转发厂商扩展参数",
+    "Send partial in Chat Completions, thinking in Responses, and n in Responses and Claude Messages to the upstream as the client wrote them, and keep max_tokens: 0 in Claude Messages. Off, these parameters are dropped and max_tokens: 0 becomes the default limit. Enable it only for an upstream that knows them, such as Kimi; others may refuse the request.": "把 Chat Completions 的 partial、Responses 的 thinking、Responses 和 Claude Messages 的 n 按客户端的写法发给上游，Claude Messages 的 max_tokens: 0 也不改。关闭时会丢掉这些参数，max_tokens: 0 会换成默认上限。只在上游支持这些参数时开启，例如 Kimi；其他上游可能会拒绝请求。",
     "Log search and export": "日志查询与导出",
     "Log Type": "日志类型",
     "Logged in": "已登录",

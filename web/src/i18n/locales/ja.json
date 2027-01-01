@@ -4004,6 +4004,8 @@
     "Log Maintenance": "ログのメンテナンス",
     "Log recording": "ログの記録",
     "Log Requests with Images or Videos": "画像・動画を含むリクエストを記録",
+    "Forward Vendor Parameters": "ベンダー独自パラメータを転送",
+    "Send partial in Chat Completions, thinking in Responses, and n in Responses and Claude Messages to the upstream as the client wrote them, and keep max_tokens: 0 in Claude Messages. Off, these parameters are dropped and max_tokens: 0 becomes the default limit. Enable it only for an upstream that knows them, such as Kimi; others may refuse the request.": "Chat Completions の partial、Responses の thinking、Responses と Claude Messages の n をクライアントの記述どおりに上流へ送信し、Claude Messages の max_tokens: 0 も変更しません。オフの場合、これらのパラメータは破棄され、max_tokens: 0 は既定の上限に置き換わります。Kimi など、対応している上流でのみ有効にしてください。他の上流ではリクエストが拒否されることがあります。",
     "Log search and export": "ログの検索とエクスポート",
     "Log Type": "ログタイプ",
     "Logged in": "ログインしました",

@@ -400,6 +400,7 @@ export const channelFormSchema = z
     count_tokens_enabled: z.boolean().optional(), // Anthropic: serve /v1/messages/count_tokens; OpenAI: serve /v1/responses/input_tokens
     ollama_openai_chat: z.boolean().optional(), // Ollama: OpenAI-compatible /v1/chat/completions instead of native /api/chat
     disable_task_polling_sleep: z.boolean().optional(),
+    allow_vendor_params: z.boolean().optional(),
     // Upstream model update settings (stored in settings JSON)
     upstream_model_update_check_enabled: z.boolean().optional(),
     upstream_model_update_auto_sync_enabled: z.boolean().optional(),
@@ -841,6 +842,7 @@ export const CHANNEL_FORM_DEFAULT_VALUES: ChannelFormValues = {
   count_tokens_enabled: false,
   ollama_openai_chat: false,
   disable_task_polling_sleep: false,
+  allow_vendor_params: false,
   upstream_model_update_check_enabled: false,
   upstream_model_update_auto_sync_enabled: false,
   upstream_model_update_ignored_models: '',
@@ -950,6 +952,7 @@ export function transformChannelToFormDefaults(
   let countTokensEnabled = false
   let ollamaOpenAIChat = false
   let disableTaskPollingSleep = false
+  let allowVendorParams = false
   let upstreamModelUpdateCheckEnabled = false
   let upstreamModelUpdateAutoSyncEnabled = false
   let upstreamModelUpdateIgnoredModels = ''
@@ -978,6 +981,7 @@ export function transformChannelToFormDefaults(
       countTokensEnabled = parsed.count_tokens_enabled === true
       ollamaOpenAIChat = parsed.ollama_openai_chat === true
       disableTaskPollingSleep = parsed.disable_task_polling_sleep === true
+      allowVendorParams = parsed.allow_vendor_params === true
       upstreamModelUpdateCheckEnabled =
         parsed.upstream_model_update_check_enabled === true
       upstreamModelUpdateAutoSyncEnabled =
@@ -1090,6 +1094,7 @@ export function transformChannelToFormDefaults(
     count_tokens_enabled: countTokensEnabled,
     ollama_openai_chat: ollamaOpenAIChat,
     disable_task_polling_sleep: disableTaskPollingSleep,
+    allow_vendor_params: allowVendorParams,
     allow_safety_identifier: allowSafetyIdentifier,
     upstream_model_update_check_enabled: upstreamModelUpdateCheckEnabled,
     upstream_model_update_auto_sync_enabled: upstreamModelUpdateAutoSyncEnabled,
@@ -1295,6 +1300,7 @@ function buildSettingsJSON(formData: ChannelFormValues): string {
 
   settingsObj.disable_task_polling_sleep =
     formData.disable_task_polling_sleep === true
+  settingsObj.allow_vendor_params = formData.allow_vendor_params === true
 
   // Upstream model update settings (for model-fetchable channel types; a
   // plugin channel shows them when its plugin can list models)

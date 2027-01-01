@@ -4004,6 +4004,8 @@
     "Log Maintenance": "Log Maintenance",
     "Log recording": "Log recording",
     "Log Requests with Images or Videos": "Log Requests with Images or Videos",
+    "Forward Vendor Parameters": "Forward Vendor Parameters",
+    "Send partial in Chat Completions, thinking in Responses, and n in Responses and Claude Messages to the upstream as the client wrote them, and keep max_tokens: 0 in Claude Messages. Off, these parameters are dropped and max_tokens: 0 becomes the default limit. Enable it only for an upstream that knows them, such as Kimi; others may refuse the request.": "Send partial in Chat Completions, thinking in Responses, and n in Responses and Claude Messages to the upstream as the client wrote them, and keep max_tokens: 0 in Claude Messages. Off, these parameters are dropped and max_tokens: 0 becomes the default limit. Enable it only for an upstream that knows them, such as Kimi; others may refuse the request.",
     "Log search and export": "Log search and export",
     "Log Type": "Log Type",
     "Logged in": "Logged in",

@@ -545,10 +545,13 @@ func (r *GeneralOpenAIRequest) ParseInput() []string {
 }
 
 type Message struct {
-	Role             string          `json:"role"`
-	Content          any             `json:"content"`
-	Name             *string         `json:"name,omitempty"`
-	Prefix           *bool           `json:"prefix,omitempty"`
+	Role    string  `json:"role"`
+	Content any     `json:"content"`
+	Name    *string `json:"name,omitempty"`
+	Prefix  *bool   `json:"prefix,omitempty"`
+	// Partial is Kimi's prefix continuation. It is filtered by default and can
+	// be enabled via channel setting allow_vendor_params.
+	Partial          json.RawMessage `json:"partial,omitempty"`
 	ReasoningContent *string         `json:"reasoning_content,omitempty"`
 	Reasoning        *string         `json:"reasoning,omitempty"`
 	ToolCalls        json.RawMessage `json:"tool_calls,omitempty"`
@@ -1168,6 +1171,11 @@ type OpenAIResponsesRequest struct {
 	RepetitionPenalty json.RawMessage `json:"repetition_penalty,omitempty"`
 	Stop              json.RawMessage `json:"stop,omitempty"`
 	CacheSalt         json.RawMessage `json:"cache_salt,omitempty"`
+	// Kimi and doubao. Neither field is part of the official Responses API;
+	// both are filtered by default and can be enabled via channel setting
+	// allow_vendor_params.
+	Thinking json.RawMessage `json:"thinking,omitempty"`
+	N        json.RawMessage `json:"n,omitempty"`
 	// perplexity
 	Preset json.RawMessage `json:"preset,omitempty"`
 

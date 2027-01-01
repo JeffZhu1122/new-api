@@ -116,6 +116,7 @@ const CONFIGURATION_BLOCKS = {
       'reject_image_input',
       'reject_video_input',
       'log_media_input',
+      'allow_vendor_params',
       'asset_library_account_id',
       'schedule_enabled',
       'schedule_timezone',
@@ -247,6 +248,7 @@ export function getChannelConfigurationState(
       Boolean(values.reject_image_input) ||
       Boolean(values.reject_video_input) ||
       Boolean(values.log_media_input) ||
+      Boolean(values.allow_vendor_params) ||
       (values.asset_library_account_id ?? 0) > 0 ||
       Boolean(values.schedule_enabled)
     ),

@@ -4004,6 +4004,8 @@
     "Log Maintenance": "Журнал обслуживания",
     "Log recording": "Запись журналов",
     "Log Requests with Images or Videos": "Записывать запросы с изображениями или видео",
+    "Forward Vendor Parameters": "Передавать параметры поставщика",
+    "Send partial in Chat Completions, thinking in Responses, and n in Responses and Claude Messages to the upstream as the client wrote them, and keep max_tokens: 0 in Claude Messages. Off, these parameters are dropped and max_tokens: 0 becomes the default limit. Enable it only for an upstream that knows them, such as Kimi; others may refuse the request.": "Отправлять вышестоящему сервису partial (Chat Completions), thinking (Responses) и n (Responses и Claude Messages) так, как их указал клиент, и сохранять max_tokens: 0 в Claude Messages. Если выключено, эти параметры отбрасываются, а max_tokens: 0 заменяется лимитом по умолчанию. Включайте только для сервиса, который их поддерживает, например Kimi; другие могут отклонить запрос.",
     "Log search and export": "Поиск и экспорт журналов",
     "Log Type": "Тип журнала",
     "Logged in": "Вход выполнен",

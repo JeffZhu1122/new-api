@@ -4004,6 +4004,8 @@
     "Log Maintenance": "Bảo trì Nhật ký",
     "Log recording": "Ghi nhật ký",
     "Log Requests with Images or Videos": "Ghi nhật ký yêu cầu có hình ảnh hoặc video",
+    "Forward Vendor Parameters": "Chuyển tiếp tham số riêng của nhà cung cấp",
+    "Send partial in Chat Completions, thinking in Responses, and n in Responses and Claude Messages to the upstream as the client wrote them, and keep max_tokens: 0 in Claude Messages. Off, these parameters are dropped and max_tokens: 0 becomes the default limit. Enable it only for an upstream that knows them, such as Kimi; others may refuse the request.": "Gửi partial (Chat Completions), thinking (Responses) và n (Responses và Claude Messages) lên upstream đúng như client đã viết, và giữ nguyên max_tokens: 0 trong Claude Messages. Khi tắt, các tham số này bị bỏ và max_tokens: 0 được thay bằng giới hạn mặc định. Chỉ bật cho upstream hỗ trợ chúng, chẳng hạn Kimi; upstream khác có thể từ chối yêu cầu.",
     "Log search and export": "Tìm kiếm và xuất nhật ký",
     "Log Type": "Loại nhật ký",
     "Logged in": "Đã đăng nhập",

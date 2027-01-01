@@ -106,6 +106,45 @@ describe.each<ExtendSwitch>([
   })
 })
 
+// "Forward Vendor Parameters" is kept in the settings JSON, for every type.
+describe.each([1, 14, 25, 60])(
+  'vendor parameters switch on type %i',
+  (type) => {
+    const form = (enabled: boolean) => ({
+      ...switchForm('force_retry', false),
+      type,
+      settings: '{"allow_vendor_params":true}',
+      allow_vendor_params: enabled,
+    })
+
+    test.each([true, false])('%s is saved and read back', (enabled) => {
+      const { channel } = transformFormDataToCreatePayload(form(enabled))
+      const settings = channel.settings ?? ''
+      expect(JSON.parse(settings).allow_vendor_params).toBe(enabled)
+      expect(
+        transformChannelToFormDefaults({
+          ...storedChannel(undefined),
+          settings,
+        }).allow_vendor_params
+      ).toBe(enabled)
+    })
+
+    test('only an enabled switch marks the extra settings as configured', () => {
+      const block = (enabled: boolean) =>
+        getChannelConfigurationState(form(enabled), {}, true).blocks
+          .extraSettings
+      expect(block(true)).toBe('configured')
+      expect(block(false)).not.toBe('configured')
+    })
+  }
+)
+
+test('a channel without settings restores the vendor parameters switch as disabled', () => {
+  expect(
+    transformChannelToFormDefaults(storedChannel(undefined)).allow_vendor_params
+  ).toBe(false)
+})
+
 // The asset library binding is a channel_extend account id; 0 means unbound.
 describe('asset library account binding', () => {
   test('a bound account is sent in extend_config', () => {

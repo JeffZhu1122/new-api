@@ -4004,6 +4004,8 @@
     "Log Maintenance": "Maintenance des journaux",
     "Log recording": "Enregistrement des journaux",
     "Log Requests with Images or Videos": "Journaliser les requêtes avec images ou vidéos",
+    "Forward Vendor Parameters": "Transmettre les paramètres propres au fournisseur",
+    "Send partial in Chat Completions, thinking in Responses, and n in Responses and Claude Messages to the upstream as the client wrote them, and keep max_tokens: 0 in Claude Messages. Off, these parameters are dropped and max_tokens: 0 becomes the default limit. Enable it only for an upstream that knows them, such as Kimi; others may refuse the request.": "Envoie à l'amont, tels que le client les a écrits, partial (Chat Completions), thinking (Responses) et n (Responses et Claude Messages), et conserve max_tokens: 0 dans Claude Messages. Désactivé, ces paramètres sont supprimés et max_tokens: 0 devient la limite par défaut. À activer uniquement pour un amont qui les connaît, comme Kimi ; les autres peuvent refuser la requête.",
     "Log search and export": "Recherche et exportation des journaux",
     "Log Type": "Type de journal",
     "Logged in": "Connecté",

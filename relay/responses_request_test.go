@@ -1,6 +1,7 @@
 package relay
 
 import (
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -12,9 +13,11 @@ import (
 	"github.com/QuantumNous/new-api/i18n"
 	"github.com/QuantumNous/new-api/pkg/jsplugin"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
+	"github.com/QuantumNous/new-api/relay/helper"
 	"github.com/QuantumNous/new-api/relay/requestplugin"
 	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/relaykit/types"
+	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting/config"
 	"github.com/QuantumNous/new-api/setting/model_setting"
 	"github.com/QuantumNous/new-api/setting/request_plugin_setting"
@@ -142,4 +145,83 @@ func TestPrepareResponsesRequestEgressReadsTheFinalizedBody(t *testing.T) {
 	}
 	require.NotNil(t, apiErr, "egress must read the reasoning item the finalizer added")
 	assert.Equal(t, types.ErrorCodeRequestRejected, apiErr.GetErrorCode())
+}
+
+// A vendor parameter is one the client's format does not define, such as
+// Kimi's partial. Only a channel with allow_vendor_params receives them; the
+// others get the body they always got, whatever an earlier attempt received.
+func TestVendorParamsReachOnlyChannelsThatAllowThem(t *testing.T) {
+	settings := model_setting.GetGlobalSettings()
+	previous := settings.PassThroughRequestEnabled
+	t.Cleanup(func() { settings.PassThroughRequestEnabled = previous })
+	settings.PassThroughRequestEnabled = false
+	service.InitHttpClient()
+
+	bodies := make(chan string, 1)
+	// The refusal ends each attempt before settlement.
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		bodies <- string(body)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = w.Write([]byte(`{"error":{"type":"invalid_request_error","message":"refused"}}`))
+	}))
+	t.Cleanup(server.Close)
+
+	defaultMaxTokens := fmt.Sprint(model_setting.GetClaudeSettings().GetDefaultMaxTokens("kimi-test"))
+	for _, tc := range []struct {
+		name, path, body, dropped string
+		format                    types.RelayFormat
+		send                      func(*gin.Context, *relaycommon.RelayInfo) *types.NewAPIError
+	}{
+		{
+			name: "chat", path: "/v1/chat/completions", format: types.RelayFormatOpenAI, send: TextHelper,
+			body:    `{"model":"kimi-test","n":2,"thinking":{"type":"disabled"},"messages":[{"role":"user","content":"hi"},{"role":"assistant","content":"{","partial":true}]}`,
+			dropped: `{"model":"kimi-test","n":2,"thinking":{"type":"disabled"},"messages":[{"role":"user","content":"hi"},{"role":"assistant","content":"{"}]}`,
+		},
+		{
+			name: "responses", path: "/v1/responses", format: types.RelayFormatOpenAIResponses, send: ResponsesHelper,
+			body:    `{"model":"kimi-test","input":"hi","n":2,"thinking":{"type":"disabled"}}`,
+			dropped: `{"model":"kimi-test","input":"hi"}`,
+		},
+		{
+			name: "messages", path: "/v1/messages", format: types.RelayFormatClaude, send: ClaudeHelper,
+			body:    `{"model":"kimi-test","max_tokens":0,"n":2,"thinking":{"type":"disabled"},"messages":[{"role":"user","content":"hi"}]}`,
+			dropped: `{"model":"kimi-test","max_tokens":` + defaultMaxTokens + `,"thinking":{"type":"disabled"},"messages":[{"role":"user","content":"hi"}]}`,
+		},
+		{
+			name: "a value of another type is no reason to refuse the request", path: "/v1/messages", format: types.RelayFormatClaude, send: ClaudeHelper,
+			body:    `{"model":"kimi-test","max_tokens":5,"n":"two","messages":[{"role":"user","content":"hi"}]}`,
+			dropped: `{"model":"kimi-test","max_tokens":5,"messages":[{"role":"user","content":"hi"}]}`,
+		},
+	} {
+		for _, channelType := range []int{constant.ChannelTypeNewAPI, constant.ChannelTypeMoonshot} {
+			t.Run(fmt.Sprintf("%s/type %d", tc.name, channelType), func(t *testing.T) {
+				c, _ := gin.CreateTestContext(httptest.NewRecorder())
+				c.Request = httptest.NewRequest(http.MethodPost, tc.path, strings.NewReader(tc.body))
+				c.Request.Header.Set("Content-Type", "application/json")
+				t.Cleanup(func() { common.CleanupBodyStorage(c) })
+				common.SetContextKey(c, constant.ContextKeyOriginalModel, "kimi-test")
+				common.SetContextKey(c, constant.ContextKeyChannelType, channelType)
+				common.SetContextKey(c, constant.ContextKeyChannelBaseUrl, server.URL)
+				request, err := helper.GetAndValidateRequest(c, tc.format)
+				require.NoError(t, err)
+				info, err := relaycommon.GenRelayInfo(c, tc.format, request, nil)
+				require.NoError(t, err)
+
+				// The same request is retried on channels with and without the switch.
+				for _, allowed := range []bool{false, true, false} {
+					common.SetContextKey(c, constant.ContextKeyChannelOtherSetting, dto.ChannelOtherSettings{AllowVendorParams: allowed})
+					apiErr := tc.send(c, info)
+					require.NotNil(t, apiErr)
+					require.Equal(t, http.StatusBadRequest, apiErr.StatusCode, apiErr.Error())
+					want := tc.dropped
+					if allowed {
+						want = tc.body
+					}
+					assert.JSONEq(t, want, <-bodies, "allowed=%t", allowed)
+				}
+			})
+		}
+	}
 }
